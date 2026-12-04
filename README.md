@@ -63,6 +63,11 @@ Détails techniques : [docs/TECHNIQUE.md](docs/TECHNIQUE.md).
 
 ### Publier une version
 
+**Depuis GitHub, sans PC** (quand seul le code de l'appli change) : monte `version` dans `package.json`, écris les notes dans
+`RELEASE_NOTES.md`, puis onglet **Actions** → **Publier une version** → **Run workflow**. GitHub prend l'installateur de la
+dernière release, y met le nouveau code (`tools/repack-release.py`), lance les tests et crée la release en brouillon :
+télécharge l'installateur pour le tester, puis **Publish release**.
+
 **Sans Git** (le plus simple) : télécharge `publier-sans-git.ps1` dans ton dossier Dancing, clic droit → « Exécuter avec PowerShell ».
 Il récupère le dernier code sur GitHub, met à jour le dossier portable `dist\Dancing!`, construit `dist\Dancing!-Setup.exe`,
 puis ouvre la page « Nouvelle release » avec les notes de `RELEASE_NOTES.md` dans le presse-papiers : glisse l'installateur, colle, publie.
