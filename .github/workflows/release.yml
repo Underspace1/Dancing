@@ -1,0 +1,55 @@
+# Publier une version de Dancing! depuis GitHub, sans PC ni Git :
+# onglet Actions → « Publier une version » → Run workflow.
+# Prend l'installateur de la dernière release publiée (danser, tosu, Node, Chromium déjà dedans), y met le code du dépôt
+# (tools/repack-release.py) et crée la release v<version de package.json> avec les notes de RELEASE_NOTES.md.
+# À utiliser quand seul le code de l'appli change ; si Dancing!.exe, danser ou tosu changent, il faut une construction complète.
+name: Publier une version
+
+on:
+  workflow_dispatch:
+    inputs:
+      brouillon:
+        description: "Créer en brouillon (tu testes l'installateur, puis tu cliques « Publish release »)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "::error::La release v$v existe déjà : monte la version dans package.json."; exit 1; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Installateur de base (dernière release publiée)
+        run: |
+          gh release download --pattern '*Setup*.exe' --output base.exe
+          ls -la base.exe
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Nouvel installateur avec le code du dépôt
+        run: python3 tools/repack-release.py base.exe . "Dancing-Setup.exe"
+
+      - name: Tests
+        run: |
+          npm ci --no-audit --no-fund
+          node --test dancing.test.mjs
+
+      - name: Release
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" "Dancing-Setup.exe#Dancing!-Setup.exe" \
+            --title "Dancing! ${{ steps.v.outputs.version }}" --notes-file RELEASE_NOTES.md --target "${{ github.sha }}" \
+            ${{ inputs.brouillon && '--draft' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
