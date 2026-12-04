@@ -23,6 +23,7 @@ const ICONS = {
   palette: '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H17c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2z"/>',
   sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
   chev: '<polyline points="9 18 15 12 9 6"/>', info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>', alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  gamepad: '<line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.9 7.92A2.7 2.7 0 0 0 4.47 19.5c.9 0 1.73-.45 2.23-1.2L8 16h8l1.3 2.3c.5.75 1.33 1.2 2.23 1.2a2.7 2.7 0 0 0 2.67-2.99l-.9-7.92A4 4 0 0 0 17.32 5z"/>', monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', up: '<polyline points="18 15 12 9 6 15"/>', down: '<polyline points="6 9 12 15 18 9"/>',
   radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>', check: '<polyline points="20 6 9 17 4 12"/>', plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
 };
 const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.classList.add('ic'); s.innerHTML = ICONS[n] || ''; return s; };
@@ -55,7 +56,7 @@ function dSet(p, v) { const def = getP(S.danserDefaults, p); if (JSON.stringify(
 const P = s => s.split('.');
 const hudCfg = () => ({ ...HUD_DEFAULTS, ...S.app.hud });
 const isHSV = v => v && typeof v === 'object' && !Array.isArray(v) && 'Hue' in v && 'Saturation' in v && 'Value' in v;
-const hsvToHex = ({ Hue: h, Saturation: s, Value: v }) => { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
+const hsvToHex = ({ Hue: h = 0, Saturation: s = 0, Value: v = 1 } = {}) => { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); };
 const hexToHsv = hex => { const [r, g, b] = hex.slice(1).match(/../g).map(x => parseInt(x, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return { Hue: (h * 60 + 360) % 360, Saturation: mx ? d / mx : 0, Value: mx }; };
 
 // ---------- generic controls ----------
@@ -85,7 +86,7 @@ function text(label, get, set, ph = '') { return el('div', { class: 'field' }, e
 function num(label, get, set, hint) { return el('div', { class: 'field' }, el('div', { class: 'lab' }, label), el('input', { type: 'number', min: 0, value: get(), onchange: e => set(+e.target.value) }), hint ? el('small', {}, hint) : null); }
 function swatch(get, set, title) { const i = el('input', { type: 'color', value: get(), oninput: e => set(e.target.value) }); return el('label', { class: 'swatch', title }, i); }
 function colorRow(label, get, set) { return el('div', { class: 'field row' }, el('div', { class: 'lab', style: 'color:var(--tx)' }, label), swatch(get, set, label)); }
-const GRP_OPEN = ['Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!'];
+const GRP_OPEN = ['Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
 let grpState = {}; try { grpState = JSON.parse(localStorage.getItem('rh.grp') || '{}'); } catch { }
 const grp = (title, ...kids) => {
   const key = String(title).replace(/s*«.*$/, '').trim(), open = grpState[key] ?? GRP_OPEN.includes(key);
@@ -350,14 +351,30 @@ function paneScenes() {
   hydrate($('#t-scenes'));
 }
 
+// Thèmes de l'application : chacun change la présentation, pas seulement les couleurs.
+const APP_THEMES = [
+  ['studio', 'Studio', 'Bibliothèque, aperçu et réglages côte à côte.'],
+  ['compact', 'Compact', 'Plus dense, idéal sur petit écran.'],
+  ['cinema', 'Cinéma', 'Aperçu en grand, replays en bande sous l’image.'],
+  ['mirror', 'Miroir', 'Réglages à gauche, bibliothèque à droite.'],
+  ['light', 'Clair', 'Interface claire pour les pièces lumineuses.'],
+  ['arcade', 'Arcade', 'Néon, coins ronds et lueurs.'],
+];
+function applyTheme() { const t = S.app?.ui?.theme; if (APP_THEMES.some(x => x[0] === t) && t !== 'studio') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+function themeBlock() {
+  const cur = S.app.ui?.theme || 'studio';
+  return grp('Apparence', el('p', {}, 'Change la disposition et le style de Dancing!. Tes réglages ne bougent pas.'),
+    el('div', { class: 'theme-grid' }, APP_THEMES.map(([id, name, desc]) => el('button', { class: 'theme-card' + (id === cur ? ' on' : ''), onclick: () => { S.app.ui = { ...(S.app.ui || {}), theme: id }; applyTheme(); save(true); paneMore(); } },
+      el('span', { class: 'tmini ' + id }, el('i'), el('i'), el('i', { class: 's' }), el('i')), el('b', {}, name), el('small', {}, desc)))));
+}
 function paneMore() {
+  applyTheme();
   const mods = JSON.stringify(S.app.danser).match(/:/g)?.length || 0;
-  const url = el('div', { class: 'tosu-url', hidden: true });
   $('#t-more').replaceChildren(
-    accountBlock(), boardBlock(),
+    themeBlock(), accountBlock(), boardBlock(),
     grp('danser', el('p', {}, 'Toutes les options de danser, exactement comme dans son interface.'), el('button', { class: 'btn ghost', onclick: openDrawer }, icon('sliders'), 'Tous les réglages danser', mods ? el('span', { class: 'chip', style: 'margin-left:4px' }, `${mods} modifiés`) : null)),
-    grp('Overlay en direct (tosu)', el('p', {}, 'Le même overlay en jeu ou dans OBS. tosu, fourni avec Dancing!, démarre tout seul avec tes réglages actuels.'),
-      el('button', { class: 'btn ghost', onclick: async () => { try { const r = await api('/api/tosu', {}); url.hidden = false; url.textContent = r.url; toast('Installé dans tosu'); } catch (e) { toast(e.message, true); } } }, icon('radio'), 'Démarrer l’overlay en direct'), url),
+    grp('Overlay en jeu (tosu)', el('p', {}, 'Tes overlays directement dans osu! ou dans OBS : place-les, règle-les, ajoute les tiens.'),
+      el('button', { class: 'btn primary', onclick: openIngame }, icon('gamepad'), 'Ouvrir l’overlay en jeu')),
     grp('Fichiers', el('div', { class: 'muted', style: 'font-size:12px;word-break:break-all' }, S.app.paths.output), el('button', { class: 'btn ghost sm', onclick: () => api('/api/reveal', {}) }, icon('folder'), 'Ouvrir le dossier des vidéos'),
       sw('Garder la vidéo danser intermédiaire', () => S.app.render.keepIntermediate, v => { S.app.render.keepIntermediate = v; save(true); })),
   );
@@ -1292,3 +1309,142 @@ if (tauriWin) {
   $('#winClose').onclick = () => tauriWin.close();
   tauriWin.onResized?.(syncMax); syncMax();
 }
+
+
+// ---------- Overlay en jeu (tosu) : studio de disposition et de réglages, comme le tableau de bord de tosu ----------
+const IG = { st: null, layout: [], sel: -1, dirty: false };
+const igName = o => o?.tourney ? 'Overlay tournoi Dancing!' : (o?.name || o?.folder || '');
+const igOverlay = folder => IG.st?.overlays.find(o => o.folder === folder);
+async function openIngame() {
+  const box = $('#ingame');
+  try { IG.st = await api('/api/ingame'); } catch (e) { return toast(e.message, true); }
+  IG.layout = structuredClone(IG.st.layout); IG.sel = IG.layout.length ? 0 : -1; IG.dirty = false;
+  box.hidden = false; renderIngame();
+}
+function closeIngame() {
+  if (IG.dirty) api('/api/ingame/layout', { layout: IG.layout }).catch(() => {});
+  $('#ingame').hidden = true; $('#ingame').replaceChildren();
+}
+function igSave() { IG.dirty = true; clearTimeout(IG.t); IG.t = setTimeout(async () => { try { IG.st = await api('/api/ingame/layout', { layout: IG.layout }); IG.dirty = false; igStatus(); } catch (e) { toast(e.message, true); } }, 500); }
+function igAdd(o) {
+  const n = IG.layout.length, w = Math.min(1920, o.w || 600), h = Math.min(1080, o.h || 200);
+  IG.layout.push({ folder: o.folder, left: o.tourney ? 0 : Math.max(0, Math.min(1920 - w, 60 + n * 40)), top: o.tourney ? 0 : Math.max(0, Math.min(1080 - h, 60 + n * 40)), width: w, height: h, scale: 1, z: n + 1, enabled: true });
+  IG.sel = IG.layout.length - 1; igSave(); renderIngame();
+}
+function igStatus() {
+  const s = IG.st, pill = $('#igStatus'); if (!pill) return;
+  pill.className = 'ig-pill' + (s.running ? ' on' : '');
+  pill.replaceChildren(...[el('i'), s.running ? 'tosu actif' : 'tosu arrêté', s.enabled ? el('em', {}, '· overlay en jeu activé') : null].filter(Boolean));
+  $('#igLaunch').replaceChildren(icon(s.running ? 'check' : 'gamepad'), s.running ? 'Appliquer en jeu' : 'Lancer en jeu');
+  $('#igStop').hidden = !s.running;
+}
+function renderIngame() {
+  const s = IG.st, box = $('#ingame');
+  const file = el('input', { type: 'file', accept: '.zip', hidden: true, onchange: async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const r = await api('/api/ingame/import', await f.arrayBuffer(), { 'x-name': encodeURIComponent(f.name) }); IG.st = r; toast(`« ${r.folder} » importé`); renderIngame(); } catch (err) { toast(err.message, true); }
+  } });
+  const used = new Set(IG.layout.map(l => l.folder));
+  const item = o => el('div', { class: 'ig-item' + (o.tourney ? ' tourney' : '') },
+    el('div', { class: 'ig-item-txt' }, el('b', {}, igName(o)), el('span', {}, [o.author, `${o.w} × ${o.h}`].filter(Boolean).join(' · '))),
+    used.has(o.folder) ? el('span', { class: 'chip' }, 'Placé') : el('button', { class: 'btn ghost sm', onclick: () => igAdd(o) }, icon('plus'), 'Ajouter'));
+  const tourney = s.overlays.filter(o => o.tourney), others = s.overlays.filter(o => !o.tourney);
+  const list = el('aside', { class: 'ig-list' },
+    el('h3', {}, 'Overlay tournoi'),
+    tourney.length ? tourney.map(item) : el('div', { class: 'ig-empty' }, el('p', {}, 'Le grand overlay de tournoi de Dancing!, avec ton style actuel.'),
+      el('button', { class: 'btn ghost sm', onclick: async () => { try { IG.st = await api('/api/ingame/tourney', {}); const o = IG.st.overlays.find(x => x.tourney); if (o) igAdd(o); else renderIngame(); } catch (e) { toast(e.message, true); } } }, icon('plus'), 'Installer l’overlay tournoi')),
+    el('h3', {}, 'Mes overlays ', el('em', {}, String(others.length))),
+    others.length ? others.map(item) : el('p', { class: 'muted' }, 'Aucun overlay tosu installé pour l’instant.'),
+    el('div', { class: 'ig-add' },
+      el('button', { class: 'btn ghost sm', onclick: () => file.click() }, icon('upload'), 'Importer un overlay (.zip)'),
+      el('button', { class: 'btn ghost sm', onclick: async () => { closeIngame(); await openCatalog('store'); } }, icon('search'), 'Catalogue tosu et store'), file));
+  // écran : overlays placés, aperçu vivant (données du dernier replay), glisser / poignée de taille / molette = échelle
+  const screen = el('div', { class: 'ig-screen', id: 'igScreen', onpointerdown: e => { if (e.target === e.currentTarget) { IG.sel = -1; renderIngame(); } } });
+  IG.layout.map((l, i) => ({ l, i })).sort((a, b) => a.l.z - b.l.z).forEach(({ l, i }) => {
+    const o = igOverlay(l.folder);
+    const frame = el('iframe', { src: o?.preview || 'about:blank', title: igName(o), tabindex: '-1' });
+    const handle = el('i', { class: 'ig-size', title: 'Taille' });
+    const node = el('div', { class: 'ig-node' + (i === IG.sel ? ' sel' : '') + (l.enabled ? '' : ' off'), 'data-i': i }, el('div', { class: 'ig-frame' }, frame), el('span', { class: 'ig-tag' }, igName(o)), handle);
+    screen.append(node);
+  });
+  const props = el('aside', { class: 'ig-props' }, igProps());
+  box.replaceChildren(el('div', { class: 'ig-win' },
+    el('header', { class: 'ig-head' },
+      el('div', { class: 'ig-title' }, icon('gamepad'), el('div', {}, el('h2', {}, 'Overlay en jeu'), el('p', { class: 'muted' }, 'Place tes overlays sur l’écran d’osu!, règle-les, puis lance-les en jeu avec tosu.'))),
+      el('span', { id: 'igStatus' }),
+      el('button', { class: 'icon-btn', 'aria-label': 'Fermer', onclick: closeIngame }, icon('x'))),
+    el('div', { class: 'ig-body' }, list, el('section', { class: 'ig-stage' }, el('div', { class: 'ig-screen-wrap' }, screen), el('p', { class: 'ig-tip' }, icon('info'), 'Glisse pour déplacer · coin bas-droit pour la taille · molette pour l’échelle. En jeu, ', el('kbd', {}, s.keybind), ' ouvre l’éditeur de tosu.')), props),
+    el('footer', { class: 'ig-foot' },
+      el('span', { class: 'muted' }, s.tosu ? `Profil « Dancing! » · tosu sur le port ${s.port}` : 'tosu est introuvable : réinstalle Dancing!.'),
+      el('button', { class: 'btn ghost', id: 'igStop', hidden: true, onclick: async () => { try { IG.st = await api('/api/ingame/stop', {}); igStatus(); toast('tosu arrêté'); } catch (e) { toast(e.message, true); } } }, icon('stop'), 'Arrêter'),
+      el('button', { class: 'btn primary ig-launch', id: 'igLaunch', disabled: !s.tosu, onclick: async () => {
+        try { IG.st = await api('/api/ingame/launch', { layout: IG.layout }); IG.dirty = false; igStatus(); toast(IG.st.restarted ? 'Overlay en jeu activé, tosu redémarré : lance osu!' : 'Overlays envoyés en jeu'); } catch (e) { toast(e.message, true); }
+      } }))));
+  igStatus(); igLayoutScreen(); igBind(screen);
+}
+function igLayoutScreen() {
+  const screen = $('#igScreen'); if (!screen) return;
+  const k = screen.clientWidth / 1920;
+  for (const node of screen.children) {
+    const l = IG.layout[node.dataset.i]; if (!l) continue;
+    Object.assign(node.style, { left: l.left * k + 'px', top: l.top * k + 'px', width: l.width * l.scale * k + 'px', height: l.height * l.scale * k + 'px', zIndex: l.z });
+    Object.assign(node.firstChild.firstChild.style, { width: l.width + 'px', height: l.height + 'px', transform: `scale(${l.scale * k})` });
+  }
+}
+function igBind(screen) {
+  new ResizeObserver(igLayoutScreen).observe(screen);
+  screen.addEventListener('pointerdown', e => {
+    const node = e.target.closest('.ig-node'); if (!node) return;
+    const i = +node.dataset.i, l = IG.layout[i], resize = e.target.classList.contains('ig-size'), k = screen.clientWidth / 1920;
+    if (IG.sel !== i) { IG.sel = i; $$('.ig-node').forEach(n => n.classList.toggle('sel', +n.dataset.i === i)); $('.ig-props').replaceChildren(...[igProps()].flat()); }
+    const x0 = e.clientX, y0 = e.clientY, start = { ...l }; node.setPointerCapture(e.pointerId); e.preventDefault();
+    const move = ev => {
+      const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k;
+      if (resize) { l.width = Math.round(Math.max(40, Math.min(1920 / l.scale, start.width + dx / l.scale))); l.height = Math.round(Math.max(30, Math.min(1080 / l.scale, start.height + dy / l.scale))); }
+      else { l.left = Math.round(Math.max(0, Math.min(1920 - l.width * l.scale, start.left + dx))); l.top = Math.round(Math.max(0, Math.min(1080 - l.height * l.scale, start.top + dy))); }
+      igLayoutScreen(); igSyncFields();
+    };
+    const up = () => { node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); igSave(); };
+    node.addEventListener('pointermove', move); node.addEventListener('pointerup', up);
+  });
+  screen.addEventListener('wheel', e => {
+    const node = e.target.closest('.ig-node'); if (!node) return; e.preventDefault();
+    const l = IG.layout[+node.dataset.i]; l.scale = +Math.max(.2, Math.min(4, l.scale * (e.deltaY < 0 ? 1.05 : 1 / 1.05))).toFixed(3);
+    igLayoutScreen(); igSyncFields(); igSave();
+  }, { passive: false });
+}
+function igSyncFields() { const l = IG.layout[IG.sel]; if (!l) return; for (const f of $$('.ig-props [data-k]')) if (document.activeElement !== f) f.value = f.dataset.k === 'scale' ? Math.round(l.scale * 100) : l[f.dataset.k]; }
+// Réglages : position et taille, puis le formulaire de l'overlay (settings.json), comme dans tosu
+function igProps() {
+  const l = IG.layout[IG.sel], o = l && igOverlay(l.folder);
+  if (!l) return el('div', { class: 'ig-none' }, icon('layers'), el('p', {}, 'Ajoute un overlay depuis la liste, puis sélectionne-le pour le régler.'));
+  const numF = (label, k, unit = 'px') => el('label', { class: 'ig-num' }, el('span', {}, label), el('input', { type: 'number', 'data-k': k, value: k === 'scale' ? Math.round(l.scale * 100) : l[k], onchange: e => { const v = +e.target.value; if (k === 'scale') l.scale = Math.max(.2, Math.min(4, v / 100)); else l[k] = Math.max(0, Math.round(v)); igLayoutScreen(); igSave(); } }), el('em', {}, unit));
+  const head = el('div', { class: 'ig-prop-head' }, el('b', {}, igName(o)), el('span', { class: 'muted' }, l.folder));
+  const place = el('div', { class: 'ig-group' }, el('h4', {}, 'Placement'),
+    sw('Afficher en jeu', () => l.enabled, v => { l.enabled = v; igSave(); renderIngame(); }),
+    el('div', { class: 'ig-grid' }, numF('X', 'left'), numF('Y', 'top'), numF('Largeur', 'width'), numF('Hauteur', 'height'), numF('Échelle', 'scale', '%')),
+    el('div', { class: 'ig-row' },
+      el('button', { class: 'btn ghost sm', onclick: () => { l.z = Math.max(...IG.layout.map(x => x.z)) + 1; igSave(); renderIngame(); } }, icon('up'), 'Devant'),
+      el('button', { class: 'btn ghost sm', onclick: () => { l.z = Math.max(0, Math.min(...IG.layout.map(x => x.z)) - 1); igSave(); renderIngame(); } }, icon('down'), 'Derrière'),
+      el('button', { class: 'btn ghost sm danger', onclick: () => { IG.layout.splice(IG.sel, 1); IG.sel = -1; igSave(); renderIngame(); } }, icon('x'), 'Retirer')));
+  const groups = [head, place];
+  if (o?.tourney) groups.push(el('div', { class: 'ig-group' }, el('h4', {}, 'Style'), el('p', { class: 'muted' }, 'L’overlay tournoi reprend le preset, les couleurs et la disposition de l’onglet Style.'),
+    el('button', { class: 'btn ghost sm', onclick: async () => { try { await commitSettings(); IG.st = await api('/api/ingame/tourney', {}); toast('Overlay tournoi mis à jour avec ton style'); } catch (e) { toast(e.message, true); } } }, icon('palette'), 'Reprendre mon style actuel')));
+  if (o?.settings?.length) {
+    let t; const vals = o.values;
+    const push = (id, v) => { vals[id] = v; clearTimeout(t); t = setTimeout(() => api('/api/ingame/values', { folder: o.folder, values: vals }).then(() => toast('Réglage enregistré')).catch(e => toast(e.message, true)), 400); };
+    const field = d => {
+      const lab = el('div', { class: 'lab' }, d.title || d.uniqueID), desc = d.description ? el('small', {}, d.description.replace(/<[^>]+>/g, '')) : null, v = vals[d.uniqueID];
+      if (d.type === 'header') return el('h5', { class: 'ig-h5' }, d.title || '');
+      if (d.type === 'checkbox') return sw(d.title || d.uniqueID, () => v, x => push(d.uniqueID, x), desc?.textContent);
+      if (d.type === 'color') return el('div', { class: 'field row' }, el('div', {}, lab, desc), swatch(() => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff', x => push(d.uniqueID, x), d.title));
+      if (d.type === 'options') return el('div', { class: 'field' }, lab, el('select', { onchange: e => push(d.uniqueID, e.target.value) }, (d.options || []).map(x => { const val = typeof x === 'string' ? x : x.name ?? x.title; const op = el('option', { value: val }, typeof x === 'string' ? x : x.title || x.name); if (String(val) === String(v)) op.selected = true; return op; })), desc);
+      if (d.type === 'textarea') return el('div', { class: 'field' }, lab, el('textarea', { rows: 3, onchange: e => push(d.uniqueID, e.target.value) }, v ?? ''), desc);
+      return el('div', { class: 'field' }, lab, el('input', { type: d.type === 'number' ? 'number' : d.type === 'password' ? 'password' : 'text', value: v ?? '', onchange: e => push(d.uniqueID, d.type === 'number' ? +e.target.value : e.target.value) }), desc);
+    };
+    groups.push(el('div', { class: 'ig-group' }, el('h4', {}, 'Réglages de l’overlay'), o.settings.map(field)));
+  } else if (o && !o.tourney) groups.push(el('div', { class: 'ig-group' }, el('h4', {}, 'Réglages de l’overlay'), el('p', { class: 'muted' }, 'Cet overlay ne propose pas de réglages.')));
+  return groups;
+}
+$('#btnIngame')?.addEventListener('click', openIngame);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ingame').hidden) closeIngame(); });

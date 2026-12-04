@@ -6,7 +6,8 @@ import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
-import { createExtras } from './extras.mjs';
+import { createExtras, unzip } from './extras.mjs';
+import { createIngame } from './ingame.mjs';
 import { captureGameFrames, nativeSnapshot } from './compose.mjs';
 import { demoData } from './web/demo-data.js';
 import { BUILTIN, dancingPresets } from './web/presets.js';
@@ -449,6 +450,13 @@ function startTosu() {
   tosuProc = spawn(exe, [], { cwd: tosuDir(), windowsHide: true, stdio: 'ignore' });
   tosuProc.on('error', () => { tosuProc = null; });
 }
+const tosuRunning = () => !!tosuProc && tosuProc.exitCode === null;
+// Arrête le tosu lancé par Dancing! (arbre de processus compris) et attend sa fin.
+function stopTosu() {
+  if (!tosuRunning()) return Promise.resolve();
+  const p = tosuProc;
+  return new Promise(resolve => { p.once('exit', () => { tosuProc = null; resolve(); }); kill(p); setTimeout(() => { tosuProc = null; resolve(); }, 4000); });
+}
 for (const sig of ['exit', 'SIGINT', 'SIGTERM']) process.on(sig, () => { try { tosuProc?.kill(); } catch {} if (sig !== 'exit') process.exit(0); });
 function installTosu() {
   const dest = path.join(tosuDir(), 'static', 'Replay HUD 2');
@@ -457,7 +465,7 @@ function installTosu() {
   fs.copyFileSync(path.join(root, 'web', 'overlay.html'), path.join(dest, 'index.html'));
   for (const w of [600, 700, 800]) fs.copyFileSync(path.join(root, 'node_modules/@fontsource/nunito/files', `nunito-latin-${w}-normal.woff2`), path.join(dest, 'fonts', `nunito-${w}.woff2`));
   fs.writeFileSync(path.join(dest, 'hud-config.json'), JSON.stringify(app.hud, null, 2));
-  fs.writeFileSync(path.join(dest, 'metadata.txt'), 'Usecase: ingame, obs-overlay\nName: Replay HUD 2\nVersion: 2.0\nAuthor: Mikael\nCompatibleWith: tosu\nResolution: 1920x1080\n');
+  fs.writeFileSync(path.join(dest, 'metadata.txt'), 'Usecase: ingame, obs-overlay\nName: Replay HUD 2\nVersion: 2.0\nAuthor: Dancing!\nCompatibleWith: tosu\nResolution: 1920x1080\n');
   return 'http://127.0.0.1:24050/Replay%20HUD%202/';
 }
 
@@ -481,6 +489,7 @@ function serveFile(req, res, file) {
 const inside = (dir, p) => { const r = path.resolve(dir, p); return r.startsWith(path.resolve(dir) + path.sep) ? r : null; };
 
 extras = createExtras({ root, token, danserDir, tosuDir, osuDir, getJob: () => job, readJSON, send, serveFile, body, resetToken: () => { apiToken = null; } });
+const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning });
 http.createServer(async (req, res) => {
   try {
     if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host)) return send(res, 403, { error: 'Hôte refusé' });
@@ -489,6 +498,7 @@ http.createServer(async (req, res) => {
       return send(res, 403, { error: 'Accès réservé à Dancing!.' });
     }
     if (await extras.handle(req, res, url)) return;
+    if (await ingame.handle(req, res, p)) return;
     if (req.method === 'POST') {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'Jeton invalide' });
       if (p === '/api/upload') {

@@ -15,7 +15,7 @@ const APP_REPO = 'Underspace1/Dancing';
 const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version; } catch { return '0.0.0'; } })();
 const ps = cmd => new Promise((res, rej) => execFile('powershell', ['-NoProfile', '-Command', cmd], { windowsHide: true, maxBuffer: 1e7 }, (e, out, err) => e ? rej(Error(err || e.message)) : res(out)));
 // tar.exe de Windows : Expand-Archive met plusieurs minutes sur les ~800 fichiers des sources de danser (la mise à jour semblait bloquée).
-const unzip = (zip, dir) => new Promise((res, rej) => { fs.mkdirSync(dir, { recursive: true }); execFile(path.join(process.env.WINDIR || 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true, timeout: 300000 }, e => e ? rej(Error('Archive illisible : ' + e.message)) : res()); });
+export const unzip = (zip, dir) => new Promise((res, rej) => { fs.mkdirSync(dir, { recursive: true }); execFile(path.join(process.env.WINDIR || 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true, timeout: 300000 }, e => e ? rej(Error('Archive illisible : ' + e.message)) : res()); });
 async function download(url, file) { const r = await fetch(url, { headers: UA, redirect: 'follow', signal: AbortSignal.timeout(300000) }); if (!r.ok) throw Error(`Téléchargement impossible (${r.status})`); await fsp.writeFile(file, Buffer.from(await r.arrayBuffer())); }
 const safe = n => String(n).replace(/[\\/:*?"<>|]+/g, '_').trim();
 const q = s => String(s).replace(/'/g, "''");

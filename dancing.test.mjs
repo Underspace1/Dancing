@@ -167,3 +167,32 @@ test('rendu parallèle : tranches jointives, alignées sur les deux cadences, sa
   assert.equal(parseColor('Video: h264 (High), yuv420p, 1920x1080'), null);
   assert.equal(setparams({ range: 'tv' }), ',setparams=range=tv');
 });
+
+test('overlay en jeu : disposition au format tosu, autres profils gardés, réglages et activation', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
+  const { createIngame } = await import('./ingame.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dancing-ig-')), tosu = path.join(dir, 'tosu');
+  try {
+    fs.mkdirSync(path.join(tosu, 'static', 'PP Counter'), { recursive: true }); fs.mkdirSync(path.join(tosu, 'settings'));
+    fs.writeFileSync(path.join(tosu, 'static', 'PP Counter', 'index.html'), '<html></html>');
+    fs.writeFileSync(path.join(tosu, 'static', 'PP Counter', 'settings.json'), JSON.stringify([{ uniqueID: 'size', type: 'number', title: 'Taille', value: 12 }, { uniqueID: 'on', type: 'checkbox', title: 'Afficher', value: true }]));
+    fs.writeFileSync(path.join(tosu, 'settings', '__ingame__.values.json'), JSON.stringify({ ingame_profile: 'default', profiles: [{ id: 'default', name: 'default', overlays: [] }] }));
+    fs.writeFileSync(path.join(tosu, 'tosu.env'), 'DEBUG_LOG=false\nENABLE_INGAME_OVERLAY=false\n'); fs.writeFileSync(path.join(tosu, 'tosu.exe'), '');
+    const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+    let out, running = false;
+    const ig = createIngame({ tosuDir: () => tosu, readJSON, token: 't', send: (res, code, b) => { out = b; }, body: async r => r._b, metadata: f => ({ name: f, author: '', version: '', w: 400, h: 120 }),
+      unzip: async () => {}, installTosu: () => {}, startTosu: () => { running = true; }, stopTosu: async () => { running = false; }, tosuRunning: () => running });
+    const post = async (p, b) => { await ig.handle({ method: 'POST', headers: { 'x-token': 't' }, _b: Buffer.from(JSON.stringify(b)) }, {}, p); return out; };
+    await post('/api/ingame/layout', { layout: [{ folder: 'PP Counter', left: 100, top: 50, width: 400, height: 120, scale: 1.5, z: 2 }, { folder: '../hors', left: 0 }] });
+    const file = readJSON(path.join(tosu, 'settings', '__ingame__.values.json'));
+    assert.equal(file.ingame_profile, 'dancing');
+    assert.deepEqual(file.profiles.map(p => p.id), ['default', 'dancing']);
+    assert.deepEqual((({ folderName, left, top, width, height, scale, z_index, _enabled, _settings }) => ({ folderName, left, top, width, height, scale, z_index, _enabled, _settings }))(file.profiles[1].overlays[0]),
+      { folderName: 'PP Counter', left: 100, top: 50, width: 400, height: 120, scale: 1.5, z_index: 2, _enabled: true, _settings: true });
+    assert.equal(file.profiles[1].overlays.length, 1);
+    assert.deepEqual((await post('/api/ingame/values', { folder: 'PP Counter', values: { size: '20', on: 'false', inconnu: 1 } })).values, { size: 20, on: false });
+    const st = await post('/api/ingame/launch', {});
+    assert(st.running && st.enabled);
+    assert.match(fs.readFileSync(path.join(tosu, 'tosu.env'), 'utf8'), /^DEBUG_LOG=false\nENABLE_INGAME_OVERLAY=true\n/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

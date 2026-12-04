@@ -28,6 +28,8 @@ Rien d'autre à installer : danser, tosu, Node et ffmpeg sont fournis. Quand une
 - **Widgets tosu** : catalogue officiel de tosu, store Dancing! (widgets en verre dépoli : PP Gauge, UR Bar, Strain Graph, Map Stats…) et créateur de widgets sans code. Ils tournent sur les données du replay, dans l'aperçu comme dans la vidéo.
 - **osu!mania** : rendu complet des replays mania avec thèmes d'overlay exclusifs, intro et résultats.
 - **Aperçu 12 s** avant le rendu complet, musique de la map sur l'intro et la fin, flou de mouvement calculé sur GPU.
+- **Overlay en jeu** : bouton « Overlay en jeu » en haut de l'appli. Place l'overlay tournoi et tes overlays tosu sur l'écran d'osu!, règle chacun comme dans tosu, importe les tiens (.zip), puis « Lancer en jeu » active l'overlay en jeu de tosu et le démarre.
+- **Thèmes** (Plus → Apparence) : Studio, Compact, Cinéma, Miroir, Clair, Arcade. Chacun change la disposition, pas seulement les couleurs.
 
 | Presets | Store de widgets | Écran de fin |
 |---|---|---|
@@ -52,6 +54,7 @@ Dancing! est une application Tauri autour d'une interface web servie par `server
 | `web/hud.js` | moteur de dessin unique (vidéo, aperçu, overlay tosu) |
 | `web/scenes.js` | intro et écrans de fin |
 | `extras.mjs` | widgets tosu, store, compte osu!, mises à jour |
+| `ingame.mjs` | overlay en jeu : disposition (format tosu), réglages des overlays, import, activation |
 | `mania*.mjs`, `web/mania.js` | moteur osu!mania |
 | `patch/danser-hud.patch` | export HUD ajouté à danser-go |
 | `app/` | coque Tauri et installateur |

@@ -584,3 +584,133 @@ button.mitem { cursor: pointer; } button.mitem:hover { border-color: var(--acc);
 .ed-vwrap .ed-video { display: block; }
 .ed-vstatus { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: #fff; font-weight: 700; background: rgba(0,0,0,.6); border-radius: 10px; }
 .ed-vstatus[hidden] { display: none; }
+
+/* ---------- bouton « Overlay en jeu » dans la barre du haut ---------- */
+.ingame-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 12px; border-radius: 10px; border: 1px solid rgba(255, 102, 171, .45); background: linear-gradient(135deg, rgba(255, 102, 171, .22), rgba(139, 92, 246, .18)); color: var(--tx); font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 0 0 0 rgba(255, 102, 171, .4), inset 0 1px 0 rgba(255, 255, 255, .08); transition: transform .15s var(--ease), box-shadow .3s, border-color .2s; }
+.ingame-btn svg.ic { color: var(--acc); }
+.ingame-btn:hover { border-color: var(--acc); box-shadow: 0 0 22px -4px rgba(255, 102, 171, .55), inset 0 1px 0 rgba(255, 255, 255, .1); transform: translateY(-1px); }
+.ingame-btn:active { transform: scale(.97); }
+
+/* ---------- studio « Overlay en jeu » ---------- */
+.ingame { position: fixed; inset: 0; z-index: 62; background: rgba(6, 6, 8, .82); backdrop-filter: blur(8px); display: flex; padding: 18px; animation: fadeUp .25s var(--ease); }
+.ig-win { flex: 1; min-width: 0; display: grid; grid-template-rows: auto 1fr auto; border-radius: 16px; background: var(--panel); border: 1px solid var(--line2); box-shadow: 0 40px 120px -30px rgba(0, 0, 0, .9); overflow: hidden; }
+.ig-head { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.ig-title { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.ig-title > svg.ic { width: 34px; height: 34px; padding: 7px; border-radius: 10px; color: var(--acc); background: var(--acc-soft); }
+.ig-title h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.ig-title p { margin: 0; font-size: 12.5px; }
+.ig-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line2); font-size: 12px; color: var(--tx2); }
+.ig-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--tx3); }
+.ig-pill.on { color: var(--tx); border-color: rgba(94, 227, 154, .35); } .ig-pill.on i { background: var(--ok); box-shadow: 0 0 0 3px rgba(94, 227, 154, .18); }
+.ig-pill em { font-style: normal; color: var(--tx3); }
+.ig-body { min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr) 320px; }
+.ig-list, .ig-props { min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ig-list { border-right: 1px solid var(--line); }
+.ig-props { border-left: 1px solid var(--line); gap: 14px; }
+.ig-list h3 { margin: 8px 2px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--tx3); }
+.ig-list h3 em { font-style: normal; color: var(--tx2); }
+.ig-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+.ig-item.tourney { background: linear-gradient(135deg, rgba(255, 102, 171, .14), var(--panel2)); border-color: rgba(255, 102, 171, .3); }
+.ig-item-txt { flex: 1; min-width: 0; display: grid; }
+.ig-item-txt b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ig-item-txt span { font-size: 11.5px; color: var(--tx3); }
+.ig-empty { padding: 12px; border-radius: 10px; border: 1px dashed var(--line2); display: grid; gap: 8px; } .ig-empty p { margin: 0; font-size: 12px; color: var(--tx2); }
+.ig-add { display: grid; gap: 6px; margin-top: auto; padding-top: 12px; }
+.ig-stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: radial-gradient(70% 70% at 50% 40%, #15151b, #0b0b0e); }
+.ig-screen-wrap { flex: 1; min-height: 0; display: grid; place-items: center; }
+.ig-screen { position: relative; width: min(100%, calc((100vh - 250px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: linear-gradient(rgba(8, 8, 12, .55), rgba(8, 8, 12, .7)), url(/api/bg) center / cover, #101015; border: 1px solid var(--line2); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9); }
+.ig-node { position: absolute; border-radius: 4px; outline: 1px solid rgba(255, 255, 255, .14); cursor: move; touch-action: none; }
+.ig-node:hover { outline-color: rgba(255, 102, 171, .6); }
+.ig-node.sel { outline: 2px solid var(--acc); box-shadow: 0 0 0 4px var(--acc-soft); }
+.ig-node.off { opacity: .35; }
+.ig-frame { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ig-frame iframe { border: 0; background: transparent; color-scheme: light; transform-origin: 0 0; pointer-events: none; }
+.ig-tag { position: absolute; left: 0; top: -20px; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; background: rgba(10, 10, 14, .85); color: var(--tx2); white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.ig-node:hover .ig-tag, .ig-node.sel .ig-tag { opacity: 1; }
+.ig-size { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; border-radius: 3px; background: var(--acc); cursor: nwse-resize; opacity: 0; }
+.ig-node.sel .ig-size { opacity: 1; }
+.ig-tip { margin: 0; display: flex; align-items: center; gap: 7px; justify-content: center; font-size: 12px; color: var(--tx3); }
+kbd { font: 700 11px/1 ui-monospace, Consolas, monospace; padding: 3px 6px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line2); border-bottom-width: 2px; color: var(--tx); }
+.ig-none { margin: auto; display: grid; justify-items: center; gap: 8px; text-align: center; color: var(--tx3); } .ig-none svg.ic { width: 28px; height: 28px; } .ig-none p { margin: 0; max-width: 24ch; font-size: 12.5px; }
+.ig-prop-head { display: grid; } .ig-prop-head b { font-size: 15px; font-weight: 800; } .ig-prop-head span { font-size: 11.5px; }
+.ig-group { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ig-group h4 { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--tx3); }
+.ig-group p { margin: 0; font-size: 12px; }
+.ig-h5 { margin: 6px 0 0; font-size: 12.5px; font-weight: 800; color: var(--tx); }
+.ig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ig-num { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 0 8px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line2); }
+.ig-num span { font-size: 11px; color: var(--tx3); } .ig-num em { font-style: normal; font-size: 11px; color: var(--tx3); }
+.ig-num input { min-width: 0; width: 100%; padding: 7px 0; border: 0; background: none; text-align: right; font-variant-numeric: tabular-nums; outline: none; }
+.ig-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn.danger { color: var(--bad); }
+.ig-foot { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.ig-foot > span { flex: 1; font-size: 12px; }
+.ig-launch { box-shadow: 0 0 24px -6px rgba(255, 102, 171, .7); }
+
+/* ---------- thèmes de l'application (Plus → Apparence) ---------- */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.theme-card { display: grid; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); cursor: pointer; text-align: left; color: inherit; transition: border-color .15s, transform .15s var(--ease); }
+.theme-card:hover { transform: translateY(-1px); border-color: #3a3a44; }
+.theme-card.on { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+.theme-card b { font-size: 12.5px; font-weight: 800; } .theme-card small { color: var(--tx3); font-size: 11px; line-height: 1.3; }
+.tmini { position: relative; height: 64px; border-radius: 6px; overflow: hidden; display: grid; gap: 3px; padding: 4px; background: var(--c-bg); }
+.tmini i { border-radius: 3px; background: var(--c-panel); }
+.tmini i.s { background: var(--c-stage); } .tmini i.a { background: var(--c-acc); }
+.tmini.studio { --c-bg: #09090b; --c-panel: #1c1c22; --c-stage: #2a2a33; --c-acc: #ff66ab; grid-template: 8px 1fr / 1fr 2.4fr 1.4fr; } .tmini.studio i:first-child { grid-column: 1 / -1; }
+.tmini.compact { --c-bg: #09090b; --c-panel: #1c1c22; --c-stage: #2a2a33; --c-acc: #ff66ab; grid-template: 5px 1fr / .8fr 3fr 1.1fr; gap: 2px; padding: 3px; } .tmini.compact i:first-child { grid-column: 1 / -1; }
+.tmini.cinema { --c-bg: #050506; --c-panel: #19191f; --c-stage: #34343f; --c-acc: #ff66ab; grid-template: 8px 1fr 14px / 3fr 1.2fr; grid-template-areas: "t t" "s i" "l i"; } .tmini.cinema i:nth-child(1) { grid-area: t; } .tmini.cinema i:nth-child(2) { grid-area: l; } .tmini.cinema i:nth-child(3) { grid-area: s; } .tmini.cinema i:nth-child(4) { grid-area: i; }
+.tmini.mirror { --c-bg: #09090b; --c-panel: #1c1c22; --c-stage: #2a2a33; --c-acc: #ff66ab; grid-template: 8px 1fr / 1.4fr 2.4fr 1fr; grid-template-areas: "t t t" "i s l"; } .tmini.mirror i:nth-child(1) { grid-area: t; } .tmini.mirror i:nth-child(2) { grid-area: l; } .tmini.mirror i:nth-child(3) { grid-area: s; } .tmini.mirror i:nth-child(4) { grid-area: i; }
+.tmini.light { --c-bg: #eef0f4; --c-panel: #ffffff; --c-stage: #d5d9e2; --c-acc: #e8458f; grid-template: 8px 1fr / 1fr 2.4fr 1.4fr; } .tmini.light i:first-child { grid-column: 1 / -1; }
+.tmini.arcade { --c-bg: #07051a; --c-panel: #1a1240; --c-stage: #2b1f66; --c-acc: #22e3ff; grid-template: 8px 1fr / 1fr 2.4fr 1.4fr; border-radius: 10px; } .tmini.arcade i { border-radius: 6px; box-shadow: 0 0 6px rgba(34, 227, 255, .5); } .tmini.arcade i:first-child { grid-column: 1 / -1; }
+
+/* Compact : tout plus dense, colonnes plus étroites */
+:root[data-theme="compact"] body { font-size: 12.5px; }
+[data-theme="compact"] .shell { grid-template: 46px 1fr / 250px minmax(0, 1fr) 340px; }
+[data-theme="compact"] .library { padding: 10px; gap: 8px; }
+[data-theme="compact"] .rp { padding: 6px 10px; }
+[data-theme="compact"] .rp .l3 { display: none; }
+[data-theme="compact"] .stage-col { padding: 10px; gap: 8px; }
+[data-theme="compact"] .pane { padding: 2px 12px 24px; }
+[data-theme="compact"] .grp { padding: 10px 0 4px; gap: 8px; }
+[data-theme="compact"] .btn { padding: 7px 12px; border-radius: 7px; }
+[data-theme="compact"] .dock { padding: 10px 12px; border-radius: 9px; }
+
+/* Cinéma : aperçu au centre en grand, bibliothèque en bande horizontale sous l'image */
+[data-theme="cinema"] .shell { grid-template: 56px minmax(0, 1fr) 196px / minmax(0, 1fr) 380px; grid-template-areas: "top top" "stage insp" "lib insp"; }
+[data-theme="cinema"] .topbar { grid-area: top; background: #050506; }
+[data-theme="cinema"] .stage-col { grid-area: stage; background: #000; }
+[data-theme="cinema"] .inspector { grid-area: insp; }
+[data-theme="cinema"] .library { grid-area: lib; border-right: 0; border-top: 1px solid var(--line); flex-direction: row; align-items: stretch; padding: 10px 14px; }
+[data-theme="cinema"] .library > .seg { flex-direction: column; width: 110px; height: auto; flex: none; }
+[data-theme="cinema"] .lib-view.on { flex-direction: row; flex: 1; min-width: 0; }
+[data-theme="cinema"] .lib-tools { flex-direction: column; width: 220px; flex: none; }
+[data-theme="cinema"] .list { flex-direction: row; overflow-x: auto; overflow-y: hidden; margin: 0; padding: 0 0 6px; gap: 8px; }
+[data-theme="cinema"] .rp { flex: none; width: 260px; background: var(--panel); border: 1px solid var(--line); }
+[data-theme="cinema"] .rp::before { left: 10px; right: 10px; top: auto; bottom: 0; width: auto; height: 3px; transform: scaleX(0); }
+[data-theme="cinema"] .rp.on::before { transform: scaleX(1); }
+
+/* Miroir : réglages à gauche, bibliothèque à droite */
+[data-theme="mirror"] .shell { grid-template-areas: "top top top" "insp stage lib"; grid-template-columns: 400px minmax(0, 1fr) 300px; }
+[data-theme="mirror"] .topbar { grid-area: top; } [data-theme="mirror"] .stage-col { grid-area: stage; }
+[data-theme="mirror"] .inspector { grid-area: insp; border-left: 0; border-right: 1px solid var(--line); }
+[data-theme="mirror"] .library { grid-area: lib; border-right: 0; border-left: 1px solid var(--line); }
+
+/* Clair */
+:root[data-theme="light"] { --bg: #eef0f4; --panel: #ffffff; --panel2: #f4f5f8; --raise: #e9ebf0; --line: #e1e4ea; --line2: #d3d7df; --tx: #16171c; --tx2: #4f5361; --tx3: #858a98; --acc: #e8458f; --acc-soft: rgba(232, 69, 143, .12); color-scheme: light; }
+[data-theme="light"] .topbar { background: linear-gradient(#ffffff, var(--bg)); }
+[data-theme="light"] .chip { background: #e6e8ee; color: #3b3e48; }
+[data-theme="light"] ::-webkit-scrollbar-thumb { background: #c9cdd6; }
+[data-theme="light"] .btn.primary { color: #fff; }
+[data-theme="light"] .btn.ghost:hover:not(:disabled) { border-color: #b9bec9; }
+[data-theme="light"] .screen, [data-theme="light"] .ig-stage { background: #1a1b20; }
+[data-theme="light"] .ingame { background: rgba(230, 232, 238, .7); }
+
+/* Arcade : néon, coins très arrondis, lueurs */
+:root[data-theme="arcade"] { --bg: #07051a; --panel: #0f0b2a; --panel2: #17113d; --raise: #20185a; --line: #241a5c; --line2: #33268a; --tx: #f1edff; --tx2: #b3a8e6; --tx3: #7d70c0; --acc: #22e3ff; --acc-soft: rgba(34, 227, 255, .16); }
+[data-theme="arcade"] .topbar { background: linear-gradient(90deg, #120a3a, #07051a 40%, #1a0830); border-bottom-color: #3a2a9a; }
+[data-theme="arcade"] .btn, [data-theme="arcade"] .icon-btn, [data-theme="arcade"] .ingame-btn { border-radius: 999px; }
+[data-theme="arcade"] .btn.primary { color: #041018; background: linear-gradient(90deg, #22e3ff, #b24bff); box-shadow: 0 0 20px -4px rgba(34, 227, 255, .7); }
+[data-theme="arcade"] .dock, [data-theme="arcade"] .rp.on, [data-theme="arcade"] .ig-win { box-shadow: 0 0 0 1px rgba(34, 227, 255, .25), 0 0 30px -10px rgba(178, 75, 255, .6); }
+[data-theme="arcade"] .rp, [data-theme="arcade"] .dock { border-radius: 16px; }
+[data-theme="arcade"] .screen { border-radius: 16px; box-shadow: 0 0 0 1px rgba(34, 227, 255, .3), 0 0 50px -20px rgba(34, 227, 255, .6); }
+[data-theme="arcade"] .ingame-btn { border-color: rgba(34, 227, 255, .5); background: linear-gradient(135deg, rgba(34, 227, 255, .2), rgba(178, 75, 255, .25)); }
