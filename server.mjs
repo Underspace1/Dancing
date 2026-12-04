@@ -194,7 +194,7 @@ function ensureProxy(src) {
 }
 // Clip vertical, rendu dédié : danser rejoue le passage en 1080x1920, avec le fond de la map moins assombri (opacity =
 // visibilité du fond, comme baisser le « background dim » d'osu!). Le temps de map vient de la table vt écrite à l'export.
-async function renderVertical({ info, vt, start, end, tmp, opacity, onProgress }) {
+async function renderVertical({ info, vt, start, end, tmp, opacity, onProgress, before = 0, after = 0 }) {
   const near = s => { const i = Math.max(0, Math.min(vt.map.length - 1, Math.round(s / vt.step))); for (let d = 0; d < vt.map.length; d++) for (const j of [i - d, i + d]) if (vt.map[j] != null) return vt.map[j] + (s - j * vt.step) * 1000; return null; };
   const m0 = near(start), m1 = near(end); if (m0 == null || m1 == null || m1 <= m0) throw Error('Passage introuvable dans le replay.');
   const dd = danserDir(), prof = buildProfile(), rec = prof.Recording || {}, mb = rec.MotionBlur || {}, fps0 = rec.FPS || 60, op = Math.max(0.05, Math.min(0.9, opacity));
@@ -205,10 +205,11 @@ async function renderVertical({ info, vt, start, end, tmp, opacity, onProgress }
   bg.Blur = { ...bg.Blur, Enabled: true, Values: { ...(bg.Blur?.Values || {}), Normal: 0.2, Breaks: 0.2 } };
   // pas de rectangle assombri autour du terrain (Boundaries), pas d'écran de résultats
   prof.Gameplay = { ...prof.Gameplay, ShowResultsScreen: false, Boundaries: { ...(prof.Gameplay?.Boundaries || {}), Enabled: false } };
-  // danser démarre par un fondu au noir : on rend 1,2 s plus tôt, coupées ensuite (lead)
-  const lead = Math.min(1.2, m0 / 1000);
+  // danser démarre par un fondu au noir : on rend 1,2 s plus tôt, coupées ensuite (lead) ; plus les secondes qui passent
+  // sous les cartes d'intro (before) et de fin (after), pour que l'image et la musique continuent derrière elles
+  const lead = Math.min(1.2 + before, m0 / 1000);
   fs.writeFileSync(path.join(dd, 'settings', 'replay-hud-tiktok.json'), JSON.stringify(prof, null, 2));
-  const out = 'tiktok-' + Date.now(), args = ['-settings=replay-hud-tiktok', `-replay=${info.replay}`, '-record', '-noupdatecheck', '-quickstart', `-start=${(m0 / 1000 - lead).toFixed(3)}`, `-end=${(m1 / 1000).toFixed(3)}`, `-out=${out}`];
+  const out = 'tiktok-' + Date.now(), args = ['-settings=replay-hud-tiktok', `-replay=${info.replay}`, '-record', '-noupdatecheck', '-quickstart', `-start=${(m0 / 1000 - lead).toFixed(3)}`, `-end=${(m1 / 1000 + after).toFixed(3)}`, `-out=${out}`];
   let log = '';
   await new Promise((ok, ko) => {
     const pr = spawn(path.join(dd, 'danser-cli.exe'), args, { cwd: dd, windowsHide: true });
@@ -562,7 +563,7 @@ http.createServer(async (req, res) => {
         (async () => {
           try {
             let input0 = src, s0 = start, e0 = end;
-            if (dedicated) { const rv = await renderVertical({ info, vt, start, end, tmp, opacity: +input.opacity || 0.45, onProgress: p => { clipJob.progress = p * share; } }); input0 = rv.file; s0 = rv.lead; e0 = rv.lead + (end - start); clipJob.phase = 'ffmpeg'; }
+            if (dedicated) { const rv = await renderVertical({ info, vt, start, end, tmp, opacity: +input.opacity || 0.45, before: cards ? CARD_IN : 0, after: cards ? CARD_OUT : 0, onProgress: p => { clipJob.progress = p * share; } }); input0 = rv.file; s0 = rv.lead; e0 = rv.lead + (end - start); clipJob.phase = 'ffmpeg'; }
             const args = clipArgs({ input: input0, output: path.join(app.paths.output, outName), start: s0, end: e0, layout: input.layout, encoder: enc, cards, background, frame, caption, overlay: input.overlay !== false, native: dedicated });
             await new Promise((ok, ko) => {
               const pr = spawn(path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'), args, { windowsHide: true }); let err = '';

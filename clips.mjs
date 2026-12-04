@@ -63,13 +63,16 @@ export function clipArgs({ input, output, start, end, layout = 'full', encoder =
   const base = cards ? 4 : 1;   // entrées : 0 vidéo, [1 intro, 2 fin, 3 son décalé], puis fond, cadre, légende
   const bgIdx = base, frameIdx = base + 1, capIdx = base + (background ? (frame ? 2 : 1) : 0);
   // intro/fin : la vidéo du jeu est prolongée (première et dernière image) avant d'être posée sur le fond
-  const pad = cards ? `,tpad=start_duration=${f(I)}:start_mode=clone:stop_duration=${f(O)}:stop_mode=clone` : '';
+  // Avec les cartes, le clip couvre [start - I, end + O] de la source : la vraie vidéo défile (floutée) sous les cartes et le
+  // son continue d'un bout à l'autre. On ne prolonge par la première image que si la source commence trop tard (a < 0).
+  const a = cards ? Math.max(0, start - I) : start, lead = cards ? I - (start - a) : 0;
+  const pad = cards ? `,tpad=${lead > 0.001 ? `start_duration=${f(lead)}:start_mode=clone:` : ''}stop_duration=${f(O)}:stop_mode=clone` : '';
   // fond de la map flouté, jeu opaque dans son cadre, puis le cadre aux bords fondus par-dessus (fond percé d'un trou flou)
   const vert = native ? `[0:v]fps=60,scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1${pad}` : background
     ? `${still(bgIdx, T)},format=yuv420p[bg];[0:v]fps=60,${R.crop},scale=${R.w}:${R.h}${pad}[fg];[bg][fg]overlay=${R.x}:${R.y}:shortest=1` + (frame ? `[g1];${still(frameIdx, T)},format=rgba[fr];[g1][fr]overlay=0:0:shortest=1,setsar=1` : ',setsar=1')
     : `[0:v]fps=60,split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2[bg];[b]${R.crop},scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1${pad}`;
   const enc = /nvenc/.test(encoder) ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '20', '-b:v', '0'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18'];
-  const src = ['-ss', start.toFixed(3), '-t', dur.toFixed(3)], capIn = caption ? raw(caption) : [];
+  const src = ['-ss', a.toFixed(3), '-t', (cards ? T - lead : dur).toFixed(3)], capIn = caption ? raw(caption) : [];
   const bgIn = background ? [...raw(background), ...(frame ? raw(frame) : [])] : [];
   // légende : visible pendant le jeu seulement (pas sur les cartes)
   const withCap = out => caption ? `${vert}[pre];[${capIdx}:v]loop=loop=-1:size=1:start=0,setpts=N/(60*TB),trim=duration=${f(dur)},format=rgba,fade=t=in:st=0:d=0.4:alpha=1,setpts=PTS+${f(I)}/TB[cap];[pre][cap]overlay=eof_action=pass${out}` : `${vert}${out}`;
@@ -86,7 +89,7 @@ export function clipArgs({ input, output, start, end, layout = 'full', encoder =
     `[m1][co]overlay=eof_action=pass[m2]`,
     `[m2]fade=t=in:st=0:d=0.7,fade=t=out:st=${f(T - 0.8)}:d=0.8,format=yuv420p[v]`,
   ].join(';');
-  return ['-hide_banner', '-y', ...src, '-i', input, ...raw(cards.intro), ...raw(cards.outro), ...src, '-itsoffset', f(I), '-i', input, ...bgIn, ...capIn,
+  return ['-hide_banner', '-y', ...src, '-i', input, ...raw(cards.intro), ...raw(cards.outro), ...src, '-i', input, ...bgIn, ...capIn,
     '-filter_complex', filter, '-map', '[v]', '-map', '3:a?', '-t', f(T), ...enc, '-c:a', 'copy', '-movflags', '+faststart', output];
 }
 

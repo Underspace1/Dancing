@@ -29,7 +29,7 @@ Rien d'autre à installer : danser, tosu, Node et ffmpeg sont fournis. Quand une
 - **osu!mania** : rendu complet des replays mania avec thèmes d'overlay exclusifs, intro et résultats.
 - **Aperçu 12 s** avant le rendu complet, musique de la map sur l'intro et la fin, flou de mouvement calculé sur GPU.
 - **Overlay en jeu** : bouton « Overlay en jeu » en haut de l'appli. Place l'overlay tournoi et tes overlays tosu sur l'écran d'osu!, règle chacun comme dans tosu, importe les tiens (.zip), puis « Lancer en jeu » active l'overlay en jeu de tosu et le démarre.
-- **Thèmes** (Plus → Apparence) : Studio, Compact, Cinéma, Miroir, Clair, Arcade. Chacun change la disposition, pas seulement les couleurs.
+- **Thèmes** (Plus → Apparence) : Studio, Nuit, Papier, Arcade, Graphite, chacun avec ses propres boutons et contrôles, et une densité Confortable ou Compact. Au premier lancement : choix du style puis visite guidée.
 
 | Presets | Store de widgets | Écran de fin |
 |---|---|---|
@@ -62,6 +62,12 @@ Dancing! est une application Tauri autour d'une interface web servie par `server
 Détails techniques : [docs/TECHNIQUE.md](docs/TECHNIQUE.md).
 
 ### Publier une version
+
+**Sans Git** (le plus simple) : télécharge `publier-sans-git.ps1` dans ton dossier Dancing, clic droit → « Exécuter avec PowerShell ».
+Il récupère le dernier code sur GitHub, met à jour le dossier portable `dist\Dancing!`, construit `dist\Dancing!-Setup.exe`,
+puis ouvre la page « Nouvelle release » avec les notes de `RELEASE_NOTES.md` dans le presse-papiers : glisse l'installateur, colle, publie.
+
+**Avec Git** :
 
 1. Monte la version dans `package.json` (c'est elle que l'appli compare aux releases).
 2. Construis l'installateur : `powershell -ExecutionPolicy Bypass -File build-installer.ps1`.

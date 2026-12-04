@@ -353,20 +353,85 @@ function paneScenes() {
 
 // Thèmes de l'application : chacun change la présentation, pas seulement les couleurs.
 const APP_THEMES = [
-  ['studio', 'Studio', 'Bibliothèque, aperçu et réglages côte à côte.'],
-  ['compact', 'Compact', 'Plus dense, idéal sur petit écran.'],
-  ['cinema', 'Cinéma', 'Aperçu en grand, replays en bande sous l’image.'],
-  ['mirror', 'Miroir', 'Réglages à gauche, bibliothèque à droite.'],
-  ['light', 'Clair', 'Interface claire pour les pièces lumineuses.'],
-  ['arcade', 'Arcade', 'Néon, coins ronds et lueurs.'],
+  ['studio', 'Studio', 'Le style d’origine : sombre, rose Dancing!.'],
+  ['nuit', 'Nuit', 'Bleu nuit, verre dépoli, boutons en pilule.'],
+  ['papier', 'Papier', 'Clair et net, cartes blanches ombrées.'],
+  ['arcade', 'Arcade', 'Néon, boutons en relief, majuscules.'],
+  ['graphite', 'Graphite', 'Monochrome, angles nets, zéro effet.'],
 ];
-function applyTheme() { const t = S.app?.ui?.theme; if (APP_THEMES.some(x => x[0] === t) && t !== 'studio') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
-function themeBlock() {
-  const cur = S.app.ui?.theme || 'studio';
-  return grp('Apparence', el('p', {}, 'Change la disposition et le style de Dancing!. Tes réglages ne bougent pas.'),
-    el('div', { class: 'theme-grid' }, APP_THEMES.map(([id, name, desc]) => el('button', { class: 'theme-card' + (id === cur ? ' on' : ''), onclick: () => { S.app.ui = { ...(S.app.ui || {}), theme: id }; applyTheme(); save(true); paneMore(); } },
-      el('span', { class: 'tmini ' + id }, el('i'), el('i'), el('i', { class: 's' }), el('i')), el('b', {}, name), el('small', {}, desc)))));
+function applyTheme() {
+  const t = S.app?.ui?.theme, root = document.documentElement;
+  if (APP_THEMES.some(x => x[0] === t) && t !== 'studio') root.dataset.theme = t; else delete root.dataset.theme;
+  if (S.app?.ui?.density === 'compact') root.dataset.density = 'compact'; else delete root.dataset.density;
+  requestAnimationFrame(() => placeInk?.());
 }
+function setUi(patch) { S.app.ui = { ...(S.app.ui || {}), ...patch }; applyTheme(); save(true); }
+// cartes de thème (réglages et accueil) : une mini-fenêtre dans les couleurs et avec les contrôles du thème
+function themeCards(onPick) {
+  const cur = S.app.ui?.theme || 'studio';
+  return el('div', { class: 'theme-grid' }, APP_THEMES.map(([id, name, desc]) => el('button', { type: 'button', class: 'theme-card' + (id === cur ? ' on' : ''), onclick: e => {
+    setUi({ theme: id }); e.currentTarget.parentElement.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('on', c === e.currentTarget)); onPick?.(id);
+  } },
+    el('span', { class: 'tmini ' + id }, el('i', { class: 'tb' }), el('span', { class: 'tl' }, el('i'), el('i'), el('i')), el('span', { class: 'tp' }, el('i', { class: 'ts' }), el('span', { class: 'tr' }, el('i', { class: 'tbtn' }), el('i', { class: 'tsw' })))),
+    el('b', {}, name), el('small', {}, desc))));
+}
+function densityPick() {
+  const cur = S.app.ui?.density || 'comfort';
+  return el('div', { class: 'density' }, [['comfort', 'Confortable'], ['compact', 'Compact']].map(([id, label]) => el('button', { type: 'button', class: id === cur ? 'on' : '', onclick: e => {
+    setUi({ density: id }); e.currentTarget.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget));
+  } }, label)));
+}
+function themeBlock() {
+  return grp('Apparence', el('p', {}, 'Le style de Dancing! : couleurs, boutons, onglets et champs changent avec le thème. Tes réglages ne bougent pas.'),
+    themeCards(), el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Densité'), densityPick()),
+    el('button', { class: 'btn ghost sm', onclick: startTour }, icon('sparkles'), 'Revoir la découverte'));
+}
+
+// ---------- accueil (premier lancement) : style, puis visite guidée des fonctionnalités ----------
+function openWelcome() {
+  const dialog = $('#setup');
+  const body = el('div', { class: 'welcome' },
+    el('div', { class: 'steps-dots' }, el('i', { class: 'on' }), el('i', { class: 'on' }), el('i')),
+    el('h2', {}, 'Choisis ton style'),
+    el('p', { class: 'muted' }, 'Tu pourras le changer à tout moment dans Plus → Apparence.'),
+    themeCards(), el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Densité'), densityPick()),
+    el('footer', {}, el('button', { class: 'btn ghost', type: 'button', onclick: () => dialog.close() }, 'Passer'),
+      el('button', { class: 'btn primary', type: 'button', onclick: () => { dialog.close(); setTimeout(startTour, 250); } }, icon('sparkles'), 'Découvrir Dancing!')));
+  dialog.replaceChildren(body); if (!dialog.open) dialog.showModal();
+}
+const TOUR = [
+  ['.library', 'Tes replays', 'Tous tes replays osu! et lazer sont ici. Clique sur l’un d’eux, ou glisse un fichier .osr dans la fenêtre.'],
+  ['.screen', 'L’aperçu', 'L’overlay se dessine en direct sur ton replay. Intro, Jeu et Fin te montrent chaque scène de la vidéo.'],
+  ['#btnEdit', 'La disposition', 'Déplace chaque élément de l’overlay à la souris, la molette change sa taille.'],
+  ['#tabs', 'Les réglages', 'Style pour les presets et les couleurs, Vidéo pour la qualité et les scènes, Montage pour tes clips, Plus pour le reste.'],
+  ['.export-actions', 'L’export', 'Vérifie avec l’aperçu de 12 s, puis exporte : la vidéo arrive dans le dossier videos/.'],
+  ['.tabs button[data-t=montage]', 'Les clips TikTok', 'Les moments forts sont détectés tout seuls : exporte-les en vertical, avec intro, fin et légende.'],
+  ['#btnIngame', 'L’overlay en jeu', 'Place tes overlays sur l’écran d’osu!, règle-les et lance-les en jeu avec tosu.'],
+];
+function startTour() {
+  closeTour();
+  let i = 0;
+  const spot = el('div', { class: 'tour-spot' }), tip = el('div', { class: 'tour-tip', role: 'dialog', 'aria-live': 'polite' });
+  document.body.append(spot, tip);
+  const show = () => {
+    const [sel, title, text] = TOUR[i], target = $(sel);
+    if (!target) { i++; return i < TOUR.length ? show() : closeTour(); }
+    const r = target.getBoundingClientRect(), pad = 6;
+    Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+    tip.replaceChildren(el('span', { class: 'tour-n' }, `${i + 1} / ${TOUR.length}`), el('h3', {}, title), el('p', {}, text),
+      el('footer', {}, el('span', { class: 'steps-dots' }, TOUR.map((_, k) => el('i', { class: k <= i ? 'on' : '' }))),
+        el('button', { class: 'btn ghost sm', onclick: closeTour }, 'Passer'),
+        el('button', { class: 'btn primary sm', onclick: () => { i++; i < TOUR.length ? show() : closeTour(); } }, i < TOUR.length - 1 ? 'Suivant' : 'Terminer')));
+    const tw = 320, th = tip.offsetHeight || 190, below = r.bottom + 14 + th < innerHeight, right = r.left + tw <= innerWidth - 12;
+    tip.style.left = Math.max(12, Math.min(innerWidth - tw - 12, right ? r.left : r.right - tw)) + 'px';
+    tip.style.top = (below ? r.bottom + 14 : r.width > innerWidth * .5 || r.height > innerHeight * .5 ? Math.max(12, r.top + 14) : Math.max(12, r.top - th - 14)) + 'px';
+  };
+  show();
+  startTour.onResize = () => show();
+  addEventListener('resize', startTour.onResize);
+}
+function closeTour() { $$('.tour-spot, .tour-tip').forEach(n => n.remove()); if (startTour.onResize) removeEventListener('resize', startTour.onResize); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTour(); });
 function paneMore() {
   applyTheme();
   const mods = JSON.stringify(S.app.danser).match(/:/g)?.length || 0;
@@ -728,6 +793,7 @@ function openSetup() {
   if (!S.app) return;
   const dialog = $('#setup');
   if (dialog.open) return;
+  const first = !S.app.setupComplete;
   const error = el('p', { class: 'setup-error', role: 'status' });
   const labels = [['Songs', 'Beatmaps'], ['Skins', 'Skins'], ['Replays', 'Replays']];
   const fields = Object.fromEntries(labels.map(([key, label]) => [key, el('input', {
@@ -758,10 +824,11 @@ function openSetup() {
       await api('/api/setup', { dirs: Object.fromEntries(labels.map(([key]) => [key, fields[key].value.trim()])), resolution: resolution.value });
       await refresh(); paneSkin(); paneRender(); syncButtons();
       select_(S.replays.find(replay => replay.id === S.selected?.id) || S.replays[0] || null);
-      dialog.close();
+      if (first) openWelcome(); else dialog.close();
     } catch (e) { error.textContent = e.message; }
     finally { finish.disabled = false; }
   } },
+  first ? el('div', { class: 'steps-dots' }, el('i', { class: 'on' }), el('i'), el('i')) : null,
   el('h2', { id: 'setupTitle' }, S.app.setupComplete ? 'Configuration osu!' : 'Bienvenue dans Dancing!'),
   el('p', { class: 'muted' }, 'Vérifie les dossiers détectés pour retrouver tes beatmaps, tes skins et tes replays.'),
   pick('Choisir le dossier osu!'),

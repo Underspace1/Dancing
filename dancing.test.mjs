@@ -107,11 +107,17 @@ test('montage : moments forts sans chevauchement, fin de map, clip vertical', as
   assert(a.includes('h264_nvenc') && a.join(' ').includes('crop=iw*0.62:ih') && a.join(' ').includes('fps=60'));
 });
 
-test('clip vertical avec cartes : intro + fin, son décalé, deux calques flous', async () => {
+test('clip vertical avec cartes : son continu et synchro, vraie vidéo sous les cartes, deux calques flous', async () => {
   const { clipArgs, CARD_IN, CARD_OUT, drawClipCard } = await import('./clips.mjs');
+  const T = CARD_IN + 8 + CARD_OUT;
   const a = clipArgs({ input: 'in.mp4', output: 'o.mp4', start: 5, end: 13, cards: { intro: 'i.rgba', outro: 'o.rgba' } }), s = a.join(' ');
-  assert(s.includes('-itsoffset ' + CARD_IN.toFixed(3)) && s.includes('-map 3:a?'));
-  assert(s.includes('-t ' + (CARD_IN + 8 + CARD_OUT).toFixed(3)));
+  // image et son découpés ensemble de start - CARD_IN à end + CARD_OUT : pas de -itsoffset (ignoré en copie, d'où l'ancien décalage)
+  assert(!s.includes('-itsoffset') && s.includes('-map 3:a?'));
+  assert.equal(s.split(`-ss ${(5 - CARD_IN).toFixed(3)} -t ${T.toFixed(3)} -i in.mp4`).length - 1, 2);
+  assert(s.includes('-t ' + T.toFixed(3)) && !s.includes('start_mode=clone'));
+  // passage trop proche du début de la vidéo : la première image comble ce qui manque
+  const early = clipArgs({ input: 'in.mp4', output: 'o.mp4', start: 1, end: 9, cards: { intro: 'i.rgba', outro: 'o.rgba' } }).join(' ');
+  assert(early.includes('-ss 0.000') && early.includes(`start_duration=${(CARD_IN - 1).toFixed(3)}:start_mode=clone`));
   assert(s.includes('[b1]') && s.includes('[b2]') && !s.includes('enable='));
   const c = createCanvas(1080, 1920), g = c.getContext('2d');
   for (const k of ['intro', 'outro']) drawClipCard(g, k, { title: 'T', artist: 'A', version: 'V', stars: 6, grade: 'S', score: 1e6, acc: 99 });
