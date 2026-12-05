@@ -8,7 +8,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
-import { maniaData } from './mania.mjs';
+import { replayData as maniaData } from './quaver.mjs';
 import { ManiaTimeline, drawMania, drawManiaIntro, drawManiaResults, maniaBackdrop, maniaTosu, maniaDefaults } from './web/mania.js';
 import { tosuMessages } from './web/tosu-emu.js';
 import { dancingWidget, drawDancingWidgets } from './web/dancing-widgets.js';

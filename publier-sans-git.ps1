@@ -36,7 +36,7 @@ try {
     Get-ChildItem -LiteralPath $src -Filter '*.mjs' -File | Where-Object { $skip -notcontains $_.Name } | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination $portable -Force
     }
-    foreach ($f in @('package.json', 'README.md')) { Copy-Item -LiteralPath (Join-Path $src $f) -Destination $portable -Force }
+    foreach ($f in @('package.json', 'README.md', 'RELEASE_NOTES.md')) { Copy-Item -LiteralPath (Join-Path $src $f) -Destination $portable -Force }
     foreach ($d in @('web', 'store')) {
         $from = Join-Path $src $d; $to = Join-Path $portable $d
         if (Test-Path -LiteralPath $from) {

@@ -6,7 +6,9 @@ const smooth = t => t * t * (3 - 2 * t);
 // Boutons « Télécharger » : lien direct vers l'installateur de la dernière release GitHub et numéro de version.
 // Sans réponse de GitHub, ils mènent à la page de la release, où le fichier est en un clic.
 fetch('https://api.github.com/repos/Underspace1/Dancing/releases/latest').then(r => r.ok ? r.json() : null).then(rel => {
-  const exe = rel?.assets?.find(a => /setup.*\.exe$/i.test(a.name)); if (!exe) return;
+  const q = rel?.assets?.find(a => /quaver.*\.exe$/i.test(a.name));
+  if (q) document.querySelectorAll('[data-dl-quaver]').forEach(a => { a.href = q.browser_download_url; });
+  const exe = rel?.assets?.find(a => /setup.*\.exe$/i.test(a.name) && !/quaver/i.test(a.name)); if (!exe) return;
   document.querySelectorAll('[data-dl]').forEach(a => { a.href = exe.browser_download_url; });
   document.querySelectorAll('[data-ver]').forEach(s => { s.textContent = `${rel.tag_name} · ${Math.round(exe.size / 1048576)} Mo`; s.hidden = false; });
 }).catch(() => {});

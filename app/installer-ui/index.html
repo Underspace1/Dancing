@@ -64,6 +64,10 @@ h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.01em; }
 .btn.primary:active { transform: translateY(1px) scale(.97); }
 .btn:disabled { opacity: .45; pointer-events: none; }
 .opt { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-top: 1px solid #18181d; cursor: pointer; }
+.ed { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 12px; }
+.ed button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid #26262e; background: #121216; color: var(--tx); cursor: pointer; font: inherit; }
+.ed button b { display: block; font-size: 14px; } .ed button small { color: var(--tx3); font-size: 11.5px; }
+.ed button.on { border-color: #ff66ab; background: rgba(255, 102, 171, .1); }
 .opt span { color: var(--tx); } .opt small { display: block; color: var(--tx3); font-size: 11.5px; }
 .switch { position: relative; width: 38px; height: 22px; flex: none; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -115,6 +119,8 @@ h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.01em; }
     <section class="step on" id="s-welcome">
       <h1 id="title">Installer Dancing!</h1>
       <p class="lead" id="lead">Tes replays osu! deviennent des vidéos avec overlay. <em>danser et tosu sont inclus</em>, rien d’autre à installer.</p>
+      <div class="label">Version</div>
+      <div class="ed" id="ed"><button class="on" data-ed="osu"><b>osu!</b><small>Replays osu! : standard et mania</small></button><button data-ed="quaver"><b>Quaver</b><small>Replays .qr de Quaver</small></button></div>
       <div class="label">Dossier d’installation</div>
       <div class="path"><output id="dir">…</output><button class="btn" id="change">Modifier</button></div>
       <label class="opt"><div><span>Raccourci sur le Bureau</span></div><span class="switch"><input type="checkbox" id="desk" checked><i></i></span></label>
@@ -146,10 +152,12 @@ document.addEventListener('keydown', e => { if (e.key === 'F5' || (e.ctrlKey && 
 $('#min').onclick = () => win.minimize(); $('#close').onclick = () => win.close(); $('#quit').onclick = () => win.close();
 [...'DANCING!'].forEach((c, i) => { const s = document.createElement('span'); s.textContent = c; s.style.animationDelay = (0.45 + i * 0.05) + 's'; $('#word').appendChild(s); });
 
-let dir = '';
+let dir = '', edition = 'osu';
+const pickEd = e => { edition = e; document.querySelectorAll('#ed button').forEach(b => b.classList.toggle('on', b.dataset.ed === e)); };
+document.querySelectorAll('#ed button').forEach(b => b.onclick = () => pickEd(b.dataset.ed));
 const show = id => document.querySelectorAll('.step').forEach(s => { const on = s.id === id; if (s.classList.contains('on') && !on) s.classList.add('gone'); else if (on) s.classList.remove('gone'); s.classList.toggle('on', on); });
 invoke('defaults').then(d => {
-  dir = d.dir; $('#dir').textContent = dir + '‎';
+  dir = d.dir; $('#dir').textContent = dir + '‎'; if (d.edition) pickEd(d.edition);
   if (!d.ok) { $('#size').textContent = 'Paquet introuvable : cet installateur est incomplet.'; $('#go').disabled = true; return; }
   $('#size').textContent = '≈ ' + (d.size_mb / 1024).toFixed(1).replace('.', ',') + ' Go sur le disque';
   if (d.existing) { $('#title').textContent = 'Mettre à jour Dancing!'; $('#lead').innerHTML = 'Une version est déjà installée. <em>Tes réglages, replays et vidéos sont gardés</em>, seuls les fichiers du logiciel sont remplacés.'; $('#go').textContent = 'Mettre à jour'; }
@@ -170,7 +178,7 @@ listen('installed', () => {
       b.style.cssText = `--c:${colors[i % colors.length]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;animation-delay:${Math.random() * 80}ms`; return b; }));
   }, 450);
 });
-const start = () => { $('#err').textContent = ''; $('#retry').hidden = true; target = 0; $('#side').classList.add('busy'); show('s-progress'); invoke('install', { dir, desktop: $('#desk').checked, startMenu: $('#menu').checked }); };
+const start = () => { $('#err').textContent = ''; $('#retry').hidden = true; target = 0; $('#side').classList.add('busy'); show('s-progress'); invoke('install', { dir, desktop: $('#desk').checked, startMenu: $('#menu').checked, edition }); };
 $('#go').onclick = start; $('#retry').onclick = start;
 $('#launch').onclick = () => invoke('launch', { dir });
 </script>

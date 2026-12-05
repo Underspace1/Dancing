@@ -59,7 +59,9 @@ foreach ($name in $danserFiles) {
 }
 Get-ChildItem -LiteralPath (Join-Path $danser 'ffmpeg') -File | Copy-Item -Destination (Join-Path $danserOut 'ffmpeg')
 $profile | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath (Join-Path $danserOut 'settings/default.json') -Encoding UTF8
-foreach ($name in @('server.mjs', 'compose.mjs', 'segments.mjs', 'ingame.mjs', 'extras.mjs', 'package.json', 'web', 'node_modules', 'README.md')) {
+# tout le code de l'appli : chaque .mjs (sauf les tests et l'outil du store), web/, store/, les notes de version
+$code = Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.mjs' -File | Where-Object { @('dancing.test.mjs', 'make-store-widgets.mjs') -notcontains $_.Name } | ForEach-Object Name
+foreach ($name in @($code) + @('package.json', 'web', 'store', 'node_modules', 'README.md', 'RELEASE_NOTES.md')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $OutputDirectory -Recurse
 }
 Get-Item -LiteralPath (Join-Path $OutputDirectory 'Dancing!.exe')

@@ -13,9 +13,9 @@
 
 ## Installation
 
-1. Télécharge **`Dancing!-Setup.exe`** dans la [dernière release](https://github.com/Underspace1/Dancing/releases/latest).
+1. Télécharge **`Dancing-Setup.exe`** (osu!) ou **`Dancing-Quaver.exe`** (Quaver) dans la [dernière release](https://github.com/Underspace1/Dancing/releases/latest).
 2. Lance-le et choisis le dossier d'installation.
-3. Ouvre Dancing! : il trouve tout seul ton dossier osu! (Songs, Skins, Replays).
+3. Ouvre Dancing! : il trouve tout seul ton dossier osu! (Songs, Skins, Replays) ou Quaver (Steam). Le jeu se change à tout moment dans la configuration.
 
 Rien d'autre à installer : danser, tosu, Node et ffmpeg sont fournis. Quand une nouvelle version sort, Dancing! te propose de la mettre à jour au démarrage, en un clic. Tes réglages, vidéos et widgets sont gardés.
 
@@ -29,6 +29,10 @@ Rien d'autre à installer : danser, tosu, Node et ffmpeg sont fournis. Quand une
 - **osu!mania** : rendu complet des replays mania avec thèmes d'overlay exclusifs, intro et résultats.
 - **Aperçu 12 s** avant le rendu complet, musique de la map sur l'intro et la fin, flou de mouvement calculé sur GPU.
 - **Overlay en jeu** : bouton « Overlay en jeu » en haut de l'appli. Place l'overlay tournoi et tes overlays tosu sur l'écran d'osu!, règle chacun comme dans tosu, importe les tiens (.zip), puis « Lancer en jeu » active l'overlay en jeu de tosu et le démarre.
+- **Replay Analyzer / Miss Analyzer** : bouton « Analyser ». Chaque miss et slider break avec sa raison (clic à côté, trop tôt, trop tard, pas de clic, notelock, slider lâché), rejoué au ralenti avec la traînée du curseur et sa position exacte au moment du miss ; UR, écart moyen et histogramme. Aussi pour osu!mania et Quaver.
+- **Quaver** : replays `.qr` lus et rendus par le moteur mania de Dancing! (jugements Marv à Okay), analyse comprise.
+- **Widgets importés** : HTML, PHP, CSS, image, GIF ou ZIP, rendus dynamiques automatiquement par Dancing! Live (`{{pp}}`, `{{acc}}`, `data-live="combo"`, id/classes connus, variables CSS `--dl-progress`…, classes `dl-hit` / `dl-miss`, `window.dancing.on(d => …)`).
+- **Nouveautés** : après chaque mise à jour, les notes de version s'affichent dans l'appli (Plus → Nouveautés pour les revoir).
 - **Thèmes** (Plus → Apparence) : Studio, Nuit, Papier, Arcade, Graphite, chacun avec ses propres boutons et contrôles, et une densité Confortable ou Compact. Au premier lancement : choix du style puis visite guidée.
 
 | Presets | Store de widgets | Écran de fin |
@@ -64,7 +68,7 @@ Détails techniques : [docs/TECHNIQUE.md](docs/TECHNIQUE.md).
 ### Publier une version
 
 **Depuis GitHub, sans PC** (quand seul le code de l'appli change) : monte `version` dans `package.json`, écris les notes dans
-`RELEASE_NOTES.md`, puis onglet **Actions** → **Publier une version** → **Run workflow**. GitHub prend l'installateur de la
+`RELEASE_NOTES.md` (elles s'affichent aussi dans l'appli après la mise à jour), puis onglet **Actions** → **Publier une version** → **Run workflow**. GitHub prend l'installateur de la
 dernière release, y met le nouveau code (`tools/repack-release.py`), lance les tests et crée la release en brouillon :
 télécharge l'installateur pour le tester, puis **Publish release**.
 

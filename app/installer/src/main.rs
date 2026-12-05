@@ -70,11 +70,25 @@ struct Defaults {
     size_mb: u64,
     existing: bool,
     ok: bool,
+    edition: String,
 }
 
 fn default_dir() -> PathBuf {
     let base = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| ".".into());
     Path::new(&base).join("Programs").join("Dancing!")
+}
+
+/// Édition proposée par défaut : edition.json du paquet (Dancing-Quaver.exe = « quaver »), sinon osu!.
+fn payload_edition() -> String {
+    let read = || -> Option<String> {
+        let mut z = zip::ZipArchive::new(payload().ok()?).ok()?;
+        let name = z.file_names().find(|n| n.trim_start_matches("./") == "edition.json")?.to_string();
+        let mut f = z.by_name(&name).ok()?;
+        let mut s = String::new();
+        f.read_to_string(&mut s).ok()?;
+        Some(if s.contains("quaver") { "quaver".into() } else { "osu".into() })
+    };
+    read().unwrap_or_else(|| "osu".into())
 }
 
 #[tauri::command]
@@ -85,7 +99,7 @@ fn defaults() -> Defaults {
     let size_mb = archive
         .map(|mut z| (0..z.len()).filter_map(|i| z.by_index_raw(i).ok().map(|f| f.size())).sum::<u64>() / 1_048_576)
         .unwrap_or(0);
-    Defaults { existing: dir.join("Dancing!.exe").exists(), dir: dir.to_string_lossy().into(), size_mb, ok }
+    Defaults { existing: dir.join("Dancing!.exe").exists(), dir: dir.to_string_lossy().into(), size_mb, ok, edition: payload_edition() }
 }
 
 #[tauri::command]
@@ -209,9 +223,14 @@ choice /M \"Supprimer aussi tes réglages, replays et vidéos\"\r\nif errorlevel
 }
 
 #[tauri::command]
-fn install(window: Window, dir: String, desktop: bool, start_menu: bool) {
+fn install(window: Window, dir: String, desktop: bool, start_menu: bool, edition: Option<String>) {
     std::thread::spawn(move || match do_install(&|p| { let _ = window.emit("progress", p); }, Path::new(&dir), desktop, start_menu, true) {
-        Ok(()) => { let _ = window.emit("installed", ()); }
+        Ok(()) => {
+            // version choisie (osu! ou Quaver) : lue par Dancing! au démarrage
+            let ed = if edition.as_deref() == Some("quaver") { "quaver" } else { "osu" };
+            let _ = fs::write(Path::new(&dir).join("edition.json"), format!("{{\"edition\":\"{ed}\"}}"));
+            let _ = window.emit("installed", ());
+        }
         Err(e) => { let _ = window.emit("failed", e); }
     });
 }

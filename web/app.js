@@ -6,6 +6,7 @@ import { tosuMessages } from './tosu-emu.js';
 import { FIELDS, STYLES, FONTS, LAYOUTS, TEMPLATES, defaultSpec, normalizeSpec, makeWidget } from './widget-maker.js';
 import { ManiaTimeline, drawMania, drawManiaIntro, drawManiaResults, maniaBackdrop, maniaTosu, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js';
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
+import { createAnalyzerView } from './analyzer.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
@@ -24,6 +25,8 @@ const ICONS = {
   sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
   chev: '<polyline points="9 18 15 12 9 6"/>', info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>', alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   gamepad: '<line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.9 7.92A2.7 2.7 0 0 0 4.47 19.5c.9 0 1.73-.45 2.23-1.2L8 16h8l1.3 2.3c.5.75 1.33 1.2 2.23 1.2a2.7 2.7 0 0 0 2.67-2.99l-.9-7.92A4 4 0 0 0 17.32 5z"/>', monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', up: '<polyline points="18 15 12 9 6 15"/>', down: '<polyline points="6 9 12 15 18 9"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5"/><path d="M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5"/>',
   radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>', check: '<polyline points="20 6 9 17 4 12"/>', plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
 };
 const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.classList.add('ic'); s.innerHTML = ICONS[n] || ''; return s; };
@@ -86,7 +89,7 @@ function text(label, get, set, ph = '') { return el('div', { class: 'field' }, e
 function num(label, get, set, hint) { return el('div', { class: 'field' }, el('div', { class: 'lab' }, label), el('input', { type: 'number', min: 0, value: get(), onchange: e => set(+e.target.value) }), hint ? el('small', {}, hint) : null); }
 function swatch(get, set, title) { const i = el('input', { type: 'color', value: get(), oninput: e => set(e.target.value) }); return el('label', { class: 'swatch', title }, i); }
 function colorRow(label, get, set) { return el('div', { class: 'field row' }, el('div', { class: 'lab', style: 'color:var(--tx)' }, label), swatch(get, set, label)); }
-const GRP_OPEN = ['Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
+const GRP_OPEN = ['Replay Analyzer', 'Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
 let grpState = {}; try { grpState = JSON.parse(localStorage.getItem('rh.grp') || '{}'); } catch { }
 const grp = (title, ...kids) => {
   const key = String(title).replace(/s*«.*$/, '').trim(), open = grpState[key] ?? GRP_OPEN.includes(key);
@@ -159,8 +162,8 @@ function drawManiaPreview(dt) {
   if (!m.M) {
     hideTosu(); g.fillStyle = '#09090b'; g.fillRect(0, 0, W, H);
     g.fillStyle = m.error ? '#ff8a8a' : '#9c9ca8'; g.font = '800 34px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(m.error || 'Recherche de la map osu!mania dans Songs…', W / 2, H / 2);
-    $('#previewTag').textContent = m.error ? 'osu!mania · map introuvable' : 'osu!mania · chargement';
+    g.fillText(m.error || (S.selected?.game === 'quaver' ? 'Recherche de la map dans les Songs de Quaver…' : 'Recherche de la map osu!mania dans Songs…'), W / 2, H / 2);
+    $('#previewTag').textContent = (S.selected?.game === 'quaver' ? 'Quaver' : 'osu!mania') + (m.error ? ' · map introuvable' : ' · chargement');
     return;
   }
   const meta = m.M.meta, cfg = maniaCfg();
@@ -175,7 +178,7 @@ function drawManiaPreview(dt) {
     if (S.app.tosu.some(w => dancingWidget(w.folder))) drawDancingWidgets(g, S.app.tosu, tosuMessages(x.st, mm));
     if (P_.editing) drawEditor(g); syncTosu(x.st, mm);
   }
-  $('#previewTag').textContent = `osu!mania · ${meta.keys}K · moteur Dancing!`;
+  $('#previewTag').textContent = `${meta.game === 'quaver' ? 'Quaver' : 'osu!mania'} · ${meta.keys}K · moteur Dancing!`;
   $('#scrubFill').style.width = (P_.pos * 100) + '%'; $('#scrubKnob').style.left = (P_.pos * 100) + '%'; $('#time').textContent = fmt(P_.pos * dur);
 }
 function maniaBlock() {
@@ -184,7 +187,7 @@ function maniaBlock() {
   const cards = el('div', { class: 'presetgrid' }, Object.entries(MANIA_THEMES).map(([id, t], i) => el('button', { class: 'pcard' + (c.theme === id ? ' on' : ''), style: `--i:${i}`, onclick: () => { m.theme = id; save(true); paneOverlay(); } },
     el('div', { class: 'sw mania-sw ' + id }, [0, 1, 2, 3].map(() => el('i'))), el('b', {}, t.name), el('small', {}, t.desc))));
   return [
-    grp('Overlay osu!mania', hint('Dessiné par Dancing! (danser ne gère que le standard).'), cards),
+    grp('Overlay osu!mania', hint(S.selected?.game === 'quaver' ? 'Replay Quaver dessiné par Dancing! : jugements Marv, Perf, Great, Good, Okay.' : 'Dessiné par Dancing! (danser ne gère que le standard).'), cards),
     grp('Réglages mania',
       colorRow('Couleur d’accent', () => c.accent, set('accent')),
       range('Vitesse de défilement', { min: 300, max: 1400, step: 10, fmt: v => `${v} ms à l’écran` }, () => c.scroll, set('scroll'), 'Plus la valeur est basse, plus les notes descendent vite.'),
@@ -282,7 +285,7 @@ function paneOverlay() {
   const pick = el('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, onchange: async e => { const f = e.target.files[0]; if (!f) return; const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }); try { const { path } = await api('/api/avatar', { data }); h.avatarPath = path; save(true); await loadAssets(); paneOverlay(); } catch (err) { toast(err.message, true); } } });
   if (S.selected?.mode === 3) { $('#t-overlay').replaceChildren(...(P_.editing ? [] : maniaBlock()), widgetsBlock()); hydrate($('#t-overlay')); return; }
   $('#t-overlay').replaceChildren(
-    P_.editing ? widgetsBlock() : presetsBlock(), P_.editing ? null : customizeBlock(), P_.editing ? null : widgetsBlock(),
+    ...(P_.editing ? [widgetsBlock()] : [presetsBlock(), customizeBlock(), widgetsBlock()]),
     grp('Éléments', t('Bandeau et barre de vie', 'showTop'), t('Combo et pp', 'showBottom'), t('Barre d’erreur et UR', 'showHitError'), t('Classement', 'showBoard'), t('Graphe de difficulté', 'showGraph'), t('Touches', 'showKeys'), t('Indicateur à droite du pp', 'showExtra')),
     grp('Joueur', el('div', { class: 'avatar-row' }, avatarImg, el('div', {}, el('button', { class: 'btn ghost sm', onclick: () => pick.click() }, 'Choisir un portrait'), h.avatarPath ? el('button', { class: 'link', style: 'margin-left:10px', onclick: () => { delete h.avatarPath; save(true); loadAssets(); paneOverlay(); } }, 'Retirer') : null, el('div', { class: 'muted', style: 'font-size:11.5px;margin-top:4px' }, 'Par défaut : l’avatar osu! du joueur')), pick),
       el('div', { class: 'two' }, text('Rang mondial', () => h.globalRank, v => { h.globalRank = v.trim(); rebuildTimeline(); save(true); }, 'auto'), text('Rang pays', () => h.countryRank, v => { h.countryRank = v.trim(); rebuildTimeline(); save(true); }, 'auto')),
@@ -406,6 +409,7 @@ const TOUR = [
   ['#tabs', 'Les réglages', 'Style pour les presets et les couleurs, Vidéo pour la qualité et les scènes, Montage pour tes clips, Plus pour le reste.'],
   ['.export-actions', 'L’export', 'Vérifie avec l’aperçu de 12 s, puis exporte : la vidéo arrive dans le dossier videos/.'],
   ['.tabs button[data-t=montage]', 'Les clips TikTok', 'Les moments forts sont détectés tout seuls : exporte-les en vertical, avec intro, fin et légende.'],
+  ['#btnAnalyze', 'Le Replay Analyzer', 'Chaque miss expliqué : où était ton curseur, trop tôt, trop tard, clic à côté. Rejoue l’erreur au ralenti.'],
   ['#btnIngame', 'L’overlay en jeu', 'Place tes overlays sur l’écran d’osu!, règle-les et lance-les en jeu avec tosu.'],
 ];
 function startTour() {
@@ -437,6 +441,9 @@ function paneMore() {
   const mods = JSON.stringify(S.app.danser).match(/:/g)?.length || 0;
   $('#t-more').replaceChildren(
     themeBlock(), accountBlock(), boardBlock(),
+    grp('Replay Analyzer', el('p', {}, 'Où sont tes miss, où était ton curseur, trop tôt ou trop tard : rejoue chaque erreur au ralenti.'),
+      el('button', { class: 'btn primary', onclick: () => AZ.open(S.selected) }, icon('target'), 'Analyser le replay sélectionné')),
+    grp('Nouveautés', el('p', {}, 'Ce qui a changé dans cette version de Dancing!.'), el('button', { class: 'btn ghost', onclick: () => whatsNew(true) }, icon('gift'), 'Voir les nouveautés')),
     grp('danser', el('p', {}, 'Toutes les options de danser, exactement comme dans son interface.'), el('button', { class: 'btn ghost', onclick: openDrawer }, icon('sliders'), 'Tous les réglages danser', mods ? el('span', { class: 'chip', style: 'margin-left:4px' }, `${mods} modifiés`) : null)),
     grp('Overlay en jeu (tosu)', el('p', {}, 'Tes overlays directement dans osu! ou dans OBS : place-les, règle-les, ajoute les tiens.'),
       el('button', { class: 'btn primary', onclick: openIngame }, icon('gamepad'), 'Ouvrir l’overlay en jeu')),
@@ -490,7 +497,7 @@ function replayList() {
   $('#replayList').replaceChildren(...(items.length ? items.slice(0, 300).map((r, i) => el('div', { class: 'rp' + (S.selected?.id === r.id ? ' on' : ''), style: `--i:${Math.min(i, 20)}`, onclick: () => select_(r) },
     el('div', { class: 'l1' }, el('b', {}, r.song), el('span', { class: 'acc' }, r.acc.toFixed(2) + '%')),
     el('div', { class: 'l2' }, `[${r.diff}] · ${r.player}`),
-    el('div', { class: 'l3' }, r.mode === 3 ? el('span', { class: 'chip mania' }, 'MANIA') : null, r.lazer ? el('span', { class: 'chip lazer', title: 'Replay osu! lazer : rejoué avec les règles de lazer' }, 'LAZER') : null, ...r.mods.map(m => el('span', { class: 'chip ' + m }, m)), el('span', {}, `${r.combo}x`), r.miss ? el('span', { style: 'color:var(--bad)' }, `${r.miss} miss`) : null, el('span', { class: 'when' }, ago(r.date))))) : [el('div', { class: 'empty' }, S.replays.length ? 'Aucun résultat' : 'Aucun replay trouvé.')]));
+    el('div', { class: 'l3' }, r.game === 'quaver' ? el('span', { class: 'chip quaver' }, 'QUAVER') : r.mode === 3 ? el('span', { class: 'chip mania' }, 'MANIA') : null, r.lazer ? el('span', { class: 'chip lazer', title: 'Replay osu! lazer : rejoué avec les règles de lazer' }, 'LAZER') : null, ...r.mods.map(m => el('span', { class: 'chip ' + m }, m)), el('span', {}, `${r.combo}x`), r.miss ? el('span', { style: 'color:var(--bad)' }, `${r.miss} miss`) : null, el('span', { class: 'when' }, ago(r.date))))) : [el('div', { class: 'empty' }, S.replays.length ? 'Aucun résultat' : 'Aucun replay trouvé.')]));
 }
 function select_(r) {
   S.selected = r;
@@ -512,7 +519,7 @@ function select_(r) {
   syncButtons();
 }
 async function upload(file) {
-  if (!file?.name.toLowerCase().endsWith('.osr')) return toast('Dépose un fichier .osr', true);
+  if (!/\.(osr|qr)$/i.test(file?.name || '')) return toast('Dépose un replay .osr (osu!) ou .qr (Quaver)', true);
   try { const { id } = await api('/api/upload', file, { 'x-name': encodeURIComponent(file.name), 'content-type': 'application/octet-stream' }); await refresh(); const r = S.replays.find(x => x.id === id); if (r) select_(r); toast('Replay ajouté'); } catch (e) { toast(e.message, true); }
 }
 const size = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' Go' : (b / 1e6).toFixed(0) + ' Mo';
@@ -771,7 +778,8 @@ async function refresh() {
   const st = await api('/api/state');
   Object.assign(S, { token: st.token, app: st.app, danserDefaults: st.danserDefaults, skins: st.skins, replays: st.replays, videos: st.videos, danserOk: st.danserOk });
   S.app.hud ||= {}; S.app.danser ||= {}; S.app.tosu ||= []; S.app.board ||= { exclude: [], custom: [], limit: 50 }; S.app.preset ||= 'cpol';
-  Object.assign(S, { userPresets: st.userPresets || [], tosuInstalled: st.tosuInstalled || [], account: st.account || {}, updates: st.updates, osuDetected: st.osuDetected });
+  Object.assign(S, { userPresets: st.userPresets || [], tosuInstalled: st.tosuInstalled || [], account: st.account || {}, updates: st.updates, osuDetected: st.osuDetected, edition: st.edition, game: st.game, quaverDetected: st.quaverDetected });
+  document.documentElement.dataset.game = st.game || 'osu';
   showUpdates(); S.app.scenes ||= { intro: true, introDur: 4.5, outro: true, outroDur: 8, music: true, volume: 0.6 };
   if (S.selected) S.selected = S.replays.find(r => r.id === S.selected.id) || S.selected;
   replayList(); videoList(); return st;
@@ -782,7 +790,7 @@ async function boot() {
   P_.canvas = $('#preview'); P_.g = P_.canvas.getContext('2d'); backdropGame = makeGameBackdrop(); P_.canvasEvents();
   const st = await refresh();
   paneRender(); paneSkin(); paneOverlay(); paneColors(); paneScenes(); paneMore(); paneMontage();
-  if (!S.app.setupComplete) openSetup();
+  if (!S.app.setupComplete) openSetup(); else whatsNew(false);
   const sel = S.replays.find(r => r.id === localStorage.getItem('rh.sel')) || S.replays[0]; if (sel) select_(sel);
   await loadAssets(); requestAnimationFrame(frame);
   if (st.job) { S.job = st.job; poll(); }
@@ -817,11 +825,20 @@ function openSetup() {
   const resolution = el('select', { id: 'setup-resolution' }, el('option', { value: '' }, 'Conserver le réglage actuel'),
     ...RES.map(([value, label]) => el('option', { value }, label)));
   const finish = el('button', { class: 'btn primary', type: 'submit' }, 'Enregistrer');
+  // osu! ou Quaver : l'édition installée choisit par défaut, modifiable ici
+  let game = S.game || 'osu';
+  const qField = el('input', { id: 'setup-quaver', value: S.app.paths?.quaver || S.quaverDetected?.root || '', placeholder: 'Dossier de Quaver (…\\steamapps\\common\\Quaver)' });
+  const osuPart = el('div', { class: 'setup-part' }), quaverPart = el('div', { class: 'setup-part' },
+    el('div', { class: 'setup-field' }, el('label', { for: 'setup-quaver' }, 'Quaver'), el('span', { class: 'setup-path' }, qField,
+      el('button', { type: 'button', class: 'btn ghost sm', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { const { folder } = await api('/api/setup/browse', {}); if (folder) qField.value = folder; } catch (err) { error.textContent = err.message; } finally { b.disabled = false; } } }, icon('folder'), 'Parcourir'))),
+    el('p', { class: 'muted', style: 'font-size:12px;margin:0' }, S.quaverDetected ? 'Quaver trouvé automatiquement (Steam). Les maps viennent de son dossier Songs, les replays de Data\\r et Replays.' : 'Quaver n’a pas été trouvé dans Steam : choisis son dossier. Tu peux aussi glisser un replay .qr dans la fenêtre.'));
+  const gameSeg = el('div', { class: 'seg game-seg' }, ...[['osu', 'osu!'], ['quaver', 'Quaver']].map(([v, l]) => el('button', { type: 'button', class: v === game ? 'on' : '', 'data-v': v, onclick: () => { game = v; syncGame(); } }, l)));
+  const syncGame = () => { for (const b of gameSeg.children) b.classList.toggle('on', b.dataset.v === game); osuPart.hidden = game !== 'osu'; quaverPart.hidden = game !== 'quaver'; };
   const form = el('form', { onsubmit: async e => {
     e.preventDefault(); clearTimeout(saveT); finish.disabled = true; error.textContent = '';
     try {
       await settingsWrite.catch(() => {});
-      await api('/api/setup', { dirs: Object.fromEntries(labels.map(([key]) => [key, fields[key].value.trim()])), resolution: resolution.value });
+      await api('/api/setup', game === 'quaver' ? { game, quaver: qField.value.trim(), resolution: resolution.value } : { game, dirs: Object.fromEntries(labels.map(([key]) => [key, fields[key].value.trim()])), resolution: resolution.value });
       await refresh(); paneSkin(); paneRender(); syncButtons();
       select_(S.replays.find(replay => replay.id === S.selected?.id) || S.replays[0] || null);
       if (first) openWelcome(); else dialog.close();
@@ -829,15 +846,17 @@ function openSetup() {
     finally { finish.disabled = false; }
   } },
   first ? el('div', { class: 'steps-dots' }, el('i', { class: 'on' }), el('i'), el('i')) : null,
-  el('h2', { id: 'setupTitle' }, S.app.setupComplete ? 'Configuration osu!' : 'Bienvenue dans Dancing!'),
-  el('p', { class: 'muted' }, 'Vérifie les dossiers détectés pour retrouver tes beatmaps, tes skins et tes replays.'),
-  pick('Choisir le dossier osu!'),
-  ...labels.map(([key, label]) => el('div', { class: 'setup-field' }, el('label', { for: fields[key].id }, label),
-    el('span', { class: 'setup-path' }, fields[key], pick('Parcourir', key)))),
+  el('h2', { id: 'setupTitle' }, S.app.setupComplete ? 'Configuration' : 'Bienvenue dans Dancing!'),
+  el('p', { class: 'muted' }, 'Choisis ton jeu, puis vérifie les dossiers détectés pour retrouver tes maps et tes replays.'),
+  el('div', { class: 'setup-field' }, el('label', {}, 'Mon jeu'), gameSeg),
+  (osuPart.append(pick('Choisir le dossier osu!'),
+    ...labels.map(([key, label]) => el('div', { class: 'setup-field' }, el('label', { for: fields[key].id }, label),
+      el('span', { class: 'setup-path' }, fields[key], pick('Parcourir', key))))), osuPart),
+  quaverPart,
   el('label', { class: 'setup-field', for: 'setup-resolution' }, 'Résolution vidéo', resolution),
   error,
   el('footer', {}, el('button', { class: 'btn ghost', type: 'button', onclick: () => dialog.close() }, 'Plus tard'), finish));
-  dialog.replaceChildren(form); dialog.showModal();
+  syncGame(); dialog.replaceChildren(form); dialog.showModal();
 }
 
 // tabs with sliding ink
@@ -1135,7 +1154,8 @@ async function openCatalog(view = 'store') {
       draw();
     } }, label));
   }
-  filters.append(el('button', { class: 'btn primary sm creator-open', onclick: () => openCreator(add) }, icon('plus'), 'Créer un widget'));
+  filters.append(el('button', { class: 'btn ghost sm creator-open', onclick: () => openWidgetImport(add) }, icon('upload'), 'Importer un widget'),
+    el('button', { class: 'btn primary sm', onclick: () => openCreator(add) }, icon('plus'), 'Créer un widget'));
   box.append(filters, el('div', { class: 'search catalog-search' }, icon('search'), q), status, grid);
   q.addEventListener('input', draw); draw();
   if (view === 'tosu' && !S.tosuCatalog) filters.firstElementChild.click();
@@ -1424,6 +1444,7 @@ function renderIngame() {
     others.length ? others.map(item) : el('p', { class: 'muted' }, 'Aucun overlay tosu installé pour l’instant.'),
     el('div', { class: 'ig-add' },
       el('button', { class: 'btn ghost sm', onclick: () => file.click() }, icon('upload'), 'Importer un overlay (.zip)'),
+      el('button', { class: 'btn ghost sm', onclick: () => { const keep = IG.layout; openWidgetImport(async o => { $('#modal').hidden = true; try { IG.st = await api('/api/ingame'); IG.layout = keep; const x = IG.st.overlays.find(v => v.folder === o.folder); if (x) igAdd(x); else renderIngame(); } catch (e) { toast(e.message, true); } }); } }, icon('image'), 'Importer image, GIF, HTML, PHP, CSS'),
       el('button', { class: 'btn ghost sm', onclick: async () => { closeIngame(); await openCatalog('store'); } }, icon('search'), 'Catalogue tosu et store'), file));
   // écran : overlays placés, aperçu vivant (données du dernier replay), glisser / poignée de taille / molette = échelle
   const screen = el('div', { class: 'ig-screen', id: 'igScreen', onpointerdown: e => { if (e.target === e.currentTarget) { IG.sel = -1; renderIngame(); } } });
@@ -1515,3 +1536,89 @@ function igProps() {
 }
 $('#btnIngame')?.addEventListener('click', openIngame);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ingame').hidden) closeIngame(); });
+
+// ---- Replay Analyzer / Miss Analyzer (web/analyzer.js)
+const AZ = createAnalyzerView({ el, icon, api, toast });
+$('#btnAnalyze')?.addEventListener('click', () => AZ.open(S.selected));
+
+// ---- Nouveautés : notes de version (RELEASE_NOTES.md), une fois après chaque mise à jour ou à la demande
+function mdLite(md) {
+  const out = el('div', { class: 'notes' }); let ul = null;
+  const inline = s => { const span = el('span'); s.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(part => span.append(part.startsWith('**') ? el('b', {}, part.slice(2, -2)) : part.startsWith('`') ? el('code', {}, part.slice(1, -1)) : part)); return span; };
+  for (const raw of String(md).split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    if (/^\s*[-*] /.test(line)) { if (!ul) out.append(ul = el('ul')); ul.append(el('li', {}, inline(line.replace(/^\s*[-*] /, '')))); continue; }
+    ul = null;
+    if (!line.trim()) continue;
+    const h = line.match(/^(#{1,3}) (.*)$/);
+    out.append(h ? el(h[1].length === 1 ? 'h3' : 'h4', {}, inline(h[2])) : el('p', {}, inline(line)));
+  }
+  return out;
+}
+async function whatsNew(force) {
+  let w; try { w = await api('/api/whatsnew'); } catch { return; }
+  const seen = S.app.ui?.seenVersion;
+  if (!force && seen === w.version) return;
+  if (seen !== w.version) setUi({ seenVersion: w.version });
+  if (!force && !seen && !S.app.setupComplete) return;          // première installation : rien à annoncer
+  if (!w.notes.trim()) return force ? toast('Pas de notes pour cette version.') : undefined;
+  modal(`Nouveautés de Dancing! ${w.version}`, el('div', { class: 'whatsnew' },
+    el('div', { class: 'wn-head' }, icon('gift'), el('div', {}, el('b', {}, force ? `Dancing! ${w.version}` : `Dancing! est à jour : version ${w.version}`), el('small', { class: 'muted' }, 'Voici ce qui change.'))),
+    mdLite(w.notes), el('div', { class: 'two' }, el('button', { class: 'btn primary', onclick: () => { $('#modal').hidden = true; } }, 'C’est parti'))));
+}
+
+// ---- Import de widgets perso : HTML, PHP, CSS, image, GIF ou ZIP, rendus dynamiques par Dancing! Live
+const imgSize = file => new Promise(res => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { res([i.naturalWidth, i.naturalHeight]); URL.revokeObjectURL(u); }; i.onerror = () => { res(null); URL.revokeObjectURL(u); }; i.src = u; });
+function openWidgetImport(onAdded) {
+  const st = { file: null, kind: '', w: 600, h: 200, stat: 'none', place: 'bottom', color: '#ffffff', react: ['dl-pulse', 'dl-shake'], fit: 'contain' };
+  const body = el('div', { class: 'wimport' });
+  const input = el('input', { type: 'file', hidden: true, accept: '.html,.htm,.php,.css,.zip,.png,.jpg,.jpeg,.webp,.svg,.gif', onchange: e => choose(e.target.files[0]) });
+  const drop = el('label', { class: 'wi-drop', ondragover: e => { e.preventDefault(); e.stopPropagation(); }, ondrop: e => { e.preventDefault(); e.stopPropagation(); choose(e.dataTransfer.files[0]); } },
+    icon('upload'), el('b', {}, 'Choisis ou glisse ton widget'), el('small', { class: 'muted' }, 'HTML · PHP · CSS · PNG · JPG · WebP · SVG · GIF · ZIP'), input);
+  drop.addEventListener('click', e => { if (e.target !== input) { e.preventDefault(); input.click(); } });
+  const form = el('div', { class: 'wi-form' });
+  async function choose(file) {
+    if (!file) return;
+    if (!/\.(html?|php|css|zip|png|jpe?g|webp|svg|gif)$/i.test(file.name)) return toast('Format non pris en charge.', true);
+    st.file = file; st.name = file.name.replace(/\.[^.]+$/, '').slice(0, 40);
+    st.kind = /\.(png|jpe?g|webp|svg|gif)$/i.test(file.name) ? 'image' : /\.php$/i.test(file.name) ? 'php' : /\.css$/i.test(file.name) ? 'css' : /\.zip$/i.test(file.name) ? 'zip' : 'html';
+    if (st.kind === 'image') { const sz = await imgSize(file); if (sz) { const k = Math.min(1, 900 / sz[0], 600 / sz[1]); st.w = Math.max(8, Math.round(sz[0] * k)); st.h = Math.max(8, Math.round(sz[1] * k)); } }
+    else if (st.kind === 'css') { st.w = 760; st.h = 120; }
+    drawForm();
+  }
+  const KIND = { image: ['Image', 'L’image (ou le GIF animé) devient un widget. Ajoute une valeur live et des réactions au jeu.'],
+    php: ['Page PHP', 'Le PHP ne peut pas tourner dans un overlay (tosu sert des fichiers fixes) : Dancing! convertit tes « echo $pp » et « <?= $acc ?> » en valeurs live, et retire le reste du code PHP.'],
+    css: ['Feuille CSS', 'Ton CSS habille une carte de stats prête à l’emploi : .widget, .stat, .pp, .acc, .combo, .miss, .map, .title, .diff.'],
+    zip: ['Archive', 'La page principale (index.html ou index.php) est rendue dynamique ; images, polices et scripts de l’archive sont gardés.'],
+    html: ['Page HTML', 'Écris {{pp}}, {{acc}}, {{combo}}, {{miss}}… ou mets data-live="pp" sur un élément : Dancing! les remplit en direct. Les éléments avec id ou classe pp, acc, combo, score, miss… sont remplis tout seuls.'] };
+  function drawForm() {
+    if (!st.file) { form.replaceChildren(); return; }
+    const [title, help] = KIND[st.kind];
+    const n = (label, k, min, max) => el('label', { class: 'wi-num' }, label, el('input', { type: 'number', min, max, value: st[k], onchange: e => { st[k] = Math.max(min, Math.min(max, Math.round(+e.target.value || min))); } }));
+    const imageOpts = st.kind === 'image' ? [
+      select('Valeur live par-dessus', [['none', 'Aucune'], ['pp', 'PP'], ['acc', 'Précision'], ['combo', 'Combo'], ['miss', 'Miss'], ['score', 'Score'], ['ur', 'UR'], ['grade', 'Rang'], ['time', 'Temps']], () => st.stat, v => { st.stat = v; }),
+      select('Position', [['top', 'En haut'], ['center', 'Au centre'], ['bottom', 'En bas']], () => st.place, v => { st.place = v; }),
+      el('div', { class: 'field row' }, el('div', { class: 'lab', style: 'color:var(--tx)' }, 'Couleur du texte'), swatch(() => st.color, v => { st.color = v; }, 'Couleur')),
+      el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Réactions au jeu'), el('div', { class: 'wi-chips' }, ...[['dl-pulse', 'Pulse à chaque note'], ['dl-shake', 'Tremble au miss'], ['dl-redflash', 'Flash rouge au miss'], ['dl-glow', 'Brille avec le combo'], ['dl-hide-idle', 'Caché hors partie']].map(([k, l]) => {
+        const b = el('button', { type: 'button', class: 'chip-btn' + (st.react.includes(k) ? ' on' : ''), onclick: () => { st.react = st.react.includes(k) ? st.react.filter(x => x !== k) : [...st.react, k]; b.classList.toggle('on'); } }, l); return b; }))),
+    ] : [];
+    const go = el('button', { class: 'btn primary', onclick: async () => {
+      go.disabled = true;
+      try {
+        const opts = { name: st.name, w: st.w, h: st.h, stat: st.stat, place: st.place, color: st.color, react: st.react, fit: st.fit };
+        const r = await api('/api/widgets/import', st.file, { 'x-name': encodeURIComponent(st.file.name), 'x-options': encodeURIComponent(JSON.stringify(opts)), 'content-type': 'application/octet-stream' });
+        await refresh();
+        toast(`« ${r.name} » importé${r.notes?.includes('php') ? ' (PHP converti en valeurs live)' : ''}`);
+        onAdded?.({ ...r, installed: true, resolution: [r.w, r.h] });
+      } catch (e) { toast(e.message, true); go.disabled = false; }
+    } }, icon('plus'), 'Importer et ajouter');
+    form.replaceChildren(
+      el('div', { class: 'wi-file' }, icon(st.kind === 'image' ? 'image' : 'layers'), el('div', {}, el('b', {}, st.file.name), el('small', { class: 'muted' }, title))),
+      el('p', { class: 'wi-help muted' }, help),
+      text('Nom du widget', () => st.name, v => { st.name = v; }),
+      el('div', { class: 'wi-size' }, n('Largeur', 'w', 8, 1920), n('Hauteur', 'h', 8, 1080)),
+      ...imageOpts, el('div', { class: 'two' }, el('button', { class: 'btn ghost', onclick: () => { st.file = null; drawForm(); } }, 'Changer de fichier'), go));
+  }
+  body.append(el('p', { class: 'muted' }, 'Importe ton propre widget : Dancing! le rend dynamique automatiquement, dans l’aperçu, la vidéo et en jeu avec tosu.'), drop, form);
+  modal('Importer un widget', body);
+}

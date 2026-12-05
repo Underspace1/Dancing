@@ -1,7 +1,8 @@
 # Publier une version de Dancing! depuis GitHub, sans PC ni Git :
 # onglet Actions → « Publier une version » → Run workflow.
 # Prend l'installateur de la dernière release publiée (danser, tosu, Node, Chromium déjà dedans), y met le code du dépôt
-# (tools/repack-release.py) et crée la release v<version de package.json> avec les notes de RELEASE_NOTES.md.
+# (tools/repack-release.py) et crée la release v<version de package.json> avec les notes de RELEASE_NOTES.md :
+# deux installateurs, Dancing-Setup.exe (osu!) et Dancing-Quaver.exe (Quaver).
 # À utiliser quand seul le code de l'appli change ; si Dancing!.exe, danser ou tosu changent, il faut une construction complète.
 name: Publier une version
 
@@ -38,8 +39,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      - name: Nouvel installateur avec le code du dépôt
-        run: python3 tools/repack-release.py base.exe . "Dancing-Setup.exe"
+      - name: Nouveaux installateurs avec le code du dépôt (osu! et Quaver)
+        run: |
+          python3 tools/repack-release.py base.exe . "Dancing-Setup.exe" osu
+          python3 tools/repack-release.py base.exe . "Dancing-Quaver.exe" quaver
 
       - name: Tests
         run: |
@@ -48,7 +51,9 @@ jobs:
 
       - name: Release
         run: |
-          gh release create "v${{ steps.v.outputs.version }}" "Dancing-Setup.exe#Dancing!-Setup.exe" \
+          # Le fichier Quaver (Dancing-Quaver.exe) ne contient pas « Setup » : les versions 3.5 et plus anciennes, qui se mettent à jour
+          # avec le premier fichier « *setup*.exe » de la release, prennent toujours l'installateur osu!
+          gh release create "v${{ steps.v.outputs.version }}" "Dancing-Setup.exe#Dancing!-Setup.exe" "Dancing-Quaver.exe#Dancing!-Quaver-Installer.exe" \
             --title "Dancing! ${{ steps.v.outputs.version }}" --notes-file RELEASE_NOTES.md --target "${{ github.sha }}" \
             ${{ inputs.brouillon && '--draft' || '' }}
         env:

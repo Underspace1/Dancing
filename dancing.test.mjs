@@ -202,3 +202,69 @@ test('overlay en jeu : disposition au format tosu, autres profils gardés, régl
     assert.match(fs.readFileSync(path.join(tosu, 'tosu.env'), 'utf8'), /^DEBUG_LOG=false\nENABLE_INGAME_OVERLAY=true\n/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// flux « xz --format=lzma » des frames Quaver « temps|touches » : 0|0,1000|1,1100|0,2050|2,2150|0,2600|0
+const QR_FRAMES = 'XQAAgAD//////////wAYHwICwP4tG3kofwesfOdOB3DqLuyEDPFXKqYUX//+dnYA';
+test('Quaver : replay .qr, map .qua retrouvée par md5, jugements et précision de Quaver', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os'), { createHash } = await import('node:crypto');
+  const { readQr, parseQua, quaverData, quaverMods } = await import('./quaver.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dancing-qr-')), songs = path.join(dir, 'Songs');
+  try {
+    fs.mkdirSync(path.join(songs, '1'), { recursive: true });
+    const qua = "AudioFile: audio.mp3\nBackgroundFile: bg.jpg\nMode: Keys4\nTitle: 'L''essai'\nArtist: Moi\nCreator: Test\nDifficultyName: Normal\nHasScratchKey: false\nTimingPoints:\n- Bpm: 120\nHitObjects:\n- StartTime: 1000\n  Lane: 1\n  KeySounds: []\n- StartTime: 2000\n  Lane: 2\n  KeySounds:\n  - Sample: 1\n    Volume: 100\n- StartTime: 3000\n  Lane: 3\n  EndTime: 3400\n";
+    fs.writeFileSync(path.join(songs, '1', 'm.qua'), qua);
+    assert.deepEqual(parseQua(qua).notes, [[1000, 0, 0], [2000, 1, 0], [3000, 2, 3400]]);
+    const md5 = createHash('md5').update(qua).digest('hex');
+    const str = s => { const b = Buffer.from(s); return Buffer.concat([Buffer.from([b.length]), b]); };
+    const i32 = v => { const b = Buffer.alloc(4); b.writeInt32LE(v); return b; }, i64 = v => { const b = Buffer.alloc(8); b.writeBigInt64LE(BigInt(v)); return b; }, f32 = v => { const b = Buffer.alloc(4); b.writeFloatLE(v); return b; };
+    const qr = Buffer.concat([str('0.0.3'), str(md5), str('x'), str('Joueur'), str('date'), i64(Date.UTC(2026, 0, 1)), i32(1), i64(0), i32(900000), f32(81.5), i32(2),
+      i32(1), i32(0), i32(1), i32(0), i32(0), i32(1), i32(0), i32(0), i32(0), Buffer.from(QR_FRAMES, 'base64')]);
+    fs.writeFileSync(path.join(dir, 'r.qr'), qr);
+    const h = readQr(qr);
+    assert.equal(h.player, 'Joueur'); assert.equal(h.mapMd5, md5); assert.deepEqual(h.frames.slice(1, 3), [[1000, 1], [1100, 0]]);
+    assert.deepEqual(quaverMods((1n << 31n) | (1n << 10n)), { names: ['1.5x', 'MR'], rate: 1.5 });
+    const M = await quaverData(path.join(dir, 'r.qr'), songs, dir);
+    assert.equal(M.meta.game, 'quaver'); assert.equal(M.meta.title, "L'essai"); assert.equal(M.meta.keys, 4); assert.equal(M.meta.grade, 'B');
+    assert.deepEqual(M.notes.map(n => n[5]), [5, 3, 0], 'Marv à 0 ms, Great à +50 ms, note longue jamais appuyée');
+    const tl = new ManiaTimeline(M), st = tl.at(99999);
+    assert.equal(st.grade, 'D'); assert(Math.abs(st.acc - (100 + 65 - 50 - 50) / 4) < 1e-9);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Miss Analyzer : clic à côté, pas de clic, slider lâché, trop tôt', async () => {
+  const { analyzeStd, parseOsuStd, errorStats } = await import('./analyzer.mjs');
+  const map = parseOsuStd('[Difficulty]\nCircleSize:4\nOverallDifficulty:5\nApproachRate:9\nSliderMultiplier:1.4\n[TimingPoints]\n0,500,4,2,0,100,1,0\n[HitObjects]\n100,100,1000,1,0\n300,100,2000,1,0\n300,300,3000,1,0\n100,300,4000,2,0,L|300:300,1,200\n100,100,5500,1,0\n');
+  const frames = [[0, 256, 192, 0], [990, 100, 100, 0], [1005, 101, 101, 1], [1050, 101, 101, 0], [1995, 400, 100, 0], [2000, 400, 100, 1], [2040, 400, 100, 0], [3000, 300, 300, 0],
+    [3990, 100, 300, 0], [4000, 100, 300, 1], [4300, 150, 300, 1], [4700, 150, 300, 1], [4800, 150, 300, 0], [5300, 100, 100, 2], [5350, 100, 100, 0]];
+  const a = analyzeStd(map, frames, []);
+  assert.deepEqual(a.objs.map(o => o.r), [3, 0, 0, 3, 0]);
+  assert.deepEqual(a.misses.map(m => [m.i, m.kind, m.reason]), [[1, 'miss', 'clic à côté'], [2, 'miss', 'pas de clic (curseur dessus)'], [3, 'sliderbreak', 'sorti du slider'], [4, 'miss', 'trop tôt']]);
+  assert.equal(a.misses[0].px, 64); assert.equal(a.misses[3].off, -200);
+  // HR : objets retournés verticalement
+  assert.equal(analyzeStd(map, frames, ['HR']).objs[0].y, 384 - 100);
+  assert.equal(errorStats([-10, 10]).ur, 100);
+});
+
+test('widgets importés : PHP converti, Dancing! Live injecté, image avec valeur live et réactions', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
+  const { phpToHtml, withRuntime, imageHtml, importWidget } = await import('./widget-import.mjs');
+  assert.equal(phpToHtml('<b><?php echo $pp; ?></b><i><?= $stats["acc"] ?></i><?php $x = 1; ?>!'), '<b>{{pp}}</b><i>{{acc}}</i>!');
+  assert.match(withRuntime('<div>{{combo}}</div>'), /^<!doctype html><html><head><meta charset="utf-8"><\/head><body><div>\{\{combo\}\}<\/div><script src="dancing-live.js"><\/script><\/body><\/html>$/);
+  assert.match(withRuntime('<html><body><script>new WebSocket("ws://x/websocket/v2")</script></body></html>'), /<html data-live-off>/);
+  const img = imageHtml('a b.gif', { stat: 'pp', react: ['dl-pulse', 'evil"'], color: 'red;}' });
+  assert.match(img, /src="a%20b\.gif"/); assert.match(img, /class="w dl-pulse"/); assert.match(img, /data-live="pp"/); assert(!img.includes('evil') && !img.includes('red;}'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dancing-wi-'));
+  try {
+    const rt = path.join(dir, 'rt.js'); fs.writeFileSync(rt, '//');
+    const ctx = { staticDir: path.join(dir, 'static'), unzip: async () => { throw Error('pas de zip ici'); }, runtimeFile: rt };
+    const r = await importWidget(ctx, Buffer.from('<p><?= $acc ?>%</p>'), 'carte.php', { w: 300, h: 80 });
+    assert.equal(r.folder, 'Importé - carte'); assert.deepEqual(r.notes, ['php']);
+    const out = path.join(ctx.staticDir, r.folder);
+    assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /\{\{acc\}\}%/);
+    assert(fs.existsSync(path.join(out, 'dancing-live.js')));
+    assert.match(fs.readFileSync(path.join(out, 'metadata.txt'), 'utf8'), /Resolution: 300x80/);
+    assert.equal((await importWidget(ctx, Buffer.from('x'), 'carte.php', { w: 300, h: 80 })).folder, 'Importé - carte (2)');
+    await assert.rejects(importWidget(ctx, Buffer.from('x'), 'virus.exe', { w: 300, h: 80 }), /Format non pris en charge/);
+    await assert.rejects(importWidget(ctx, Buffer.from('x'), 'a.html', { w: 5000, h: 80 }), /Taille/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

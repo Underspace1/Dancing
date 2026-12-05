@@ -93,8 +93,8 @@ export function hitWindows(od, mods) {
 // Rejoue le replay sur la map. ponytail: règles des notes longues simplifiées (tête + queue jugées séparément,
 // relâcher après la fin compte comme parfait) ; les compteurs live peuvent différer de quelques unités du .osr,
 // l'écran de résultats utilise les vrais chiffres du .osr.
-export function simulate(map, frames, mods) {
-  const keys = map.keys, win = hitWindows(map.od, mods), mirror = mods.includes('MR');
+export function simulate(map, frames, mods, windows) {
+  const keys = map.keys, win = windows || hitWindows(map.od, mods), mirror = mods.includes('MR');
   const judge = off => { const a = Math.abs(off); for (let r = 5; r >= 1; r--) if (a <= win[r]) return r; return 0; };
   const events = Array.from({ length: keys }, () => []), press = [];
   let prev = 0;

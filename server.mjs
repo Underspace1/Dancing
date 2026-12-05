@@ -11,7 +11,9 @@ import { createIngame } from './ingame.mjs';
 import { captureGameFrames, nativeSnapshot } from './compose.mjs';
 import { demoData } from './web/demo-data.js';
 import { BUILTIN, dancingPresets } from './web/presets.js';
-import { maniaData } from './mania.mjs';
+import { replayData } from './quaver.mjs';
+import { readQr, quaverDirs, quaIndex } from './quaver.mjs';
+import { createAnalyzer } from './analyzer.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
@@ -32,11 +34,12 @@ const settingsFile = path.join(dataDir, 'settings.json');
 
 // ---------- settings ----------
 const defaultsApp = {
-  paths: { tools: path.join(process.env.USERPROFILE || '', 'Desktop', 'tool osu'), output: path.join(root, 'videos') },
+  paths: { tools: path.join(process.env.USERPROFILE || '', 'Desktop', 'tool osu'), output: path.join(root, 'videos'), quaver: '' },
   // overrides on top of danser's default.json (same structure); these defaults match the reference video
   danser: { Gameplay: { HpBar: { Show: false }, Mods: { Show: false }, AimErrorMeter: { Show: false }, ScoreBoard: { ModsOnly: false } }, Playfield: { Background: { Dim: { Normal: 0.92 } }, SeizureWarning: { Enabled: false } } },
   hud: {},                          // overlay options (see web/hud.js defaults)
   render: { quickstart: true, overlayFps: 60, finalQuality: 18, keepIntermediate: false, clipStart: 0, clipEnd: 0 },
+  game: '',                         // 'osu' ou 'quaver' (vide : édition choisie à l'installation, edition.json)
   preset: 'cpol', tosu: [], board: { exclude: [], custom: [], limit: 50 }, mania: {},
   scenes: { intro: true, introDur: 4.5, outro: true, outroDur: 8, music: true, volume: 0.6 },
 };
@@ -66,6 +69,12 @@ const danserBase = () => {
   }
   return profile;
 };
+// Édition installée : Dancing-Setup.exe (osu!) ou Dancing-Quaver.exe (Quaver) dépose edition.json.
+const edition = readJSON(path.join(root, 'edition.json'))?.edition === 'quaver' ? 'quaver' : 'osu';
+const game = () => app.game === 'quaver' || app.game === 'osu' ? app.game : edition;
+const quaver = () => quaverDirs(app.paths?.quaver);
+const isQr = f => String(f).toLowerCase().endsWith('.qr');
+const songsFor = file => isQr(file) ? (quaver()?.songs || '') : (osuDir('Songs') || path.join(process.env.LOCALAPPDATA || '', 'osu!', 'Songs'));
 const osuDir = name => app.danser?.General?.['Osu' + name + 'Dir'] || danserBase().General?.['Osu' + name + 'Dir'];
 function readJSON(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch { return null; } }
 function deepMerge(a, b) { for (const [k, v] of Object.entries(b || {})) { if (v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) deepMerge(a[k], v); else a[k] = structuredClone(v); } return a; }
@@ -155,8 +164,33 @@ function lazerExports() {
   try { const m = fs.readFileSync(path.join(base, 'storage.ini'), 'utf8').match(/^\s*FullPath\s*=\s*(.+?)\s*$/m); if (m) return path.join(m[1], 'exports'); } catch { }
   return path.join(base, 'exports');
 }
+// Replays Quaver (.qr) : Data\r (chaque partie jouée) et Replays (exportés) ; titre retrouvé dans l'index des maps.
+async function listQuaver(dirs, seen) {
+  const q = quaver(), out = [], files = [];
+  for (const dir of dirs) {
+    let names = []; try { names = await fsp.readdir(dir); } catch { continue; }
+    for (const name of names) if (isQr(name)) { const file = path.join(dir, name); if (seen.has(file)) continue; seen.add(file); try { files.push({ file, name, dir, mtime: (await fsp.stat(file)).mtimeMs }); } catch { } }
+  }
+  files.sort((a, b) => b.mtime - a.mtime).splice(400);
+  const idx = q ? await quaIndex(q.songs, path.join(root, 'cache', 'quaver-maps.json')).catch(() => ({})) : {};
+  const byMd5 = new Map(Object.values(idx).map(v => [v[2], v]));
+  for (const f of files) {
+    try {
+      const r = readQr(await fsp.readFile(f.file), { frames: false }), m = byMd5.get(r.mapMd5), c = r.counts;
+      out.push({ id: Buffer.from(f.file).toString('base64url'), name: f.name, file: f.file, mtime: f.mtime, uploaded: f.dir.startsWith(root), game: 'quaver', mode: 3,
+        song: m ? `${m[3]} - ${m[4]}` : 'Map Quaver inconnue', diff: m ? m[5] : '', md5: r.mapMd5, player: r.player, n300: c.n300 + c.max, n100: c.n200 + c.n100, n50: c.n50, miss: c.miss,
+        score: r.score, combo: r.combo, mods: r.mods, acc: r.acc, date: r.date.toISOString(), lazer: false });
+    } catch { }
+  }
+  return out;
+}
 async function listReplays() {
-  const dirs = [path.join(root, 'data', 'replays'), osuDir('Replays') || path.join(process.env.LOCALAPPDATA || '', 'osu!', 'Replays'), lazerExports()];
+  const own = path.join(root, 'data', 'replays');
+  if (game() === 'quaver') {
+    const seen = new Set(), q = quaver();
+    return (await listQuaver([own, ...(q?.replays || [])], seen)).sort((a, b) => b.mtime - a.mtime);
+  }
+  const dirs = [own, osuDir('Replays') || path.join(process.env.LOCALAPPDATA || '', 'osu!', 'Replays'), lazerExports()];
   const seen = new Set(), out = [];
   for (const dir of dirs) {
     let names = []; try { names = await fsp.readdir(dir); } catch { continue; }
@@ -165,9 +199,10 @@ async function listReplays() {
       try { const st = await fsp.stat(file); const info = readOsr(await fsp.readFile(file)); if (info.mode !== 0 && info.mode !== 3) continue; out.push({ id: Buffer.from(file).toString('base64url'), name, file, mtime: st.mtimeMs, uploaded: dir.startsWith(root), ...titleFromName(name), ...info }); } catch { }
     }
   }
+  out.push(...await listQuaver([own], seen));
   return out.sort((a, b) => b.mtime - a.mtime);
 }
-const replayPath = id => { const p = Buffer.from(String(id), 'base64url').toString(); if (!p.toLowerCase().endsWith('.osr') || !fs.existsSync(p)) throw Error('Replay introuvable.'); return p; };
+const replayPath = id => { const p = Buffer.from(String(id), 'base64url').toString(); if (!/\.(osr|qr)$/i.test(p) || !fs.existsSync(p)) throw Error('Replay introuvable.'); return p; };
 
 function listSkins() { try { return ['default', ...fs.readdirSync(osuDir('Skins'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)]; } catch { return ['default']; } }
 // Format vidéo lu dans l'en-tête MP4 (boîte stsd), au début ou à la fin du fichier : sert à savoir si l'appli peut l'afficher.
@@ -292,7 +327,7 @@ const logLine = l => {
 const maniaCache = new Map();
 function maniaFor(id) {
   const file = replayPath(id);
-  if (!maniaCache.has(file)) maniaCache.set(file, maniaData(file, osuDir('Songs') || path.join(process.env.LOCALAPPDATA || '', 'osu!', 'Songs'), path.join(root, 'cache')).catch(e => { maniaCache.delete(file); throw e; }));
+  if (!maniaCache.has(file)) maniaCache.set(file, replayData(file, songsFor(file), path.join(root, 'cache')).catch(e => { maniaCache.delete(file); throw e; }));
   return maniaCache.get(file);
 }
 
@@ -308,7 +343,7 @@ async function startManiaRender(file, info, mode) {
   job = { running: true, stage: 'overlay', progress: 0, eta: null, log: ['> rendu osu!mania (moteur Dancing!)'], replay: path.basename(file), mode, started: Date.now(), out: outName };
   const jobFile = path.join(work, `rh-${stamp}.mania.json`);
   await fsp.writeFile(jobFile, JSON.stringify({
-    replay: file, songs: osuDir('Songs') || path.join(process.env.LOCALAPPDATA || '', 'osu!', 'Songs'), cache: path.join(root, 'cache'), out,
+    replay: file, songs: songsFor(file), cache: path.join(root, 'cache'), out,
     ffmpeg: path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'), size: [rec.FrameWidth, rec.FrameHeight], fps: Math.min(rec.FPS, 120),
     encoder: app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', crf: r.finalQuality, mania: app.mania || {}, clip, volume: Math.min(1.5, vol),
     scenes: mode === 'preview' ? {} : { intro: app.scenes.intro ? Math.min(4, app.scenes.introDur) : 0, outro: app.scenes.outro ? app.scenes.outroDur : 0 },
@@ -336,7 +371,9 @@ async function startManiaRender(file, info, mode) {
 async function startRender({ replay, mode }) {
   if (job?.running) throw Error('Un rendu est déjà en cours.');
   try { ensureOsuClient(); } catch { }
-  const file = replayPath(replay), info = readOsr(await fsp.readFile(file));
+  const file = replayPath(replay);
+  if (isQr(file)) { const q = readQr(await fsp.readFile(file), { frames: false }); return startManiaRender(file, { player: q.player }, mode); }
+  const info = readOsr(await fsp.readFile(file));
   if (info.mode === 3) return startManiaRender(file, info, mode);
   const dd = danserDir(), cli = path.join(dd, 'danser-cli.exe');
   if (!fs.existsSync(cli)) throw Error(`danser introuvable : ${cli}`);
@@ -475,7 +512,7 @@ let extras;
 setTimeout(() => { extras.checkUpdates().catch(() => {}); setInterval(() => extras.checkUpdates().catch(() => {}), 6 * 3600e3); }, 3000);
 
 // ---------- http ----------
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.md': 'text/markdown; charset=utf-8' };
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 async function body(req, limit = 20e6) { const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > limit) throw Error('Fichier trop volumineux.'); chunks.push(c); } return Buffer.concat(chunks); }
 function serveFile(req, res, file) {
@@ -490,6 +527,7 @@ function serveFile(req, res, file) {
 const inside = (dir, p) => { const r = path.resolve(dir, p); return r.startsWith(path.resolve(dir) + path.sep) ? r : null; };
 
 extras = createExtras({ root, token, danserDir, tosuDir, osuDir, getJob: () => job, readJSON, send, serveFile, body, resetToken: () => { apiToken = null; } });
+const analyzer = createAnalyzer({ replayPath, songsFor, dbFile: () => path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache'), send, serveFile });
 const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning });
 http.createServer(async (req, res) => {
   try {
@@ -500,12 +538,15 @@ http.createServer(async (req, res) => {
     }
     if (await extras.handle(req, res, url)) return;
     if (await ingame.handle(req, res, p)) return;
+    if (req.method === 'GET' && await analyzer.handle(req, res, p, url)) return;
     if (req.method === 'POST') {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'Jeton invalide' });
       if (p === '/api/upload') {
         const name = path.basename(decodeURIComponent(req.headers['x-name'] || 'replay.osr')).replace(/[^\w .()\[\]'-]+/g, '_');
-        if (!name.toLowerCase().endsWith('.osr')) throw Error('Ce fichier n’est pas un replay .osr');
-        const buf = await body(req); const info = readOsr(buf); if (info.mode !== 0 && info.mode !== 3) throw Error('Seuls les replays osu!standard et osu!mania sont pris en charge.');
+        if (!/\.(osr|qr)$/i.test(name)) throw Error('Ce fichier n’est pas un replay (.osr ou .qr)');
+        const buf = await body(req);
+        if (isQr(name)) { readQr(buf, { frames: false }); const file = path.join(root, 'data', 'replays', name); await fsp.writeFile(file, buf); return send(res, 200, { id: Buffer.from(file).toString('base64url') }); }
+        const info = readOsr(buf); if (info.mode !== 0 && info.mode !== 3) throw Error('Seuls les replays osu!standard et osu!mania sont pris en charge.');
         const file = path.join(root, 'data', 'replays', name); await fsp.writeFile(file, buf);
         return send(res, 200, { id: Buffer.from(file).toString('base64url') });
       }
@@ -520,6 +561,7 @@ http.createServer(async (req, res) => {
         if (job?.running) throw Error('Attends la fin du rendu.');
         const general = { ...app.danser.General };
         for (const name of osuFolders) {
+          if (!input.dirs) break;
           const key = 'Osu' + name + 'Dir', folder = input.dirs?.[name];
           if (folder && !directoryExists(folder)) throw Error(`Dossier ${name} introuvable.`);
           if (folder) general[key] = path.normalize(folder); else delete general[key];
@@ -529,7 +571,10 @@ http.createServer(async (req, res) => {
           if (!['1280x720', '1920x1080', '2560x1440', '3840x2160'].includes(input.resolution)) throw Error('Résolution invalide.');
           [recording.FrameWidth, recording.FrameHeight] = input.resolution.split('x').map(Number);
         }
-        const updated = { ...app, setupComplete: true, danser: { ...app.danser, General: general, Recording: recording } };
+        const g = input.game === 'quaver' || input.game === 'osu' ? input.game : app.game;
+        if (input.quaver && !directoryExists(input.quaver)) throw Error('Dossier Quaver introuvable.');
+        const paths = input.quaver !== undefined ? { ...app.paths, quaver: input.quaver ? path.normalize(input.quaver) : '' } : app.paths;
+        const updated = { ...app, game: g, paths, setupComplete: true, danser: { ...app.danser, General: general, Recording: recording } };
         await saveApp(updated);
         app = updated;
         return send(res, 200, { ok: true });
@@ -586,7 +631,9 @@ http.createServer(async (req, res) => {
       if (p === '/api/avatar') { const buf = Buffer.from(String(input.data || '').split(',')[1] || '', 'base64'); if (buf.length < 50 || buf.length > 3e6) throw Error('Image invalide.'); const f = path.join(dataDir, 'avatar' + (input.data.startsWith('data:image/png') ? '.png' : '.jpg')); await fsp.writeFile(f, buf); return send(res, 200, { path: f }); }
       return send(res, 404, { error: 'Route inconnue' });
     }
-    if (p === '/api/state') return send(res, 200, { token, app, defaultsApp, danserDefaults: danserBase(), osuDetected: detectOsu(), skins: listSkins(), replays: await listReplays(), videos: await listVideos(), ...extras.state(), job: job && { ...job, proc: undefined }, danserOk: fs.existsSync(path.join(danserDir(), 'danser-cli.exe')) });
+    if (p === '/api/state') return send(res, 200, { token, app, defaultsApp, danserDefaults: danserBase(), osuDetected: detectOsu(), edition, game: game(), quaverDetected: quaver(), skins: listSkins(), replays: await listReplays(), videos: await listVideos(), ...extras.state(), job: job && { ...job, proc: undefined }, danserOk: fs.existsSync(path.join(danserDir(), 'danser-cli.exe')) });
+    // Nouveautés : notes de la version installée (RELEASE_NOTES.md livré avec l'appli), affichées une fois après une mise à jour.
+    if (p === '/api/whatsnew') { let notes = ''; try { notes = await fsp.readFile(path.join(root, 'RELEASE_NOTES.md'), 'utf8'); } catch { } return send(res, 200, { version: readJSON(path.join(root, 'package.json'))?.version || '', notes }); }
     if (p === '/api/mania') return send(res, 200, await maniaFor(url.searchParams.get('replay')));
     if (p === '/api/mania/bg') { const m = await maniaFor(url.searchParams.get('replay')); return m.meta.bg ? serveFile(req, res, path.join(m.meta.dir, m.meta.bg)) : send(res, 404, {}); }
     if (p === '/api/job') return send(res, 200, job ? { ...job, proc: undefined } : null);

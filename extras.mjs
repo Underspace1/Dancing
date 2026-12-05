@@ -8,6 +8,7 @@ import { execFile, spawn } from 'node:child_process';
 import { Timeline } from './web/hud.js';
 import { tosuMessages } from './web/tosu-emu.js';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { importWidget } from './widget-import.mjs';
 
 const UA = { 'user-agent': 'ReplayHUD/2.0 (danser x tosu)' };
 // Les releases de Dancing! (avec Dancing!-Setup.exe en pièce jointe) sont publiées sur ce dépôt GitHub.
@@ -42,6 +43,8 @@ export function createExtras(ctx) {
   const presetsFile = path.join(root, 'data', 'presets.json');
   let catalog = null, catalogAt = 0, updates = null, updateJob = null;
   const thumbnails = new Map();
+  // édition installée : chaque édition se met à jour avec son propre installateur (Dancing-Setup.exe ou Dancing-Quaver.exe)
+  const edition = () => readJSON(path.join(root, 'edition.json'))?.edition === 'quaver' ? 'quaver' : 'osu';
 
   // ---------- tosu widgets ----------
   // Créateur de widgets : écrit un widget « Perso - <nom> » dans tosu/static. N'écrase jamais un widget qu'il n'a pas créé.
@@ -167,7 +170,7 @@ export function createExtras(ctx) {
       checked: Date.now(),
       tosu: t.value ? { current: lt, latest: t.value.tag_name, available: !!lt && newer(t.value.tag_name, lt), asset: t.value.assets?.find(a => /windows/i.test(a.name))?.browser_download_url } : { error: t.reason?.message },
       danser: d.value ? { current: ld, latest: d.value.tag_name, available: canBuildDanser && !!ld && newer(d.value.tag_name, ld), asset: d.value.assets?.find(a => /win/i.test(a.name))?.browser_download_url, tag: d.value.tag_name, error: canBuildDanser ? undefined : 'Mis à jour avec l’édition portable de Replay HUD' } : { error: d.reason?.message },
-      dancing: a.value ? { current: APP_VERSION, latest: a.value.tag_name, available: newer(a.value.tag_name, APP_VERSION), asset: a.value.assets?.find(x => /setup.*\.exe$/i.test(x.name))?.browser_download_url, notes: String(a.value.body || '').slice(0, 1500), url: a.value.html_url } : { current: APP_VERSION, error: a.reason?.message },
+      dancing: a.value ? { current: APP_VERSION, latest: a.value.tag_name, available: newer(a.value.tag_name, APP_VERSION), asset: a.value.assets?.find(x => edition() === 'quaver' ? /quaver.*\.exe$/i.test(x.name) : /setup.*\.exe$/i.test(x.name) && !/quaver/i.test(x.name))?.browser_download_url, notes: String(a.value.body || '').slice(0, 1500), url: a.value.html_url } : { current: APP_VERSION, error: a.reason?.message },
     };
     return updates;
   }
@@ -260,6 +263,12 @@ export function createExtras(ctx) {
       }
       if (req.method === 'GET' && p === '/api/updates') { send(res, 200, await checkUpdates()); return true; }
       if (req.method === 'GET' && p === '/api/update-job') { send(res, 200, updateJob); return true; }
+      if (req.method === 'POST' && p === '/api/widgets/import') {
+        if (req.headers['x-token'] !== ctx.token) { send(res, 403, { error: 'Jeton invalide' }); return true; }
+        let o = {}; try { o = JSON.parse(decodeURIComponent(req.headers['x-options'] || '%7B%7D')); } catch { }
+        const r = await importWidget({ staticDir: staticDir(), unzip, runtimeFile: path.join(root, 'web', 'dancing-live.js') }, await body(req, 40e6), decodeURIComponent(req.headers['x-name'] || ''), o);
+        send(res, 200, { ...metadata(r.folder), notes: r.notes }); return true;
+      }
       if (req.method !== 'POST' || !['/api/tosu/install', '/api/presets', '/api/osu-auth', '/api/update', '/api/widgets/create'].includes(p)) return false;
       if (req.headers['x-token'] !== ctx.token) { send(res, 403, { error: 'Jeton invalide' }); return true; }
       const input = JSON.parse((await body(req)).toString() || '{}');

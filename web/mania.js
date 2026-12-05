@@ -20,6 +20,17 @@ export const maniaDefaults = { theme: 'colonne', accent: '#ff66ab', scroll: 650,
 const W = 1920, H = 1080;
 const idx = (arr, t) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
 export const maniaAcc = c => { const n = c[0] + c[1] + c[2] + c[3] + c[4] + c[5]; return n ? (50 * c[1] + 100 * c[2] + 200 * c[3] + 300 * (c[4] + c[5])) / (3 * n) : 100; };
+// Quaver : mêmes six niveaux, autres noms, autre précision (Marv 100, Perf 98,25, Great 65, Good 25, Okay -100, Miss -50).
+export const QUAVER_JUDGE = [
+  { n: 'MISS', c: '#ff5d6a', w: 0 }, { n: 'OKAY', c: '#d77cff', w: 50 }, { n: 'GOOD', c: '#4cb1ff', w: 100 },
+  { n: 'GREAT', c: '#5aff93', w: 200 }, { n: 'PERF', c: '#fff38a', w: 300 }, { n: 'MARV', c: '#fbffd6', w: 320 },
+];
+export const quaverAcc = c => { const n = c[0] + c[1] + c[2] + c[3] + c[4] + c[5]; return n ? Math.max(0, (-50 * c[0] - 100 * c[1] + 25 * c[2] + 65 * c[3] + 98.25 * c[4] + 100 * c[5]) / n) : 100; };
+export const quaverGrade = acc => acc >= 100 ? 'X' : acc >= 99 ? 'SS' : acc >= 95 ? 'S' : acc >= 90 ? 'A' : acc >= 80 ? 'B' : acc >= 70 ? 'C' : 'D';
+export const judges = M => M?.meta?.game === 'quaver' ? QUAVER_JUDGE : JUDGE;
+const isQ = M => M?.meta?.game === 'quaver';
+// jeu de jugements de l'image en cours (le dessin est synchrone : fixé au début de chaque fonction de dessin)
+let JSET = JUDGE;
 export const maniaGrade = acc => acc >= 100 ? 'SS' : acc > 95 ? 'S' : acc > 90 ? 'A' : acc > 80 ? 'B' : acc > 70 ? 'C' : 'D';
 
 export class ManiaTimeline {
@@ -45,14 +56,14 @@ export class ManiaTimeline {
   }
   at(t) {
     const i = idx(this.times, t), M = this.M;
-    const counts = i >= 0 ? this.cnt[i] : [0, 0, 0, 0, 0, 0], acc = maniaAcc(counts);
+    const counts = i >= 0 ? this.cnt[i] : [0, 0, 0, 0, 0, 0], acc = isQ(M) ? quaverAcc(counts) : maniaAcc(counts);
     const on = i >= 0 ? this.offN[i] : 0, mean = on ? this.offS[i] / on : 0;
     const keys = this.cols.map(c => { const k = idx(c.down, t); return { down: k >= 0 && c.up[k] > t, count: k + 1 }; });
     const kps = idx(this.allDown, t) - idx(this.allDown, t - 1000);
     const e = idx(this.offTimes, t), errors = [];
     for (let k = e; k >= 0 && k > e - 40; k--) errors.push({ off: this.offVals[k], age: t - this.offTimes[k] });
     return {
-      t, counts, acc, grade: maniaGrade(acc), combo: i >= 0 ? this.combo[i] : 0, maxCombo: i >= 0 ? this.maxc[i] : 0,
+      t, counts, acc, grade: isQ(M) ? quaverGrade(acc) : maniaGrade(acc), combo: i >= 0 ? this.combo[i] : 0, maxCombo: i >= 0 ? this.maxc[i] : 0,
       score: this.total ? Math.round((M.meta.score || 1e6) * (i >= 0 ? this.wsum[i] : 0) / this.total) : 0, hp: i >= 0 ? this.hp[i] : 1,
       ur: on > 1 ? Math.sqrt(Math.max(0, this.offS2[i] / on - mean * mean)) * 10 : 0,
       last: i >= 0 ? M.judg[i] : null, keys, kps, errors,
@@ -100,6 +111,7 @@ export function maniaBackdrop(img, dim, make) {
 }
 
 export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
+  JSET = judges(M);
   cfg = { ...maniaDefaults, ...cfg };
   const th = cfg.theme in THEMES ? cfg.theme : 'colonne', k = M.meta.keys, st = tl.at(t);
   const lw = cfg.lane > 0 ? cfg.lane : Math.min(110, Math.round(640 / k)), sw = lw * k, x0 = Math.round((W - sw) / 2);
@@ -175,7 +187,7 @@ export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
   // jugement + combo
   const last = st.last;
   if (last && t - last[0] < 450) {
-    const age = (t - last[0]) / 450, J = JUDGE[last[1]], s = age < .12 ? .7 + age / .12 * .42 : 1.12 - Math.min(1, (age - .12) / .2) * .12;
+    const age = (t - last[0]) / 450, J = JSET[last[1]], s = age < .12 ? .7 + age / .12 * .42 : 1.12 - Math.min(1, (age - .12) / .2) * .12;
     g.save(); g.translate(W / 2, hitY - 330); g.scale(s, s); g.globalAlpha = age > .7 ? (1 - age) / .3 : 1;
     g.font = font(th === 'arcade' ? 54 : 46, 900); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = J.c; g.shadowBlur = 22; g.fillStyle = J.c; g.fillText(J.n, 0, 0); g.restore();
@@ -204,7 +216,7 @@ export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
 function judgeRows(g, st, x, y, w, rowH, big) {
   const total = Math.max(1, st.counts.reduce((a, b) => a + b, 0));
   for (let r = 5; r >= 0; r--) {
-    const J = JUDGE[r], yy = y + (5 - r) * rowH, v = st.counts[r];
+    const J = JSET[r], yy = y + (5 - r) * rowH, v = st.counts[r];
     g.font = font(big ? 17 : 15); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = J.c; g.fillText(J.n, x, yy);
     g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = font(big ? 22 : 18, 900); g.fillText(fmtInt(v), x + w, yy);
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, yy + rowH * .36, w, 3);
@@ -232,7 +244,7 @@ function drawColonne(g, M, st, x0, sw, cfg, assets) {
     clipText(g, m.title, tx, 310, tw, font(26, 900), '#fff');
     clipText(g, m.artist, tx, 342, tw, font(18, 700), 'rgba(255,255,255,.65)');
     clipText(g, '[' + m.version + ']', tx, 372, tw, font(16, 800), cfg.accent);
-    g.fillStyle = 'rgba(255,255,255,.6)'; g.font = font(15); g.fillText(`${m.keys}K · OD ${m.od}${m.mods.length ? ' · +' + m.mods.join('') : ''}`, lx + 24, 438);
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.font = font(15); g.fillText(`${m.keys}K · ${isQ(M) ? "Quaver" : "OD " + m.od}${m.mods.length ? ' · +' + m.mods.join('') : ''}`, lx + 24, 438);
     g.fillStyle = '#fff'; g.font = font(22, 900); g.fillText(m.player, lx + 24, 476);
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = font(15); g.fillText('SCORE', lx + 24, 510);
     g.fillStyle = '#fff'; g.font = font(22, 900); g.fillText(fmtInt(st.score), lx + 90, 511);
@@ -246,7 +258,7 @@ function drawColonne(g, M, st, x0, sw, cfg, assets) {
 
 function drawArcade(g, M, st, x0, sw, cfg) {
   const lx = Math.max(40, x0 - 300);
-  JUDGE.slice().reverse().forEach((J, i) => {
+  JSET.slice().reverse().forEach((J, i) => {
     const y = 300 + i * 62, v = st.counts[5 - i];
     g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, lx, y, 240, 48, 24); g.fill();
     g.fillStyle = J.c; rr(g, lx, y, 10, 48, 5); g.fill();
@@ -276,11 +288,11 @@ function clipText(g, s, x, y, w, f, c) {
 
 // Écran d'intro et de résultats (export) : p = progression 0..1 de la scène.
 export function drawManiaIntro(g, M, p, cfg, assets) {
-  cfg = { ...maniaDefaults, ...cfg }; const m = M.meta;
+  cfg = { ...maniaDefaults, ...cfg }; const m = M.meta; JSET = judges(M);
   if (assets.backdrop) g.drawImage(assets.backdrop, 0, 0, W, H); else { g.fillStyle = '#07070a'; g.fillRect(0, 0, W, H); }
   const a = Math.min(1, p * 4) * Math.min(1, (1 - p) * 5), y = 470 - (1 - Math.min(1, p * 3)) ** 3 * 40;
   g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillStyle = cfg.accent; g.font = font(22); g.fillText(`osu!mania · ${m.keys}K`, W / 2, y - 70);
+  g.fillStyle = cfg.accent; g.font = font(22); g.fillText(`${isQ(M) ? 'Quaver' : 'osu!mania'} · ${m.keys}K`, W / 2, y - 70);
   g.fillStyle = '#fff'; g.font = font(72, 900); g.fillText(m.title, W / 2, y);
   g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(30, 700); g.fillText(m.artist, W / 2, y + 50);
   g.fillStyle = cfg.accent; g.font = font(26, 800); g.fillText(`[${m.version}]  ·  mappée par ${m.creator}`, W / 2, y + 96);
@@ -288,7 +300,7 @@ export function drawManiaIntro(g, M, p, cfg, assets) {
   g.globalAlpha = 1;
 }
 export function drawManiaResults(g, M, p, cfg, assets) {
-  cfg = { ...maniaDefaults, ...cfg }; const m = M.meta, c = m.counts;
+  cfg = { ...maniaDefaults, ...cfg }; const m = M.meta, c = m.counts; JSET = judges(M);
   if (assets.backdrop) g.drawImage(assets.backdrop, 0, 0, W, H); else { g.fillStyle = '#07070a'; g.fillRect(0, 0, W, H); }
   const e = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3, a = e(p * 4);
   g.globalAlpha = a; glass(g, 360, 170 + (1 - a) * 30, 1200, 740, 28);
