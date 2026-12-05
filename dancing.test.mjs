@@ -268,3 +268,20 @@ test('widgets importés : PHP converti, Dancing! Live injecté, image avec valeu
     await assert.rejects(importWidget(ctx, Buffer.from('x'), 'a.html', { w: 5000, h: 80 }), /Taille/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('mode VS : courbes, classement et dépassements', async () => {
+  const { curves, compare, knockoutSettings } = await import('./vs.mjs');
+  const objs = n => Array.from({ length: 10 }, (_, i) => ({ t: 1000 + i * 100, r: i === n ? 0 : 300 }));
+  const a = curves(objs(2), [], 100000), b = curves(objs(8), [], 90000);
+  assert.equal(Math.round(a.at(-1).score), 100000);
+  assert.equal(a.at(-1).miss, 1);
+  assert.ok(Math.abs(a.at(-1).acc - 0.9) < 1e-9);
+  const c = compare([{ curve: a }, { curve: b }], 20);
+  assert.deepEqual([c.ranks[0].at(-1), c.ranks[1].at(-1)], [1, 2]);
+  // A rate tôt (objet 2) : B passe devant, puis A repasse devant quand B rate l'objet 8
+  assert.ok(c.events.some(e => e.who === 1 && e.over.includes(0)));
+  assert.ok(c.events.some(e => e.who === 0 && e.over.includes(1)));
+  assert.equal(knockoutSettings({}, 2).Mode, 3);
+  assert.equal(knockoutSettings({}, 5).Mode, 2);
+  assert.equal(knockoutSettings({ mode: 'elimination', sortBy: 'PP' }, 3).SortBy, 'PP');
+});

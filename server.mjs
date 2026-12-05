@@ -14,6 +14,7 @@ import { BUILTIN, dancingPresets } from './web/presets.js';
 import { replayData } from './quaver.mjs';
 import { readQr, quaverDirs, quaIndex } from './quaver.mjs';
 import { createAnalyzer } from './analyzer.mjs';
+import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
@@ -42,6 +43,7 @@ const defaultsApp = {
   game: '',                         // 'osu' ou 'quaver' (vide : édition choisie à l'installation, edition.json)
   preset: 'cpol', tosu: [], board: { exclude: [], custom: [], limit: 50 }, mania: {},
   scenes: { intro: true, introDur: 4.5, outro: true, outroDur: 8, music: true, volume: 0.6 },
+  vs: { mode: 'auto', sortBy: 'Score', liveSort: true, hideOnBreaks: false, revive: true, minCursor: 3, maxCursor: 7, hideMods: '' },
 };
 let app = deepMerge(structuredClone(defaultsApp), readJSON(settingsFile) || {});
 const toolsDir = () => fs.existsSync(path.join(runtime, 'danser-hud', 'danser-cli.exe')) ? runtime : app.paths.tools;
@@ -119,8 +121,9 @@ function masterQuality(rec = {}) {
   }
   return o;
 }
+const buildProfileBase = () => deepMerge(danserBase(), app.danser);
 function buildProfile() {
-  const profile = deepMerge(danserBase(), app.danser);
+  const profile = buildProfileBase();
   return deepMerge(profile, forcedPatch(profile));
 }
 
@@ -478,6 +481,56 @@ async function startRender({ replay, mode }) {
   })();
 }
 
+// ---------- mode VS (knockout danser) ----------
+function vsFiles(ids) {
+  const files = [...new Set((Array.isArray(ids) ? ids : []).map(replayPath))];
+  if (files.length < 2) throw Error('Choisis au moins 2 replays pour un VS.');
+  if (files.length > VS_MAX) throw Error(`${VS_MAX} replays au maximum dans un VS.`);
+  if (files.some(isQr)) throw Error('Le mode VS est réservé aux replays osu!standard.');
+  return files;
+}
+async function startVsRender({ replays, mode }) {
+  if (job?.running) throw Error('Un rendu est déjà en cours.');
+  const files = vsFiles(replays), infos = await Promise.all(files.map(async f => readOsr(await fsp.readFile(f))));
+  if (infos.some(i => i.mode !== 0)) throw Error('Le mode VS est réservé à osu!standard.');
+  if (new Set(infos.map(i => i.md5)).size > 1) throw Error('Ces replays ne sont pas sur la même version de la map.');
+  const dd = danserDir(), cli = path.join(dd, 'danser-cli.exe');
+  if (!fs.existsSync(cli)) throw Error(`danser introuvable : ${cli}`);
+  // profil de l'utilisateur (skin, curseur, fond, qualité) + knockout ; l'overlay knockout de danser remplace le HUD Dancing!
+  const profile = deepMerge(buildProfileBase(), { Knockout: knockoutSettings(app.vs, files.length), Recording: { Container: 'mp4', OutputDir: path.join(root, 'data', 'work') } });
+  await fsp.writeFile(path.join(dd, 'settings', 'vs-dancing.json'), JSON.stringify(profile, null, 2));
+  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19), name = `vs-${stamp}`;
+  const names = infos.map(i => i.player), song = titleFromName(path.basename(files[0])).song;
+  const outName = `VS ${names.slice(0, 4).join(' vs ')}${names.length > 4 ? ` +${names.length - 4}` : ''} - ${song}`.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 110) + `${mode === 'preview' ? ' (aperçu)' : ''} - ${stamp}.mp4`;
+  const master = path.join(root, 'data', 'work', name + '.mp4'), out = path.join(app.paths.output, outName);
+  job = { running: true, stage: 'danser', progress: 0, eta: null, log: [`> VS : ${names.join(' vs ')}`], replay: path.basename(files[0]), mode, started: Date.now(), out: outName, vs: true };
+  (async () => {
+    try {
+      const args = ['-settings=vs-dancing', `-md5=${infos[0].md5}`, `-knockout2=${JSON.stringify(files)}`, '-record', '-noupdatecheck', `-out=${name}`];
+      if (app.render.quickstart) args.push('-quickstart');
+      const r = app.render;
+      if (mode === 'preview') { const mid = Math.max(0, r.clipStart || 20); args.push(`-start=${mid}`, `-end=${mid + 12}`); }
+      else { if (r.clipStart > 0) args.push(`-start=${r.clipStart}`); if (r.clipEnd > 0) args.push(`-end=${r.clipEnd}`); }
+      logLine('> danser ' + args.join(' '));
+      let notFound = false;
+      await runProc(cli, args, { cwd: dd }, l => {
+        logLine(l);
+        if (/Beatmap not found/.test(l)) notFound = true;
+        const m = l.match(/Progress: (\d+)%.*?ETA: ([\w:]+)/); if (m) { job.progress = +m[1] / 100; job.eta = m[2]; }
+      });
+      if (notFound) throw Error("La map de ces replays n'est pas dans ton dossier Songs (ou elle a été mise à jour). Installe la version jouée, puis relance.");
+      if (!fs.existsSync(master)) throw Error("danser n'a pas produit la vidéo du VS (voir le journal).");
+      await fsp.mkdir(app.paths.output, { recursive: true });
+      try { await fsp.rename(master, out); } catch { await fsp.copyFile(master, out); await fsp.rm(master, { force: true }); }
+      logLine(`VS terminé : ${outName}`);
+      Object.assign(job, { running: false, stage: 'done', progress: 1, eta: null, finished: Date.now() });
+    } catch (e) {
+      logLine('Erreur : ' + e.message);
+      Object.assign(job, { running: false, stage: job.cancelled ? 'cancelled' : 'error', error: e.message });
+    }
+  })();
+}
+
 // ---------- tosu overlay install ----------
 // tosu fourni avec Dancing! : démarré à la demande, arrêté avec l'application.
 let tosuProc = null;
@@ -581,6 +634,8 @@ http.createServer(async (req, res) => {
       }
       if (p === '/api/settings') { if (job?.running) throw Error('Attends la fin du rendu.'); app = deepMerge(structuredClone(defaultsApp), input); await saveApp(); return send(res, 200, { ok: true }); }
       if (p === '/api/render') { await startRender(input); return send(res, 202, { ok: true }); }
+      if (p === '/api/vs/compare') { const files = vsFiles(input.replays); return send(res, 200, await vsCompare(files, await Promise.all(files.map(async f => readOsr(await fsp.readFile(f)))), { songs: songsFor(files[0]), dbFile: path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache') })); }
+      if (p === '/api/vs/render') { await startVsRender(input); return send(res, 202, { ok: true }); }
       if (p === '/api/cancel') { if (job?.running) { job.cancelled = true; kill(job.proc); } return send(res, 200, { ok: true }); }
       if (p === '/api/proxy') { const f = inside(app.paths.output, input.name || ''); if (!f || !fs.existsSync(f)) throw Error('Vidéo introuvable.'); await ensureProxy(f); return send(res, 200, { ok: true }); }
       if (p === '/api/clip') {

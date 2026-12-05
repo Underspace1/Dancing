@@ -7,6 +7,7 @@ import { FIELDS, STYLES, FONTS, LAYOUTS, TEMPLATES, defaultSpec, normalizeSpec, 
 import { ManiaTimeline, drawMania, drawManiaIntro, drawManiaResults, maniaBackdrop, maniaTosu, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js';
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
 import { createAnalyzerView } from './analyzer.js';
+import { createVsView } from './vs.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
@@ -25,7 +26,7 @@ const ICONS = {
   sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
   chev: '<polyline points="9 18 15 12 9 6"/>', info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>', alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   gamepad: '<line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.9 7.92A2.7 2.7 0 0 0 4.47 19.5c.9 0 1.73-.45 2.23-1.2L8 16h8l1.3 2.3c.5.75 1.33 1.2 2.23 1.2a2.7 2.7 0 0 0 2.67-2.99l-.9-7.92A4 4 0 0 0 17.32 5z"/>', monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', up: '<polyline points="18 15 12 9 6 15"/>', down: '<polyline points="6 9 12 15 18 9"/>',
-  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>',
+  vs: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5"/><path d="M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5"/>',
   radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>', check: '<polyline points="20 6 9 17 4 12"/>', plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
 };
@@ -409,6 +410,7 @@ const TOUR = [
   ['#tabs', 'Les réglages', 'Style pour les presets et les couleurs, Vidéo pour la qualité et les scènes, Montage pour tes clips, Plus pour le reste.'],
   ['.export-actions', 'L’export', 'Vérifie avec l’aperçu de 12 s, puis exporte : la vidéo arrive dans le dossier videos/.'],
   ['.tabs button[data-t=montage]', 'Les clips TikTok', 'Les moments forts sont détectés tout seuls : exporte-les en vertical, avec intro, fin et légende.'],
+  ['#btnVs', 'Le mode VS', 'Mets plusieurs replays de la même map face à face : classement qui évolue, dépassements, puis une vidéo avec tous les curseurs.'],
   ['#btnAnalyze', 'Le Replay Analyzer', 'Chaque miss expliqué : où était ton curseur, trop tôt, trop tard, clic à côté. Rejoue l’erreur au ralenti.'],
   ['#btnIngame', 'L’overlay en jeu', 'Place tes overlays sur l’écran d’osu!, règle-les et lance-les en jeu avec tosu.'],
 ];
@@ -443,6 +445,8 @@ function paneMore() {
     themeBlock(), accountBlock(), boardBlock(),
     grp('Replay Analyzer', el('p', {}, 'Où sont tes miss, où était ton curseur, trop tôt ou trop tard : rejoue chaque erreur au ralenti.'),
       el('button', { class: 'btn primary', onclick: () => AZ.open(S.selected) }, icon('target'), 'Analyser le replay sélectionné')),
+    grp('Mode VS', el('p', {}, 'Plusieurs replays de la même map face à face : qui mène, qui double qui, puis la vidéo avec tous les curseurs et le classement en direct.'),
+      el('button', { class: 'btn primary', onclick: () => VS.open(S.selected) }, icon('vs'), 'Lancer un VS avec ce replay')),
     grp('Nouveautés', el('p', {}, 'Ce qui a changé dans cette version de Dancing!.'), el('button', { class: 'btn ghost', onclick: () => whatsNew(true) }, icon('gift'), 'Voir les nouveautés')),
     grp('danser', el('p', {}, 'Toutes les options de danser, exactement comme dans son interface.'), el('button', { class: 'btn ghost', onclick: openDrawer }, icon('sliders'), 'Tous les réglages danser', mods ? el('span', { class: 'chip', style: 'margin-left:4px' }, `${mods} modifiés`) : null)),
     grp('Overlay en jeu (tosu)', el('p', {}, 'Tes overlays directement dans osu! ou dans OBS : place-les, règle-les, ajoute les tiens.'),
@@ -1539,6 +1543,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ingam
 
 // ---- Replay Analyzer / Miss Analyzer (web/analyzer.js)
 const AZ = createAnalyzerView({ el, icon, api, toast });
+// Mode VS : téléverse sans changer la sélection, rend avec le suivi de rendu habituel
+async function uploadQuiet(file) {
+  if (!/\.osr$/i.test(file?.name || '')) { toast(`${file?.name || 'Fichier'} : ce n’est pas un replay .osr`, true); return null; }
+  try { const { id } = await api('/api/upload', file, { 'x-name': encodeURIComponent(file.name), 'content-type': 'application/octet-stream' }); await refresh(); return id; } catch (e) { toast(e.message, true); return null; }
+}
+const VS = createVsView({ el, icon, api, toast, modal, state: () => S, upload: uploadQuiet, saveVs: () => save(true),
+  onRender: () => { $('#modal').hidden = true; $('#result').hidden = true; poll(); } });
+$('#btnVs')?.addEventListener('click', () => VS.open(S.selected));
 $('#btnAnalyze')?.addEventListener('click', () => AZ.open(S.selected));
 
 // ---- Nouveautés : notes de version (RELEASE_NOTES.md), une fois après chaque mise à jour ou à la demande

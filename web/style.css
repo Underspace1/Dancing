@@ -852,3 +852,41 @@ kbd { font: 700 11px/1 ui-monospace, Consolas, monospace; padding: 3px 6px; bord
 .notes code { background: var(--raise); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
 .game-seg { width: 100%; } .game-seg button.on { background: var(--raise); }
 .setup-part { display: flex; flex-direction: column; gap: 10px; } .setup-part[hidden] { display: none; }
+
+/* ---------- 3.7 : mode VS ---------- */
+.vs-btn svg.ic { color: #ffd23f; }
+.vs-btn:hover { border-color: #ffd23f; box-shadow: 0 0 20px -6px rgba(255, 210, 63, .6); }
+html[data-game="quaver"] #btnVs { display: none; }
+.vs { display: flex; flex-direction: column; gap: 14px; }
+.vs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.vs-map { font-weight: 900; font-size: 16px; }
+.vs-tip { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--raise); border: 1px dashed var(--line2); font-size: 13px; }
+.vs-reps { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
+.vs-rep { display: grid; grid-template-columns: 20px minmax(90px, 1.4fr) 70px 1fr 70px 50px 80px; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); cursor: pointer; font-size: 13px; transition: border-color .2s, background .2s; }
+.vs-rep.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 8%, transparent); }
+.vs-rep .good { color: #7cff6b; } .vs-rep .bad, .vs-card .bad { color: #ff5d6a; } .vs-card .good { color: #7cff6b; }
+.vs-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vs-res { display: flex; flex-direction: column; gap: 12px; animation: pop .35s var(--ease); }
+.vs-res h3 { margin: 4px 0 0; font-size: 14px; }
+.vs-sum { font-weight: 900; font-size: 18px; }
+.vs-podium { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.vs-card { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--raise); border-top: 3px solid var(--c); overflow: hidden; }
+.vs-card.win { box-shadow: 0 0 28px -10px var(--c); }
+.vs-rank { position: absolute; top: 8px; right: 10px; font-weight: 900; color: var(--tx2); }
+.vs-score { font-weight: 900; font-size: 20px; color: var(--c); font-variant-numeric: tabular-nums; }
+.vs-line { display: flex; gap: 10px; font-size: 12.5px; font-weight: 700; }
+.vs-lead { margin-top: 4px; } .vs-lead i { display: block; height: 4px; border-radius: 4px; background: var(--c); min-width: 2px; } .vs-lead small { color: var(--tx2); font-size: 11px; }
+.vs-chartbox { display: flex; flex-direction: column; gap: 8px; }
+.vs-chartbox .seg { align-self: flex-start; } .vs .seg button.on { background: var(--raise); }
+.vs-cwrap { position: relative; }
+.vs-chart { width: 100%; height: 280px; display: block; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.vs-tipbox { position: absolute; top: 10px; pointer-events: none; padding: 8px 10px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line2); font-size: 12px; display: flex; flex-direction: column; gap: 2px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.vs-tipbox i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.vs-events { display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow: auto; font-size: 13px; }
+.vs-ev { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; } .vs-ev > .muted:first-child { width: 42px; font-variant-numeric: tabular-nums; }
+.vs-note { font-size: 11.5px; margin: 0; }
+.vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vs-grid .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.vs-grid .field.check { flex-direction: row; align-items: center; gap: 8px; }
+@media (max-width: 700px) { .vs-rep { grid-template-columns: 20px 1fr 60px 70px; } .vs-rep > :nth-child(n+5) { display: none; } .vs-grid { grid-template-columns: 1fr; } }
+.vs-set > p.muted { margin: 10px 0; font-size: 12.5px; }
