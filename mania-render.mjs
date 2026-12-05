@@ -1,4 +1,4 @@
-// Rendu vidéo d'un replay osu!mania (danser ne gère que le standard) : node mania-render.mjs <job.json>
+// Rendu vidéo d'un replay osu!mania, Quaver, osu!taiko ou osu!catch (danser ne gère que le standard) : node mania-render.mjs <job.json>
 // job : { replay, songs, cache, out, ffmpeg, size, fps, encoder, crf, mania, clip:{start,end} (ms de map),
 //         scenes:{intro, outro} (s), volume, tosu, stageUrl, workers? }
 // Rendu en tranches parallèles (node mania-render.mjs --segment <segments.json> <n>), recollées sans réencodage.
@@ -9,7 +9,8 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import { replayData as maniaData } from './quaver.mjs';
-import { ManiaTimeline, drawMania, drawManiaIntro, drawManiaResults, maniaBackdrop, maniaTosu, maniaDefaults } from './web/mania.js';
+import { maniaBackdrop } from './web/mania.js';
+import { engineFor } from './web/engines.js';
 import { tosuMessages } from './web/tosu-emu.js';
 import { dancingWidget, drawDancingWidgets } from './web/dancing-widgets.js';
 import { chromium, openStage, encoderArgsBase } from './compose.mjs';
@@ -55,8 +56,8 @@ function maniaLayout(job, meta) {
 // Une tranche : le jeu mania est dessiné entièrement ici (rien ne dépend de l'image précédente, hors widgets tosu).
 async function segmentMain(jobFile, index) {
   const job = JSON.parse(fs.readFileSync(jobFile, 'utf8')), seg = job.segments[index];
-  const M = await maniaData(job.replay, job.songs, job.cache), tl = new ManiaTimeline(M), meta = M.meta;
-  const cfg = { ...maniaDefaults, ...job.mania };
+  const M = await maniaData(job.replay, job.songs, job.cache), E = engineFor(M), tl = new E.Timeline(M), meta = M.meta;
+  const cfg = { ...E.defaults, ...(job[E.cfgKey] || {}) };
   const [vw, vh] = job.size, s = vw / 1920, { fps, rate, a, nI, nG, nO } = maniaLayout(job, meta);
   const bgImg = meta.bg ? await loadImage(fs.readFileSync(path.join(meta.dir, meta.bg))).catch(() => null) : null;
   const assets = { backdrop: maniaBackdrop(bgImg, cfg.dim, (w, h) => createCanvas(w, h)), cover: bgImg };
@@ -73,18 +74,18 @@ async function segmentMain(jobFile, index) {
   }).filter(r => r.w > 8 && r.h > 8);
   for (const r of glass) r.tmp = createCanvas(r.sw, r.sh);
   const cv = createCanvas(vw, vh), g = cv.getContext('2d');
-  const msgsAt = t => { const { st, meta: m } = maniaTosu(tl.at(t), M); return tosuMessages(st, { ...m, mods: meta.mods.join('') }, {}); };
+  const msgsAt = t => { const { st, meta: m } = E.tosu(tl.at(t), M); return tosuMessages(st, { ...m, mods: meta.mods.join('') }, {}); };
   if (stage && seg.oa > nI) for (let i = Math.max(nI, seg.oa - Math.round(fps * 2)); i < seg.oa; i++) {
     const j = i - nI; if (j % 2 === 0) await stage.feed(j * 1000 / fps, msgsAt(a + j / fps * 1000 * rate)).catch(() => {});
   }
   let shot = null;
   const draw = async i => {
     g.setTransform(s, 0, 0, s, 0, 0);
-    if (i < nI) drawManiaIntro(g, M, i / Math.max(1, nI), cfg, assets);
-    else if (i >= nI + nG) drawManiaResults(g, M, (i - nI - nG) / Math.max(1, nO), cfg, assets);
+    if (i < nI) E.intro(g, M, i / Math.max(1, nI), cfg, assets);
+    else if (i >= nI + nG) E.results(g, M, (i - nI - nG) / Math.max(1, nO), cfg, assets);
     else {
       const j = i - nI, t = a + j / fps * 1000 * rate;
-      drawMania(g, M, tl, t, cfg, assets);
+      E.draw(g, M, tl, t, cfg, assets);
       if (widgets.length) {
         const msgs = msgsAt(t);
         if (bundled.length) drawDancingWidgets(g, bundled, msgs);

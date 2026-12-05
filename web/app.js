@@ -4,7 +4,9 @@ import { BUILTIN, THEMES, dancingPresets, widgetPlacement } from './presets.js';
 import { dancingWidget, drawDancingWidgets } from './dancing-widgets.js';
 import { tosuMessages } from './tosu-emu.js';
 import { FIELDS, STYLES, FONTS, LAYOUTS, TEMPLATES, defaultSpec, normalizeSpec, makeWidget } from './widget-maker.js';
-import { ManiaTimeline, drawMania, drawManiaIntro, drawManiaResults, maniaBackdrop, maniaTosu, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js';
+import { maniaBackdrop, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js';
+import { rulesetDefaults } from './rulesets.js';
+import { engineFor, gameLabel } from './engines.js';
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
 import { createAnalyzerView } from './analyzer.js';
 import { createVsView } from './vs.js';
@@ -92,7 +94,7 @@ function text(label, get, set, ph = '') { return el('div', { class: 'field' }, e
 function num(label, get, set, hint) { return el('div', { class: 'field' }, el('div', { class: 'lab' }, label), el('input', { type: 'number', min: 0, value: get(), onchange: e => set(+e.target.value) }), hint ? el('small', {}, hint) : null); }
 function swatch(get, set, title) { const i = el('input', { type: 'color', value: get(), oninput: e => set(e.target.value) }); return el('label', { class: 'swatch', title }, i); }
 function colorRow(label, get, set) { return el('div', { class: 'field row' }, el('div', { class: 'lab', style: 'color:var(--tx)' }, label), swatch(get, set, label)); }
-const GRP_OPEN = ['Replay Analyzer', 'Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
+const GRP_OPEN = ['Replay Analyzer', 'Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Overlay osu!taiko', 'Overlay osu!catch', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
 let grpState = {}; try { grpState = JSON.parse(localStorage.getItem('rh.grp') || '{}'); } catch { }
 const grp = (title, ...kids) => {
   const key = String(title).replace(/s*«.*$/, '').trim(), open = grpState[key] ?? GRP_OPEN.includes(key);
@@ -148,41 +150,54 @@ let backdropGame;
 // ---- osu!mania : données jugées par le serveur, dessin partagé avec l'export (web/mania.js)
 let maniaLoad = 0;
 const maniaCfg = () => ({ ...maniaDefaults, ...(S.app.mania || {}) });
+const rulesetCfg = () => ({ ...rulesetDefaults, ...(S.app.ruleset || {}) });
+const engineCfg = M => engineFor(M).cfgKey === 'ruleset' ? rulesetCfg() : maniaCfg();
+const isDrawn = r => r?.mode >= 1 && r?.mode <= 3;
 async function loadMania(r) {
   const my = ++maniaLoad; S.mania = { loading: true }; P_.pos = 0;
   try {
     const M = await api('/api/mania?replay=' + encodeURIComponent(r.id));
     const img = await new Promise(res => { if (!M.meta.bg) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/api/mania/bg?replay=' + encodeURIComponent(r.id); });
     if (my !== maniaLoad) return;
-    S.mania = { M, tl: new ManiaTimeline(M), img };
+    S.mania = { M, tl: new (engineFor(M).Timeline)(M), img };
     maniaAssets();
   } catch (e) { if (my === maniaLoad) { S.mania = { error: e.message }; toast(e.message, true); } }
   if (my === maniaLoad) paneOverlay();
 }
-function maniaAssets() { const m = S.mania; if (!m?.M) return; m.assets = { backdrop: maniaBackdrop(m.img, maniaCfg().dim, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })), cover: m.img }; }
+function maniaAssets() { const m = S.mania; if (!m?.M) return; m.assets = { backdrop: maniaBackdrop(m.img, engineCfg(m.M).dim, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })), cover: m.img }; }
 function drawManiaPreview(dt) {
   const g = P_.g, m = S.mania;
   if (!m.M) {
     hideTosu(); g.fillStyle = '#09090b'; g.fillRect(0, 0, W, H);
     g.fillStyle = m.error ? '#ff8a8a' : '#9c9ca8'; g.font = '800 34px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(m.error || (S.selected?.game === 'quaver' ? 'Recherche de la map dans les Songs de Quaver…' : 'Recherche de la map osu!mania dans Songs…'), W / 2, H / 2);
-    $('#previewTag').textContent = (S.selected?.game === 'quaver' ? 'Quaver' : 'osu!mania') + (m.error ? ' · map introuvable' : ' · chargement');
+    g.fillText(m.error || (S.selected?.game === 'quaver' ? 'Recherche de la map dans les Songs de Quaver…' : 'Recherche de la map dans Songs…'), W / 2, H / 2);
+    $('#previewTag').textContent = (S.selected?.game === 'quaver' ? 'Quaver' : MODE_NAME[S.selected?.mode] || 'osu!mania') + (m.error ? ' · map introuvable' : ' · chargement');
     return;
   }
-  const meta = m.M.meta, cfg = maniaCfg();
+  const meta = m.M.meta, E = engineFor(m.M), cfg = engineCfg(m.M);
   const dur = P_.scene === 'intro' ? 3 : P_.scene === 'outro' ? S.app.scenes.outroDur : (meta.end - meta.start + 3000) / meta.rate / 1000;
   if (P_.playing) { P_.pos += dt / 1000 / dur; if (P_.pos >= 1) P_.pos = 0; }
-  if (P_.scene === 'intro') { hideTosu(); drawManiaIntro(g, m.M, P_.pos, cfg, m.assets); }
-  else if (P_.scene === 'outro') { hideTosu(); drawManiaResults(g, m.M, P_.pos, cfg, m.assets); }
+  if (P_.scene === 'intro') { hideTosu(); E.intro(g, m.M, P_.pos, cfg, m.assets); }
+  else if (P_.scene === 'outro') { hideTosu(); E.results(g, m.M, P_.pos, cfg, m.assets); }
   else {
     const t = meta.start - 1500 * meta.rate + P_.pos * dur * 1000 * meta.rate;
-    drawMania(g, m.M, m.tl, t, cfg, m.assets);
-    const x = maniaTosu(m.tl.at(t), m.M), mm = { ...x.meta, mods: meta.mods.join('') };
+    E.draw(g, m.M, m.tl, t, cfg, m.assets);
+    const x = E.tosu(m.tl.at(t), m.M), mm = { ...x.meta, mods: meta.mods.join('') };
     if (S.app.tosu.some(w => dancingWidget(w.folder))) drawDancingWidgets(g, S.app.tosu, tosuMessages(x.st, mm));
     if (P_.editing) drawEditor(g); syncTosu(x.st, mm);
   }
-  $('#previewTag').textContent = `${meta.game === 'quaver' ? 'Quaver' : 'osu!mania'} · ${meta.keys}K · moteur Dancing!`;
+  $('#previewTag').textContent = `${gameLabel(m.M)}${meta.keys ? ` · ${meta.keys}K` : ''} · moteur Dancing!`;
   $('#scrubFill').style.width = (P_.pos * 100) + '%'; $('#scrubKnob').style.left = (P_.pos * 100) + '%'; $('#time').textContent = fmt(P_.pos * dur);
+}
+const MODE_NAME = { 1: 'osu!taiko', 2: 'osu!catch', 3: 'osu!mania' };
+function rulesetBlock() {
+  const c = rulesetCfg(), m = S.app.ruleset ||= {}, taiko = S.selected?.mode === 1;
+  const set = k => (v, live) => { m[k] = v; if (k === 'dim') maniaAssets(); if (!live) save(true); };
+  return [grp(`Overlay ${MODE_NAME[S.selected?.mode]}`, hint(taiko ? 'Dessiné par Dancing! : tambour, notes don / kat, roulements et swells, jugements GREAT / OK.' : 'Dessiné par Dancing! : fruits, gouttes, bananes, plateau qui court (traînée rouge en hyperdash).'),
+    colorRow('Couleur d’accent', () => c.accent, set('accent')),
+    taiko ? range('Vitesse de défilement', { min: 500, max: 2500, step: 10, fmt: v => `${v} ms à l’écran` }, () => c.scroll, set('scroll'), 'Plus la valeur est basse, plus les notes arrivent vite.') : null,
+    range('Fond assombri', { min: 0, max: 1, step: 0.01, fmt: pct }, () => c.dim, set('dim')),
+    taiko ? sw('Barre d’erreur', () => c.errorBar, set('errorBar')) : null)];
 }
 function maniaBlock() {
   const c = maniaCfg(), m = S.app.mania ||= {};
@@ -286,7 +301,7 @@ function paneOverlay() {
   const t = (label, k) => sw(label, () => c[k], set(k));
   const avatarImg = el('img', { src: h.avatarPath ? '/api/avatar?' + Date.now() : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#16161a"/><circle cx="24" cy="19" r="8" fill="#2f2f37"/><ellipse cx="24" cy="42" rx="15" ry="11" fill="#2f2f37"/></svg>') });
   const pick = el('input', { type: 'file', accept: 'image/png,image/jpeg', hidden: true, onchange: async e => { const f = e.target.files[0]; if (!f) return; const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); }); try { const { path } = await api('/api/avatar', { data }); h.avatarPath = path; save(true); await loadAssets(); paneOverlay(); } catch (err) { toast(err.message, true); } } });
-  if (S.selected?.mode === 3) { $('#t-overlay').replaceChildren(...(P_.editing ? [] : maniaBlock()), widgetsBlock()); hydrate($('#t-overlay')); return; }
+  if (isDrawn(S.selected)) { $('#t-overlay').replaceChildren(...(P_.editing ? [] : S.selected.mode === 3 ? maniaBlock() : rulesetBlock()), widgetsBlock()); hydrate($('#t-overlay')); return; }
   $('#t-overlay').replaceChildren(
     ...(P_.editing ? [widgetsBlock()] : [presetsBlock(), customizeBlock(), widgetsBlock()]),
     grp('Éléments', t('Bandeau et barre de vie', 'showTop'), t('Combo et pp', 'showBottom'), t('Barre d’erreur et UR', 'showHitError'), t('Classement', 'showBoard'), t('Graphe de difficulté', 'showGraph'), t('Touches', 'showKeys'), t('Indicateur à droite du pp', 'showExtra')),
@@ -503,13 +518,13 @@ function replayList() {
   $('#replayList').replaceChildren(...(items.length ? items.slice(0, 300).map((r, i) => el('div', { class: 'rp' + (S.selected?.id === r.id ? ' on' : ''), style: `--i:${Math.min(i, 20)}`, onclick: () => select_(r) },
     el('div', { class: 'l1' }, el('b', {}, r.song), el('span', { class: 'acc' }, r.acc.toFixed(2) + '%')),
     el('div', { class: 'l2' }, `[${r.diff}] · ${r.player}`),
-    el('div', { class: 'l3' }, r.game === 'quaver' ? el('span', { class: 'chip quaver' }, 'QUAVER') : r.mode === 3 ? el('span', { class: 'chip mania' }, 'MANIA') : null, r.lazer ? el('span', { class: 'chip lazer', title: 'Replay osu! lazer : rejoué avec les règles de lazer' }, 'LAZER') : null, ...r.mods.map(m => el('span', { class: 'chip ' + m }, m)), el('span', {}, `${r.combo}x`), r.miss ? el('span', { style: 'color:var(--bad)' }, `${r.miss} miss`) : null, el('span', { class: 'when' }, ago(r.date))))) : [el('div', { class: 'empty' }, S.replays.length ? 'Aucun résultat' : 'Aucun replay trouvé.')]));
+    el('div', { class: 'l3' }, r.game === 'quaver' ? el('span', { class: 'chip quaver' }, 'QUAVER') : r.mode === 3 ? el('span', { class: 'chip mania' }, 'MANIA') : r.mode === 1 ? el('span', { class: 'chip taiko' }, 'TAIKO') : r.mode === 2 ? el('span', { class: 'chip catch' }, 'CATCH') : null, r.lazer ? el('span', { class: 'chip lazer', title: 'Replay osu! lazer : rejoué avec les règles de lazer' }, 'LAZER') : null, ...r.mods.map(m => el('span', { class: 'chip ' + m }, m)), el('span', {}, `${r.combo}x`), r.miss ? el('span', { style: 'color:var(--bad)' }, `${r.miss} miss`) : null, el('span', { class: 'when' }, ago(r.date))))) : [el('div', { class: 'empty' }, S.replays.length ? 'Aucun résultat' : 'Aucun replay trouvé.')]));
 }
 function select_(r) {
   S.selected = r;
   const wasMania = !!S.mania;
-  if (r?.mode === 3) loadMania(r); else { maniaLoad++; S.mania = null; }
-  if (S.app && (wasMania || r?.mode === 3)) paneOverlay();
+  if (isDrawn(r)) loadMania(r); else { maniaLoad++; S.mania = null; }
+  if (S.app && (wasMania || isDrawn(r))) paneOverlay();
   if (!r) {
     localStorage.removeItem('rh.sel');
     $('#crumb').replaceChildren(el('span', { class: 'muted' }, 'Aucun replay'));

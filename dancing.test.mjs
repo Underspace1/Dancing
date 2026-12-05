@@ -340,3 +340,33 @@ test('studio de montage : enchaînement, transitions et commande ffmpeg', async 
   assert.equal(args[args.indexOf('-t') === -1 ? 0 : args.lastIndexOf('-t') + 1], '9.500');
   assert.match(fc, /crop=1080:1920/);
 });
+
+test('osu!taiko et osu!catch : objets, jugements et chronologie', async () => {
+  const { parseBeatmap, taikoObjects, simulateTaiko, catchObjects, simulateCatch, catchWidth } = await import('./rulesets.mjs');
+  const { RulesetTimeline, taikoAcc, catchAcc } = await import('./web/rulesets.js');
+  const head = mode => `osu file format v14\n[General]\nMode: ${mode}\n[Difficulty]\nCircleSize:4\nOverallDifficulty:5\nSliderMultiplier:1.4\nSliderTickRate:1\n[TimingPoints]\n0,500,4,2,0,100,1,0\n[HitObjects]\n`;
+  // taiko : don, kat (whistle), gros don (finish), roulement, swell
+  const tm = parseBeatmap(head(1) + '256,192,1000,1,0\n256,192,1500,1,2\n256,192,2000,1,4\n256,192,2500,2,0,L|356:192,1,140\n256,192,4000,12,0,5000\n');
+  const notes = taikoObjects(tm);
+  assert.deepEqual(notes.map(n => [n.type, n.big]), [[0, 0], [1, 0], [0, 1], [2, 0], [3, 0]]);
+  assert.equal(Math.round(notes[3].end), 3000);
+  // frames [t, x, y, touches] : centre (1), bord (2), centre en retard (OK), rien sur la dernière note… roulement et swell tapés
+  const frames = [[0, 0, 0, 0], [1005, 0, 0, 1], [1040, 0, 0, 0], [1490, 0, 0, 8], [1530, 0, 0, 0], [2060, 0, 0, 4], [2100, 0, 0, 0], [2600, 0, 0, 1], [2650, 0, 0, 0], [4100, 0, 0, 2], [4150, 0, 0, 0]];
+  const sim = simulateTaiko(notes, frames, 5);
+  assert.deepEqual(sim.judg.map(j => j[1]), [2, 2, 1]);
+  assert.equal(notes[3].hits, 1); assert.equal(notes[4].hits, 1);
+  const M = { meta: { ruleset: 'taiko', score: 1000, start: 1000, end: 5000 }, notes: notes.map(n => [n.t, n.type, n.big, n.end || 0, n.res ?? -1, n.at || 0, n.need || 0, 0]), judg: sim.judg, keys: sim.keys, taps: [] };
+  const st = new RulesetTimeline(M).at(9999);
+  assert.deepEqual(st.counts, [0, 1, 2]); assert.equal(st.combo, 3); assert.equal(st.acc.toFixed(2), taikoAcc([0, 1, 2]).toFixed(2));
+  // catch : fruit, juice stream (fruits aux extrémités, gouttes, gouttelettes), bananes hors précision
+  const cm = parseBeatmap(head(2) + '100,192,1000,5,0\n100,192,2000,2,0,L|380:192,1,280\n256,192,4000,12,0,4500\n');
+  const objs = catchObjects(cm, 4);
+  assert.equal(objs.filter(o => o.type === 0).length, 3);
+  assert.equal(objs.filter(o => o.type === 1).length, 1);
+  assert.ok(objs.some(o => o.type === 2) && objs.some(o => o.type === 3));
+  assert.ok(Math.abs(catchWidth(4) - 97.356) < 0.01);
+  const cs = simulateCatch(objs, [[0, 100, 0, 0], [1000, 100, 0, 0], [2000, 100, 0, 0], [3000, 380, 0, 0], [5000, 380, 0, 0]], 4);
+  assert.equal(cs.judg.length, objs.filter(o => o.type !== 3).length);
+  assert.equal(cs.judg[0][1], 4); assert.equal(cs.judg.at(-1)[1], 4);
+  assert.equal(catchAcc([1, 1, 2, 3, 3]), 80);
+});

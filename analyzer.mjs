@@ -42,7 +42,7 @@ export function parseOsuStd(text) {
 }
 
 // Chemin d'un slider (L linéaire, P arc de cercle, B Bézier, C traité en linéaire), coupé à sa longueur en pixels.
-function sliderPath(o) {
+export function sliderPath(o) {
   const pts = o.pts, out = [];
   const bez = cp => { const n = Math.max(8, Math.min(60, Math.round(cp.reduce((s, p, i) => i ? s + Math.hypot(p[0] - cp[i - 1][0], p[1] - cp[i - 1][1]) : 0, 0) / 6)));
     for (let k = 0; k <= n; k++) { const t = k / n, q = cp.map(p => [...p]); for (let r = q.length - 1; r > 0; r--) for (let i = 0; i < r; i++) q[i] = [q[i][0] + (q[i + 1][0] - q[i][0]) * t, q[i][1] + (q[i + 1][1] - q[i][1]) * t]; out.push(q[0]); } };
@@ -74,7 +74,7 @@ function cut(pts, len) {
   if (out.length > 1 && acc < len) { const [a, b] = out.slice(-2), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; out.push([b[0] + (b[0] - a[0]) / d * (len - acc), b[1] + (b[1] - a[1]) / d * (len - acc)]); }
   return out;
 }
-function pathAt(pts, f) {
+export function pathAt(pts, f) {
   let total = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); total += d; }
   let want = Math.max(0, Math.min(1, f)) * total;
   for (let i = 0; i < seg.length; i++) { if (want <= seg[i] || i === seg.length - 1) { const k = seg[i] ? want / seg[i] : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; } want -= seg[i]; }
@@ -222,7 +222,7 @@ export async function analyzeReplay(file, { songs, dbFile, cacheDir }) {
   if (/\.qr$/i.test(file)) return analyzeMania(await replayData(file, songs, cacheDir));
   const osr = readOsrFull(await fsp.readFile(file));
   if (osr.mode === 3) return analyzeMania(await replayData(file, songs, cacheDir));
-  if (osr.mode !== 0) throw Error('Analyse disponible pour osu!standard, osu!mania et Quaver.');
+  if (osr.mode !== 0) throw Error('Analyse disponible pour osu!standard, osu!mania et Quaver (pas encore pour taiko et catch).');
   const mapFile = await findOsu(osr.md5, songs, dbFile, path.join(cacheDir, 'std-maps.json'));
   if (!mapFile) throw Error('Map introuvable dans Songs : installe la version de la map jouée dans ce replay.');
   const map = parseOsuStd(await fsp.readFile(mapFile, 'utf8')), frames = stdFrames(osr.data), a = analyzeStd(map, frames, osr.mods);

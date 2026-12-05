@@ -140,7 +140,10 @@ function readOsr(buf) {
   const n300 = s16(), n100 = s16(), n50 = s16(), geki = s16(), katu = s16(), miss = s16(), score = s32(), combo = s16(); b(); const mods = s32(); str();
   const ticks = buf.readBigInt64LE(o); const date = new Date(Number((ticks - 621355968000000000n) / 10000n));
   const total = n300 + n100 + n50 + miss;
-  const mtotal = total + geki + katu, acc = mode === 3 ? (mtotal ? (300 * (n300 + geki) + 200 * katu + 100 * n100 + 50 * n50) / (3 * mtotal) : 0) : total ? (300 * n300 + 100 * n100 + 50 * n50) / (3 * total) : 0;
+  const mtotal = total + geki + katu, ctotal = n300 + n100 + n50 + katu + miss, ttotal = n300 + n100 + miss;
+  const acc = mode === 3 ? (mtotal ? (300 * (n300 + geki) + 200 * katu + 100 * n100 + 50 * n50) / (3 * mtotal) : 0)
+    : mode === 1 ? (ttotal ? (n300 + n100 / 2) / ttotal * 100 : 0) : mode === 2 ? (ctotal ? (n300 + n100 + n50) / ctotal * 100 : 0)
+    : total ? (300 * n300 + 100 * n100 + 50 * n50) / (3 * total) : 0;
   // lazer écrit une version « dans 1000 ans » (30000000+) : danser le détecte aussi et simule alors les règles de lazer
   // (notelock, santé, réglages des mods Classic / Difficulty Adjust / vitesse).
   return { mode, md5, player, n300, n100, n50, miss, score, combo, mods: modString(mods), acc, date: date.toISOString(), lazer: version >= 30000000 };
@@ -203,7 +206,7 @@ async function listReplays() {
     let names = []; try { names = await fsp.readdir(dir); } catch { continue; }
     for (const name of names.filter(n => n.toLowerCase().endsWith('.osr'))) {
       const file = path.join(dir, name); if (seen.has(file)) continue; seen.add(file);
-      try { const st = await fsp.stat(file); const info = readOsr(await fsp.readFile(file)); if (info.mode !== 0 && info.mode !== 3) continue; out.push({ id: Buffer.from(file).toString('base64url'), name, file, mtime: st.mtimeMs, uploaded: dir.startsWith(root), ...titleFromName(name), ...info }); } catch { }
+      try { const st = await fsp.stat(file); const info = readOsr(await fsp.readFile(file)); if (info.mode > 3) continue; out.push({ id: Buffer.from(file).toString('base64url'), name, file, mtime: st.mtimeMs, uploaded: dir.startsWith(root), ...titleFromName(name), ...info }); } catch { }
     }
   }
   out.push(...await listQuaver([own], seen));
@@ -354,13 +357,13 @@ async function startManiaRender(file, info, mode) {
   const mid = M.meta.start + Math.max(0, (r.clipStart || 20) * 1000);
   const clip = mode === 'preview' ? { start: mid, end: mid + 12000 * M.meta.rate } : { start: r.clipStart > 0 ? r.clipStart * 1000 : 0, end: r.clipEnd > 0 ? r.clipEnd * 1000 : 0 };
   const vol = (profile.Audio?.GeneralVolume ?? 1) * (profile.Audio?.MusicVolume ?? 1) * 1.6;
-  recordMeta(outName, { player: info.player, song: `${M.meta.artist} - ${M.meta.title}`, diff: M.meta.version, mods: M.meta.mods, acc: M.meta.acc, miss: M.meta.counts?.miss, combo: M.meta.combo, mode: 3, game: M.meta.game || 'osu' });
-  job = { running: true, stage: 'overlay', progress: 0, eta: null, log: ['> rendu osu!mania (moteur Dancing!)'], replay: path.basename(file), mode, started: Date.now(), out: outName };
+  recordMeta(outName, { player: info.player, song: `${M.meta.artist} - ${M.meta.title}`, diff: M.meta.version, mods: M.meta.mods, acc: M.meta.acc, miss: M.meta.counts?.miss, combo: M.meta.combo, mode: M.meta.mode || 3, game: M.meta.game || 'osu' });
+  job = { running: true, stage: 'overlay', progress: 0, eta: null, log: [`> rendu ${({ 1: 'osu!taiko', 2: 'osu!catch' })[M.meta.mode] || 'osu!mania'} (moteur Dancing!)`], replay: path.basename(file), mode, started: Date.now(), out: outName };
   const jobFile = path.join(work, `rh-${stamp}.mania.json`);
   await fsp.writeFile(jobFile, JSON.stringify({
     replay: file, songs: songsFor(file), cache: path.join(root, 'cache'), out,
     ffmpeg: path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'), size: [rec.FrameWidth, rec.FrameHeight], fps: Math.min(rec.FPS, 120),
-    encoder: app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', crf: r.finalQuality, mania: app.mania || {}, clip, volume: Math.min(1.5, vol),
+    encoder: app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', crf: r.finalQuality, mania: app.mania || {}, ruleset: app.ruleset || {}, clip, volume: Math.min(1.5, vol),
     scenes: mode === 'preview' ? {} : { intro: app.scenes.intro ? Math.min(4, app.scenes.introDur) : 0, outro: app.scenes.outro ? app.scenes.outroDur : 0 },
     tosu: (app.tosu || []).map(w => ({ ...w, glass: w.glass ?? extras.metadata(w.folder).glass, glassBlur: w.glassBlur || extras.metadata(w.folder).glassBlur })), stageUrl: `http://127.0.0.1:${PORT}/stage.html`,
   }));
@@ -373,7 +376,7 @@ async function startManiaRender(file, info, mode) {
         if (o.error) logLine('Erreur : ' + o.error);
         if (o.warn) logLine(o.warn);
         if (o.info) logLine(o.info);
-        if (o.done) logLine(`Vidéo osu!mania terminée en ${o.seconds?.toFixed?.(0)} s`);
+        if (o.done) logLine(`Vidéo terminée en ${o.seconds?.toFixed?.(0)} s`);
       });
       Object.assign(job, { running: false, stage: 'done', progress: 1, eta: null, finished: Date.now() });
     } catch (e) {
@@ -389,7 +392,7 @@ async function startRender({ replay, mode }) {
   const file = replayPath(replay);
   if (isQr(file)) { const q = readQr(await fsp.readFile(file), { frames: false }); return startManiaRender(file, { player: q.player }, mode); }
   const info = readOsr(await fsp.readFile(file));
-  if (info.mode === 3) return startManiaRender(file, info, mode);
+  if (info.mode >= 1 && info.mode <= 3) return startManiaRender(file, info, mode);
   const dd = danserDir(), cli = path.join(dd, 'danser-cli.exe');
   if (!fs.existsSync(cli)) throw Error(`danser introuvable : ${cli}`);
   const profile = buildProfile();
@@ -623,7 +626,7 @@ http.createServer(async (req, res) => {
         if (!/\.(osr|qr)$/i.test(name)) throw Error('Ce fichier n’est pas un replay (.osr ou .qr)');
         const buf = await body(req);
         if (isQr(name)) { readQr(buf, { frames: false }); const file = path.join(root, 'data', 'replays', name); await fsp.writeFile(file, buf); return send(res, 200, { id: Buffer.from(file).toString('base64url') }); }
-        const info = readOsr(buf); if (info.mode !== 0 && info.mode !== 3) throw Error('Seuls les replays osu!standard et osu!mania sont pris en charge.');
+        const info = readOsr(buf); if (info.mode > 3) throw Error('Replay osu! non reconnu.');
         const file = path.join(root, 'data', 'replays', name); await fsp.writeFile(file, buf);
         return send(res, 200, { id: Buffer.from(file).toString('base64url') });
       }

@@ -427,6 +427,8 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.35); box-sha
 
 /* ---- osu!mania */
 .chip.mania { background: #3b1f3a; color: #ffb3dc; }
+.chip.taiko { background: #3d1a14; color: #ffb39e; }
+.chip.catch { background: #13301f; color: #9ff0bf; }
 .chip.lazer { background: #1f2c45; color: #9cc8ff; }
 .pcard .mania-sw { display: flex; gap: 3px; align-items: flex-end; height: 26px; }
 .pcard .mania-sw i { width: 9px; border-radius: 3px; height: 100%; background: #e9ebf2; }

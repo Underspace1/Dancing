@@ -159,9 +159,11 @@ export async function quaverData(qrFile, songs, cacheDir) {
   };
 }
 
-// Un replay de rythme (osu!mania .osr ou Quaver .qr) -> données du moteur mania.
+// Un replay dessiné par Dancing! (osu!mania .osr, Quaver .qr, osu!taiko / osu!catch .osr) -> données du moteur.
 export async function replayData(file, songs, cacheDir) {
   if (file.toLowerCase().endsWith('.qr')) return quaverData(file, songs, cacheDir);
+  const fd = await fsp.open(file, 'r'), head = Buffer.alloc(1); await fd.read(head, 0, 1, 0); await fd.close();
+  if (head[0] === 1 || head[0] === 2) { const { rulesetData } = await import('./rulesets.mjs'); return rulesetData(file, songs, cacheDir); }
   const { maniaData } = await import('./mania.mjs');
   return maniaData(file, songs, cacheDir);
 }
