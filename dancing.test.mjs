@@ -285,3 +285,26 @@ test('mode VS : courbes, classement et dépassements', async () => {
   assert.equal(knockoutSettings({}, 5).Mode, 2);
   assert.equal(knockoutSettings({ mode: 'elimination', sortBy: 'PP' }, 3).SortBy, 'PP');
 });
+
+test('partage de presets : lien et fichier .dancing', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const { encodeLink, decodeLink, packFile, unpackFile } = await import('./share.mjs');
+  const preset = { name: 'Bleu', author: 'Moi', hud: { tubeColor: '#22ccff', countryRank: '5', avatarPath: 'C:/moi.png' }, tosu: [{ folder: 'W', x: 1, y: 2, w: 3, h: 4, s: 1 }, { folder: '../evil', x: 0, y: 0, w: 1, h: 1 }] };
+  const l = encodeLink(preset);
+  for (const s of [l.web, l.app, l.data]) {
+    const p = decodeLink(s);
+    assert.equal(p.name, 'Bleu'); assert.equal(p.hud.tubeColor, '#22ccff');
+    assert.equal(p.hud.countryRank, undefined); assert.equal(p.hud.avatarPath, undefined);
+  }
+  assert.throws(() => decodeLink('https://example.com/'), /lien/);
+  const a = fs.mkdtempSync(path.join(os.tmpdir(), 'dshare-')), b = fs.mkdtempSync(path.join(os.tmpdir(), 'dshare-'));
+  fs.mkdirSync(path.join(a, 'W', 'img'), { recursive: true }); fs.writeFileSync(path.join(a, 'W', 'index.html'), '<b>{{pp}}</b>'); fs.writeFileSync(path.join(a, 'W', 'img', 'x.png'), Buffer.from([1, 2, 3]));
+  const { file } = await packFile(preset, a);
+  assert.deepEqual(Object.keys(file.widgets), ['W']);
+  file.widgets.W['../../sortie.txt'] = Buffer.from('non').toString('base64');
+  const r = await unpackFile(JSON.parse(JSON.stringify(file)), b);
+  assert.deepEqual(r.added, ['W']);
+  assert.deepEqual([...fs.readFileSync(path.join(b, 'W', 'img', 'x.png'))], [1, 2, 3]);
+  assert.ok(!fs.existsSync(path.join(b, '..', 'sortie.txt')) && !fs.existsSync(path.join(b, 'sortie.txt')));
+  fs.rmSync(a, { recursive: true }); fs.rmSync(b, { recursive: true });
+});

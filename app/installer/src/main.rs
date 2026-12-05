@@ -192,6 +192,7 @@ fn do_install(report: &dyn Fn(Progress), dir: &Path, desktop: bool, start_menu: 
         "@echo off\r\nchcp 65001 >nul\r\ntitle Désinstaller Dancing!\r\ntaskkill /IM \"Dancing!.exe\" /T /F >nul 2>&1\r\n\
 del \"{}\" \"%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Dancing!.lnk\" >nul 2>&1\r\n\
 reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Dancing!\" /f >nul 2>&1\r\n\
+for %%K in (dancing .dancing Dancing.Preset) do reg delete \"HKCU\\Software\\Classes\\%%K\" /f >nul 2>&1\r\n\
 choice /M \"Supprimer aussi tes réglages, replays et vidéos\"\r\nif errorlevel 2 (\r\n\
   for /d %%D in (\"%~dp0*\") do if /i not \"%%~nxD\"==\"data\" if /i not \"%%~nxD\"==\"videos\" rd /s /q \"%%D\"\r\n\
   for %%F in (\"%~dp0*\") do if /i not \"%%~nxF\"==\"%~nx0\" del /q \"%%F\"\r\n\

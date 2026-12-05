@@ -890,3 +890,19 @@ html[data-game="quaver"] #btnVs { display: none; }
 .vs-grid .field.check { flex-direction: row; align-items: center; gap: 8px; }
 @media (max-width: 700px) { .vs-rep { grid-template-columns: 20px 1fr 60px 70px; } .vs-rep > :nth-child(n+5) { display: none; } .vs-grid { grid-template-columns: 1fr; } }
 .vs-set > p.muted { margin: 10px 0; font-size: 12.5px; }
+
+/* ---------- 3.7 : partage de presets ---------- */
+.share { display: flex; flex-direction: column; gap: 12px; }
+.share-top { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
+.share-top .pthumb { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+.share-fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.share-fields .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.share-fields p { margin: 0; }
+.share-small { font-size: 12px; margin: 0; }
+.share-out:empty { display: none; }
+.share-out { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line2); background: var(--raise); animation: pop .3s var(--ease); }
+.share-res { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .share-res svg.ic { color: #7cff6b; }
+.share-link { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }
+.share-row { display: flex; gap: 8px; } .share-row input { flex: 1; min-width: 0; }
+.share code { font-size: 11px; word-break: break-all; }
+@media (max-width: 700px) { .share-top { grid-template-columns: 1fr; } }

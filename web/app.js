@@ -26,7 +26,7 @@ const ICONS = {
   sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
   chev: '<polyline points="9 18 15 12 9 6"/>', info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>', alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   gamepad: '<line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.9 7.92A2.7 2.7 0 0 0 4.47 19.5c.9 0 1.73-.45 2.23-1.2L8 16h8l1.3 2.3c.5.75 1.33 1.2 2.23 1.2a2.7 2.7 0 0 0 2.67-2.99l-.9-7.92A4 4 0 0 0 17.32 5z"/>', monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', up: '<polyline points="18 15 12 9 6 15"/>', down: '<polyline points="6 9 12 15 18 9"/>',
-  vs: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>', vs: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5"/><path d="M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5"/>',
   radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>', check: '<polyline points="20 6 9 17 4 12"/>', plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>', minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
 };
@@ -883,7 +883,7 @@ let dragDepth = 0;
 document.addEventListener('dragenter', e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); dragDepth++; $('#dropzone').classList.add('on'); });
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#dropzone').classList.remove('on'); } });
-document.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dropzone').classList.remove('on'); if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+document.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; $('#dropzone').classList.remove('on'); const f = e.dataTransfer.files[0]; if (f) /\.dancing$/i.test(f.name) ? importPresetFile(f) : upload(f); });
 $('#btnRender').addEventListener('click', () => startJob('full'));
 $('#btnPreview').addEventListener('click', () => startJob('preview'));
 $('#btnCancel').addEventListener('click', () => api('/api/cancel', {}));
@@ -958,8 +958,90 @@ function presetsBlock() {
     S.userPresets.length ? el('div', { class: 'presetgrid' }, S.userPresets.map((p, i) => card(p, builtin.length + i))) : null,
     el('div', { class: 'two' },
       el('button', { class: 'btn ghost sm', onclick: () => { const n = prompt('Nom du nouveau preset', 'Mon preset'); if (!n) return; const p = snapshotPreset(n.trim()); S.userPresets.push(p); S.app.preset = p.id; save(true); savePresets(); paneOverlay(); toast('Preset créé'); } }, icon('plus'), 'Enregistrer comme preset'),
-      user ? el('button', { class: 'btn ghost sm', onclick: () => { Object.assign(user, { ...snapshotPreset(user.name), id: user.id }); savePresets(); toast('Preset mis à jour'); } }, icon('check'), 'Mettre à jour « ' + user.name + ' »') : el('span')));
+      user ? el('button', { class: 'btn ghost sm', onclick: () => { Object.assign(user, { ...snapshotPreset(user.name), id: user.id }); savePresets(); toast('Preset mis à jour'); } }, icon('check'), 'Mettre à jour « ' + user.name + ' »') : el('span')),
+    el('div', { class: 'two' },
+      el('button', { class: 'btn ghost sm', onclick: () => openShare(active) }, icon('share'), 'Partager ce preset'),
+      el('button', { class: 'btn ghost sm', onclick: openPresetImport }, icon('upload'), 'Importer un preset')));
 }
+
+// ---- partage de presets : lien (le preset tient dans l'adresse) ou fichier .dancing (avec les widgets perso)
+const sharedPreset = (name, base) => ({ ...snapshotPreset(name), name, desc: base?.desc && base.id?.startsWith('u') ? base.desc : '', author: S.app.ui?.shareAuthor || '', mania: S.app.mania });
+function openShare(base) {
+  const name = el('input', { value: base?.name && base.id?.startsWith('u') ? base.name : 'Mon preset', maxlength: 60 });
+  const author = el('input', { value: S.app.ui?.shareAuthor || '', placeholder: 'Ton pseudo (facultatif)', maxlength: 40 });
+  const desc = el('input', { value: base?.id?.startsWith('u') ? base.desc || '' : '', placeholder: 'Une phrase pour le décrire (facultatif)', maxlength: 200 });
+  const out = el('div', { class: 'share-out' });
+  const own = S.app.tosu.filter(w => !dancingWidget(w.folder)).map(w => w.folder);
+  const preset = () => { setUi({ shareAuthor: author.value.trim() }); return { ...sharedPreset(name.value.trim() || 'Mon preset', base), author: author.value.trim(), desc: desc.value.trim() }; };
+  const linkBtn = el('button', { class: 'btn primary', onclick: async () => {
+    try {
+      const r = await api('/api/share/link', { preset: preset() });
+      await navigator.clipboard?.writeText(r.web).catch(() => {});
+      out.replaceChildren(el('div', { class: 'share-res' }, icon('check'), el('b', {}, 'Lien copié !'), el('span', { class: 'muted' }, 'Colle-le sur Discord, YouTube, où tu veux : un clic dessus ouvre le preset dans Dancing!.')),
+        el('input', { class: 'share-link', readonly: true, value: r.web, onclick: e => e.target.select() }),
+        el('div', { class: 'muted share-small' }, 'Lien direct vers l’appli : ', el('code', {}, r.app.length > 70 ? r.app.slice(0, 70) + '…' : r.app), ' ',
+          el('button', { class: 'chip-btn', onclick: () => navigator.clipboard?.writeText(r.app).then(() => toast('Lien dancing:// copié')) }, 'copier')),
+        own.length ? el('p', { class: 'hint' }, icon('info'), el('span', {}, `Le lien garde la place de tes ${own.length} widget${own.length > 1 ? 's' : ''} tosu. Ceux du catalogue se réinstallent tout seuls ; pour des widgets importés ou créés par toi, envoie plutôt le fichier .dancing.`)) : null);
+    } catch (e) { toast(e.message, true); }
+  } }, icon('share'), 'Copier le lien');
+  const fileBtn = el('button', { class: 'btn ghost', onclick: async () => {
+    try {
+      const r = await api('/api/share/export', { preset: preset() });
+      out.replaceChildren(el('div', { class: 'share-res' }, icon('check'), el('b', {}, r.name), el('span', { class: 'muted' }, `${(r.size / 1024).toFixed(0)} Ko · ${r.widgets.length} widget${r.widgets.length > 1 ? 's' : ''} inclus`)),
+        el('div', { class: 'muted share-small', style: 'word-break:break-all' }, r.file),
+        r.skipped.length ? el('p', { class: 'hint' }, icon('alert'), el('span', {}, `Pas inclus (introuvable ou plus de 12 Mo) : ${r.skipped.join(', ')}.`)) : null,
+        el('p', { class: 'muted share-small' }, 'Envoie ce fichier : un double-clic dessus (ou un glisser-déposer dans Dancing!) importe le preset et ses widgets.'));
+    } catch (e) { toast(e.message, true); }
+  } }, icon('folder'), 'Créer le fichier .dancing');
+  modal('Partager un preset', el('div', { class: 'share' },
+    el('div', { class: 'share-top' }, presetThumb({ hud: S.app.hud, tosu: S.app.tosu }),
+      el('div', { class: 'share-fields' }, el('label', { class: 'field' }, el('span', {}, 'Nom'), name), el('label', { class: 'field' }, el('span', {}, 'Auteur'), author), el('label', { class: 'field' }, el('span', {}, 'Description'), desc))),
+    el('p', { class: 'muted share-small' }, 'Partage l’overlay tel qu’il est maintenant : couleurs, formes, widgets et leur place. Ton pseudo, ton rang et ton avatar ne sont jamais inclus.'),
+    el('div', { class: 'vs-bar' }, linkBtn, fileBtn), out));
+}
+const refreshInstalled = () => api('/api/state').then(st => { S.tosuInstalled = st.tosuInstalled || []; }).catch(() => {});
+async function openPresetImport() {
+  const input = el('input', { type: 'file', accept: '.dancing,.json', hidden: true, onchange: e => e.target.files[0] && importPresetFile(e.target.files[0]) });
+  const link = el('input', { placeholder: 'Colle un lien de preset (https://…/p/#… ou dancing://…)' });
+  const go = el('button', { class: 'btn primary', onclick: async () => { try { previewImport(await api('/api/share/import', link.value.trim(), { 'content-type': 'text/plain' })); } catch (e) { toast(e.message, true); } } }, 'Ouvrir le lien');
+  modal('Importer un preset', el('div', { class: 'share' },
+    el('button', { class: 'wi-drop', onclick: () => input.click() }, icon('upload'), el('b', {}, 'Choisis un fichier .dancing'), el('small', { class: 'muted' }, 'ou glisse-le n’importe où dans Dancing!'), input),
+    el('div', { class: 'lab' }, 'Ou à partir d’un lien'), el('div', { class: 'share-row' }, link, go)));
+}
+async function importPresetFile(file) {
+  try { previewImport(await api('/api/share/import', file, { 'x-name': encodeURIComponent(file.name), 'content-type': 'application/octet-stream' })); } catch (e) { toast(e.message, true); }
+}
+// Aperçu avant import : le preset, son auteur, les widgets apportés ; les widgets manquants viennent du catalogue tosu.
+async function previewImport(r) {
+  if (r.error) return toast(r.error, true);
+  const p = r.preset;
+  await refreshInstalled();
+  const have = f => dancingWidget(f) || S.tosuInstalled.some(w => w.folder === f);
+  const missing = [...new Set(p.tosu.map(w => w.folder))].filter(f => !have(f));
+  const add = el('button', { class: 'btn primary', onclick: async () => {
+    add.disabled = true;
+    const still = [];
+    if (missing.length) {
+      try { await loadCatalog(); } catch { }
+      for (const f of missing) { const w = (S.tosuCatalog || []).find(c => c.folder === f); if (!w) { still.push(f); continue; } try { await installWidget(w); } catch { still.push(f); } }
+    }
+    const np = { id: 'u' + Date.now().toString(36), name: p.name, desc: [p.desc, p.author ? 'par ' + p.author : ''].filter(Boolean).join(' · ') || 'Preset importé', hud: p.hud, tosu: p.tosu.filter(w => !still.includes(w.folder)) };
+    S.userPresets.push(np); savePresets(); if (p.mania) S.app.mania = { ...S.app.mania, ...p.mania };
+    $('#modal').hidden = true; applyPreset(np); refreshInstalled();
+    if (still.length) toast(`Preset importé, sans ${still.length} widget${still.length > 1 ? 's' : ''} introuvable${still.length > 1 ? 's' : ''} : ${still.join(', ')}`, true);
+  } }, icon('check'), 'Ajouter à mes presets et l’appliquer');
+  modal('Preset reçu', el('div', { class: 'share' },
+    el('div', { class: 'share-top' }, presetThumb(p), el('div', { class: 'share-fields' }, el('div', { class: 'vs-map' }, p.name), p.author ? el('div', { class: 'muted' }, 'par ' + p.author) : null, p.desc ? el('p', {}, p.desc) : null,
+      el('div', { class: 'muted share-small' }, `${p.tosu.length} widget${p.tosu.length > 1 ? 's' : ''}` + (r.added.length ? ` · ${r.added.length} widget${r.added.length > 1 ? 's' : ''} perso ajouté${r.added.length > 1 ? 's' : ''}` : '')))),
+    r.added.length ? el('p', { class: 'hint' }, icon('info'), el('span', {}, `Widgets ajoutés à tosu : ${r.added.join(', ')}. Ce sont des pages web créées par l’auteur du preset.`)) : null,
+    missing.length ? el('p', { class: 'hint' }, icon('info'), el('span', {}, `À installer depuis le catalogue tosu : ${missing.join(', ')}.`)) : null,
+    el('div', { class: 'vs-bar' }, add, el('button', { class: 'btn ghost', onclick: () => { $('#modal').hidden = true; } }, 'Plus tard'))));
+}
+// Liens dancing:// cliqués et fichiers .dancing ouverts depuis Windows : déposés par open-link.mjs
+setInterval(async () => {
+  if (!S.app || document.hidden) return;
+  try { for (const r of await api('/api/share/inbox')) await previewImport(r); } catch { }
+}, 2500);
 
 // ---- personnalisation du preset actif : appliquée par-dessus, le preset lui-même ne change jamais
 const STYLE_KEYS = ['tubeColor', 'panelColor', 'hpColor', 'hpEmpty', 'textColor', 'glow', 'tubeShape', 'panelShape', 'c300', 'c100', 'c50', 'keyColor'];

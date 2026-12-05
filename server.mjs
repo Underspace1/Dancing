@@ -15,6 +15,8 @@ import { replayData } from './quaver.mjs';
 import { readQr, quaverDirs, quaIndex } from './quaver.mjs';
 import { createAnalyzer } from './analyzer.mjs';
 import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
+import { createShare, registerProtocol } from './share.mjs';
+import { dancingWidget } from './web/dancing-widgets.js';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
@@ -580,6 +582,8 @@ function serveFile(req, res, file) {
 const inside = (dir, p) => { const r = path.resolve(dir, p); return r.startsWith(path.resolve(dir) + path.sep) ? r : null; };
 
 extras = createExtras({ root, token, danserDir, tosuDir, osuDir, getJob: () => job, readJSON, send, serveFile, body, resetToken: () => { apiToken = null; } });
+const share = createShare({ root, tosuDir, outputDir: () => app.paths.output, token, send, body, isNative: f => !!dancingWidget(f) });
+try { registerProtocol(root, process.execPath); } catch { }
 const analyzer = createAnalyzer({ replayPath, songsFor, dbFile: () => path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache'), send, serveFile });
 const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning });
 http.createServer(async (req, res) => {
@@ -592,6 +596,7 @@ http.createServer(async (req, res) => {
     if (await extras.handle(req, res, url)) return;
     if (await ingame.handle(req, res, p)) return;
     if (req.method === 'GET' && await analyzer.handle(req, res, p, url)) return;
+    if (p.startsWith('/api/share/') && await share.handle(req, res, p)) return;
     if (req.method === 'POST') {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'Jeton invalide' });
       if (p === '/api/upload') {
