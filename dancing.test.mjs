@@ -318,3 +318,25 @@ test('publication : titre, description et tags proposés', async () => {
   assert.equal(suggest({}, 'VS Alice vs Bob - Camellia - Ghost - 2026-12-05-10-00-00.mp4').title, 'Alice vs Bob | Camellia - Ghost');
   assert.equal(suggest({}, 'Bob - Camellia - Ghost (aperçu) - 2026-12-05-10-00-00.mp4').title, 'Bob | Camellia - Ghost');
 });
+
+test('studio de montage : enchaînement, transitions et commande ffmpeg', async () => {
+  const { layout, duration } = await import('./web/studio-draw.js');
+  const { buildExport, atempo } = await import('./studio.mjs');
+  const p = { format: '9:16', fadeIn: 0.5, fadeOut: 0.5, text: [], image: [], audio: [], video: [
+    { src: { name: 'a.mp4' }, in: 0, out: 4, speed: 2 },
+    { src: { name: 'b.mp4' }, in: 1, out: 6, speed: 1, trans: { type: 'fade', d: 0.5 } },
+    { src: { name: 'c.mp4' }, in: 0, out: 3, speed: 1, trans: { type: 'none' } } ] };
+  const L = layout(p.video);
+  assert.deepEqual(L.map(e => +e.start.toFixed(2)), [0, 1.5, 6.5]);
+  assert.equal(duration(p), 9.5);
+  assert.equal(atempo(4), 'atempo=2.0000,atempo=2.0000');
+  assert.equal(atempo(0.25), 'atempo=0.5000,atempo=0.5000');
+  const args = buildExport(p, { sources: ['a', 'b', 'c'], audioIn: [true, false, true], output: 'o.mp4', music: [{ file: 'm.wav', start: 1, in: 0, out: 20, vol: 0.5 }] });
+  const fc = args[args.indexOf('-filter_complex') + 1];
+  assert.match(fc, /xfade=transition=fade:duration=0\.500:offset=1\.500/);
+  assert.match(fc, /concat=n=2:v=1:a=1/);
+  assert.match(fc, /anullsrc/);
+  assert.match(fc, /amix=inputs=2/);
+  assert.equal(args[args.indexOf('-t') === -1 ? 0 : args.lastIndexOf('-t') + 1], '9.500');
+  assert.match(fc, /crop=1080:1920/);
+});

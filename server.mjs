@@ -17,6 +17,7 @@ import { createAnalyzer } from './analyzer.mjs';
 import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
 import { createShare, registerProtocol } from './share.mjs';
 import { createPublisher } from './publish.mjs';
+import { createStudio } from './studio.mjs';
 import { dancingWidget } from './web/dancing-widgets.js';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
@@ -598,6 +599,8 @@ extras = createExtras({ root, token, danserDir, tosuDir, osuDir, getJob: () => j
 const share = createShare({ root, tosuDir, outputDir: () => app.paths.output, token, send, body, isNative: f => !!dancingWidget(f) });
 try { registerProtocol(root, process.execPath); } catch { }
 const publisher = createPublisher({ root, port: PORT, outputDir: () => app.paths.output, send, body, token, metaFor });
+const studio = createStudio({ root, outputDir: () => app.paths.output, ffmpeg: () => { const f = path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'); return fs.existsSync(f) ? f : 'ffmpeg'; },
+  encoder: () => app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', send, body, token, serveFile });
 const analyzer = createAnalyzer({ replayPath, songsFor, dbFile: () => path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache'), send, serveFile });
 const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning });
 http.createServer(async (req, res) => {
@@ -612,6 +615,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && await analyzer.handle(req, res, p, url)) return;
     if (p.startsWith('/api/share/') && await share.handle(req, res, p)) return;
     if (p.startsWith('/api/publish/') && await publisher.handle(req, res, p, url)) return;
+    if (p.startsWith('/api/studio/') && await studio.handle(req, res, p, url)) return;
     if (req.method === 'POST') {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'Jeton invalide' });
       if (p === '/api/upload') {

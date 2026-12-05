@@ -9,6 +9,7 @@ import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
 import { createAnalyzerView } from './analyzer.js';
 import { createVsView } from './vs.js';
 import { createPublishView } from './publish.js';
+import { createStudio } from './studio.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
@@ -531,7 +532,7 @@ const size = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' Go' : (b / 1e6).toFixed(0) 
 function videoList() {
   paneMontage();
   $('#videoCount').textContent = S.videos.length || '';
-  $('#videoList').replaceChildren(...(S.videos.length ? S.videos.map((v, i) => el('div', { class: 'vid', style: `--i:${i}` }, listPlayer(v), el('div', {}, el('b', { title: v.name }, v.name), el('small', {}, size(v.size)), el('button', { class: 'link', onclick: () => api('/api/reveal', { name: v.name }) }, 'Afficher'), el('button', { class: 'link', onclick: () => PUB.open(v.name) }, 'Publier'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openEditor(v.name) }, 'Montage')))) : [el('div', { class: 'empty' }, 'Tes vidéos rendues apparaîtront ici.')]));
+  $('#videoList').replaceChildren(...(S.videos.length ? S.videos.map((v, i) => el('div', { class: 'vid', style: `--i:${i}` }, listPlayer(v), el('div', {}, el('b', { title: v.name }, v.name), el('small', {}, size(v.size)), el('button', { class: 'link', onclick: () => api('/api/reveal', { name: v.name }) }, 'Afficher'), el('button', { class: 'link', onclick: () => PUB.open(v.name) }, 'Publier'), el('button', { class: 'link', onclick: () => STUDIO.open(v.name) }, 'Studio'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openEditor(v.name) }, 'Montage')))) : [el('div', { class: 'empty' }, 'Tes vidéos rendues apparaîtront ici.')]));
 }
 // Lecteur de la liste : direct si le format est lisible ; sinon un bouton qui prépare l'aperçu H.264 au premier clic.
 function listPlayer(v) {
@@ -572,7 +573,9 @@ function paneMontage() {
   const vids = S.videos.filter(v => !v.name.includes('(TikTok ')), clips = S.videos.filter(v => v.name.includes('(TikTok '));
   const label = n => n.replace(/\.mp4$/i, '');
   $('#t-montage').replaceChildren(
-    grp('Montage', el('p', {}, 'Choisis une vidéo exportée : Dancing! repère ses moments forts et en fait un clip vertical 1080×1920 pour TikTok, Shorts ou Reels.'),
+    grp('Studio de montage', el('p', {}, 'Un vrai montage : plusieurs replays bout à bout, coupes, transitions, textes animés, images, musique, vitesse et zoom. Export 16:9, 9:16 ou carré.'),
+      el('button', { class: 'btn primary', onclick: () => STUDIO.open() }, icon('film'), 'Ouvrir le studio')),
+    grp('Clip vertical rapide', el('p', {}, 'Choisis une vidéo exportée : Dancing! repère ses moments forts et en fait un clip vertical 1080×1920 pour TikTok, Shorts ou Reels.'),
       vids.length ? el('div', { class: 'mlist' }, vids.map(v => el('button', { class: 'mitem', onclick: () => openEditor(v.name) },
         icon('scissors'), el('span', { class: 'mtxt' }, el('b', {}, label(v.name)), el('small', {}, size(v.size))), el('span', { class: 'chip' }, 'Monter'))))
         : el('p', { class: 'muted' }, 'Exporte d’abord une vidéo avec « Exporter la vidéo ».')),
@@ -1635,6 +1638,7 @@ const VS = createVsView({ el, icon, api, toast, modal, state: () => S, upload: u
   onRender: () => { $('#modal').hidden = true; $('#result').hidden = true; poll(); } });
 $('#btnVs')?.addEventListener('click', () => VS.open(S.selected));
 const PUB = createPublishView({ el, icon, api, toast, modal });
+const STUDIO = createStudio({ el, icon, api, toast, root: $('#studio'), videos: () => S.videos, bindPlayable, onExported: () => refresh().catch(() => {}) });
 $('#btnPublish')?.addEventListener('click', () => S.job?.out && PUB.open(S.job.out));
 $('#btnAnalyze')?.addEventListener('click', () => AZ.open(S.selected));
 
