@@ -16,6 +16,7 @@ import { readQr, quaverDirs, quaIndex } from './quaver.mjs';
 import { createAnalyzer } from './analyzer.mjs';
 import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
 import { createShare, registerProtocol } from './share.mjs';
+import { createPublisher } from './publish.mjs';
 import { dancingWidget } from './web/dancing-widgets.js';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
@@ -312,6 +313,13 @@ async function lookupUser(name) {
   } catch { return null; }
 }
 
+// ---------- infos des vidéos rendues (titre et description proposés à la publication) ----------
+const metaFile = path.join(dataDir, 'videos-meta.json');
+function recordMeta(name, meta) {
+  try { const all = readJSON(metaFile) || {}; all[name] = { ...meta, at: Date.now() }; const keys = Object.keys(all); for (const k of keys.slice(0, Math.max(0, keys.length - 500))) delete all[k]; fs.writeFileSync(metaFile, JSON.stringify(all)); } catch { }
+}
+const metaFor = name => { const all = readJSON(metaFile) || {}; return all[name] || all[String(name).replace(/ \(TikTok[^)]*\)/, '')] || {}; };
+
 // ---------- render job ----------
 let job = null;
 const kill = p => { if (p && p.exitCode == null) execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], () => {}); };
@@ -345,6 +353,7 @@ async function startManiaRender(file, info, mode) {
   const mid = M.meta.start + Math.max(0, (r.clipStart || 20) * 1000);
   const clip = mode === 'preview' ? { start: mid, end: mid + 12000 * M.meta.rate } : { start: r.clipStart > 0 ? r.clipStart * 1000 : 0, end: r.clipEnd > 0 ? r.clipEnd * 1000 : 0 };
   const vol = (profile.Audio?.GeneralVolume ?? 1) * (profile.Audio?.MusicVolume ?? 1) * 1.6;
+  recordMeta(outName, { player: info.player, song: `${M.meta.artist} - ${M.meta.title}`, diff: M.meta.version, mods: M.meta.mods, acc: M.meta.acc, miss: M.meta.counts?.miss, combo: M.meta.combo, mode: 3, game: M.meta.game || 'osu' });
   job = { running: true, stage: 'overlay', progress: 0, eta: null, log: ['> rendu osu!mania (moteur Dancing!)'], replay: path.basename(file), mode, started: Date.now(), out: outName };
   const jobFile = path.join(work, `rh-${stamp}.mania.json`);
   await fsp.writeFile(jobFile, JSON.stringify({
@@ -389,6 +398,8 @@ async function startRender({ replay, mode }) {
   const work = path.join(root, 'data', 'work'), name = `rh-${stamp}`;
   const exportFile = path.join(work, name + '.json'), master = path.join(work, name + '.mp4'), audioFile = path.join(work, name + '.wav'), pcmFile = path.join(work, name + '.pcm');
   const outName = `${base}${mode === 'preview' ? ' (aperçu)' : ''} - ${stamp}.mp4`, out = path.join(app.paths.output, outName);
+  const tn = titleFromName(path.basename(file));
+  recordMeta(outName, { player: info.player, song: tn.song, diff: tn.diff, mods: info.mods, acc: info.acc, miss: info.miss, combo: info.combo, score: info.score, mode: 0 });
   job = { running: true, stage: 'danser', progress: 0, eta: null, log: [], replay: path.basename(file), mode, started: Date.now(), out: outName, exportFile };
   (async () => {
     try {
@@ -505,6 +516,8 @@ async function startVsRender({ replays, mode }) {
   const names = infos.map(i => i.player), song = titleFromName(path.basename(files[0])).song;
   const outName = `VS ${names.slice(0, 4).join(' vs ')}${names.length > 4 ? ` +${names.length - 4}` : ''} - ${song}`.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 110) + `${mode === 'preview' ? ' (aperçu)' : ''} - ${stamp}.mp4`;
   const master = path.join(root, 'data', 'work', name + '.mp4'), out = path.join(app.paths.output, outName);
+  const tn = titleFromName(path.basename(files[0]));
+  recordMeta(outName, { kind: 'vs', players: names, song: tn.song, diff: tn.diff, mode: 0 });
   job = { running: true, stage: 'danser', progress: 0, eta: null, log: [`> VS : ${names.join(' vs ')}`], replay: path.basename(files[0]), mode, started: Date.now(), out: outName, vs: true };
   (async () => {
     try {
@@ -584,6 +597,7 @@ const inside = (dir, p) => { const r = path.resolve(dir, p); return r.startsWith
 extras = createExtras({ root, token, danserDir, tosuDir, osuDir, getJob: () => job, readJSON, send, serveFile, body, resetToken: () => { apiToken = null; } });
 const share = createShare({ root, tosuDir, outputDir: () => app.paths.output, token, send, body, isNative: f => !!dancingWidget(f) });
 try { registerProtocol(root, process.execPath); } catch { }
+const publisher = createPublisher({ root, port: PORT, outputDir: () => app.paths.output, send, body, token, metaFor });
 const analyzer = createAnalyzer({ replayPath, songsFor, dbFile: () => path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache'), send, serveFile });
 const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning });
 http.createServer(async (req, res) => {
@@ -597,6 +611,7 @@ http.createServer(async (req, res) => {
     if (await ingame.handle(req, res, p)) return;
     if (req.method === 'GET' && await analyzer.handle(req, res, p, url)) return;
     if (p.startsWith('/api/share/') && await share.handle(req, res, p)) return;
+    if (p.startsWith('/api/publish/') && await publisher.handle(req, res, p, url)) return;
     if (req.method === 'POST') {
       if (req.headers['x-token'] !== token) return send(res, 403, { error: 'Jeton invalide' });
       if (p === '/api/upload') {

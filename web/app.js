@@ -8,6 +8,7 @@ import { ManiaTimeline, drawMania, drawManiaIntro, drawManiaResults, maniaBackdr
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
 import { createAnalyzerView } from './analyzer.js';
 import { createVsView } from './vs.js';
+import { createPublishView } from './publish.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v); } e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
@@ -530,7 +531,7 @@ const size = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' Go' : (b / 1e6).toFixed(0) 
 function videoList() {
   paneMontage();
   $('#videoCount').textContent = S.videos.length || '';
-  $('#videoList').replaceChildren(...(S.videos.length ? S.videos.map((v, i) => el('div', { class: 'vid', style: `--i:${i}` }, listPlayer(v), el('div', {}, el('b', { title: v.name }, v.name), el('small', {}, size(v.size)), el('button', { class: 'link', onclick: () => api('/api/reveal', { name: v.name }) }, 'Afficher'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openEditor(v.name) }, 'Montage')))) : [el('div', { class: 'empty' }, 'Tes vidéos rendues apparaîtront ici.')]));
+  $('#videoList').replaceChildren(...(S.videos.length ? S.videos.map((v, i) => el('div', { class: 'vid', style: `--i:${i}` }, listPlayer(v), el('div', {}, el('b', { title: v.name }, v.name), el('small', {}, size(v.size)), el('button', { class: 'link', onclick: () => api('/api/reveal', { name: v.name }) }, 'Afficher'), el('button', { class: 'link', onclick: () => PUB.open(v.name) }, 'Publier'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openEditor(v.name) }, 'Montage')))) : [el('div', { class: 'empty' }, 'Tes vidéos rendues apparaîtront ici.')]));
 }
 // Lecteur de la liste : direct si le format est lisible ; sinon un bouton qui prépare l'aperçu H.264 au premier clic.
 function listPlayer(v) {
@@ -1633,6 +1634,8 @@ async function uploadQuiet(file) {
 const VS = createVsView({ el, icon, api, toast, modal, state: () => S, upload: uploadQuiet, saveVs: () => save(true),
   onRender: () => { $('#modal').hidden = true; $('#result').hidden = true; poll(); } });
 $('#btnVs')?.addEventListener('click', () => VS.open(S.selected));
+const PUB = createPublishView({ el, icon, api, toast, modal });
+$('#btnPublish')?.addEventListener('click', () => S.job?.out && PUB.open(S.job.out));
 $('#btnAnalyze')?.addEventListener('click', () => AZ.open(S.selected));
 
 // ---- Nouveautés : notes de version (RELEASE_NOTES.md), une fois après chaque mise à jour ou à la demande

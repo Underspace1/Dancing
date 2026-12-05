@@ -308,3 +308,13 @@ test('partage de presets : lien et fichier .dancing', async () => {
   assert.ok(!fs.existsSync(path.join(b, '..', 'sortie.txt')) && !fs.existsSync(path.join(b, 'sortie.txt')));
   fs.rmSync(a, { recursive: true }); fs.rmSync(b, { recursive: true });
 });
+
+test('publication : titre, description et tags proposés', async () => {
+  const { suggest } = await import('./publish.mjs');
+  const s = suggest({ player: 'Alice', song: 'Camellia - Ghost', diff: 'Extra', mods: ['DT', 'HD'], acc: 98.765, miss: 0, combo: 1200, mode: 0 });
+  assert.equal(s.title, 'Alice | Camellia - Ghost [Extra] +HDDT 98.77% FC');
+  assert.ok(s.tags.includes('Camellia') && s.tags.includes('+HDDT'));
+  assert.match(s.caption, /#osu/);
+  assert.equal(suggest({}, 'VS Alice vs Bob - Camellia - Ghost - 2026-12-05-10-00-00.mp4').title, 'Alice vs Bob | Camellia - Ghost');
+  assert.equal(suggest({}, 'Bob - Camellia - Ghost (aperçu) - 2026-12-05-10-00-00.mp4').title, 'Bob | Camellia - Ghost');
+});

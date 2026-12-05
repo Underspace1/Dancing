@@ -79,7 +79,7 @@ svg.ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-wid
 .search { position: relative; }
 .search .ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--tx3); width: 15px; height: 15px; }
 .search input { padding-left: 34px !important; }
-input[type=text], input[type=number], input:not([type]), select, textarea { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+input[type=text], input[type=number], input[type=password], input:not([type]), select, textarea { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
 input:hover, select:hover, textarea:hover { border-color: var(--line2); }
 input:focus, select:focus, textarea:focus { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
 select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239c9ca8' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; padding-right: 28px; }
@@ -906,3 +906,17 @@ html[data-game="quaver"] #btnVs { display: none; }
 .share-row { display: flex; gap: 8px; } .share-row input { flex: 1; min-width: 0; }
 .share code { font-size: 11px; word-break: break-all; }
 @media (max-width: 700px) { .share-top { grid-template-columns: 1fr; } }
+
+/* ---------- 3.7 : publication YouTube / TikTok ---------- */
+.pub { display: flex; flex-direction: column; gap: 14px; }
+.pub-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .pub-tabs { flex: none; } .pub .seg button.on { background: var(--raise); }
+.pub-file { font-size: 12px; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-body { display: flex; flex-direction: column; gap: 10px; }
+.pub-body p { margin: 0; }
+.pub-body .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.pub-body textarea { resize: vertical; font: inherit; }
+.pub-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.pub-redirect { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--raise); border: 1px solid var(--line); } .pub-redirect code { flex: 1; font-size: 12px; word-break: break-all; }
+.pub-acc { display: flex; align-items: center; gap: 8px; font-size: 13px; } .pub-acc svg.ic { color: #7cff6b; }
+.pub-bar { height: 8px; border-radius: 8px; background: var(--raise); overflow: hidden; } .pub-bar i { display: block; height: 100%; background: var(--acc); transition: width .4s; }
+.pub-done { flex-direction: row; align-items: flex-start; gap: 12px; } .pub-done > svg.ic { width: 28px; height: 28px; color: #7cff6b; flex: none; }
