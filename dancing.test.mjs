@@ -370,3 +370,17 @@ test('osu!taiko et osu!catch : objets, jugements et chronologie', async () => {
   assert.equal(cs.judg[0][1], 4); assert.equal(cs.judg.at(-1)[1], 4);
   assert.equal(catchAcc([1, 1, 2, 3, 3]), 80);
 });
+
+test('interface en anglais : dictionnaire et textes variables', async () => {
+  globalThis.document = { documentElement: {}, body: null };
+  const { tr, initI18n } = await import('./web/i18n.js');
+  assert.equal(tr('Annuler'), 'Annuler');            // français par défaut : rien ne change
+  try { initI18n('en'); } catch { }                  // pas de DOM ici : seule la langue compte
+  assert.equal(tr('Annuler'), 'Cancel');
+  assert.equal(tr('  Exporter la vidéo '), '  Export video ');
+  assert.equal(tr('Se connecter à YouTube'), 'Connect to YouTube');
+  assert.equal(tr('Terminé en 42 s'), 'Done in 42 s');
+  assert.equal(tr('il y a 3 jours'), '3 days ago');
+  assert.equal(tr('Alice'), 'Alice');
+  delete globalThis.document;
+});

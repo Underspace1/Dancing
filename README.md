@@ -27,12 +27,18 @@ Rien d'autre à installer : danser, tosu, Node et ffmpeg sont fournis. Quand une
 - **Classement global** de la map affiché sans rien configurer.
 - **Widgets tosu** : catalogue officiel de tosu, store Dancing! (widgets en verre dépoli : PP Gauge, UR Bar, Strain Graph, Map Stats…) et créateur de widgets sans code. Ils tournent sur les données du replay, dans l'aperçu comme dans la vidéo.
 - **osu!mania** : rendu complet des replays mania avec thèmes d'overlay exclusifs, intro et résultats.
+- **osu!taiko et osu!catch** : rendus par Dancing! lui-même (tambour, notes don / kat, roulements, swells ; fruits, gouttes, bananes, hyperdash), maps natives ou converties, intro, résultats et widgets.
+- **Mode VS** : plusieurs replays de la même map face à face, courbes de classement, dépassements, puis une vidéo danser avec tous les curseurs et le classement en direct.
+- **Studio de montage** : montage multipiste façon OpenCut (replays bout à bout, coupes, transitions, textes animés, images, musique, vitesse, zoom), export 16:9, 9:16 ou carré.
+- **Publication** : envoi direct sur YouTube ou dans la boîte TikTok, titre et description proposés, avec sa propre application développeur.
+- **Partage de presets** : lien `dancing://` / page web qui ouvre le preset dans l'appli, ou fichier `.dancing` (widgets perso inclus).
 - **Aperçu 12 s** avant le rendu complet, musique de la map sur l'intro et la fin, flou de mouvement calculé sur GPU.
 - **Overlay en jeu** : bouton « Overlay en jeu » en haut de l'appli. Place l'overlay tournoi et tes overlays tosu sur l'écran d'osu!, règle chacun comme dans tosu, importe les tiens (.zip), puis « Lancer en jeu » active l'overlay en jeu de tosu et le démarre.
 - **Replay Analyzer / Miss Analyzer** : bouton « Analyser ». Chaque miss et slider break avec sa raison (clic à côté, trop tôt, trop tard, pas de clic, notelock, slider lâché), rejoué au ralenti avec la traînée du curseur et sa position exacte au moment du miss ; UR, écart moyen et histogramme. Aussi pour osu!mania et Quaver.
 - **Quaver** : replays `.qr` lus et rendus par le moteur mania de Dancing! (jugements Marv à Okay), analyse comprise.
 - **Widgets importés** : HTML, PHP, CSS, image, GIF ou ZIP, rendus dynamiques automatiquement par Dancing! Live (`{{pp}}`, `{{acc}}`, `data-live="combo"`, id/classes connus, variables CSS `--dl-progress`…, classes `dl-hit` / `dl-miss`, `window.dancing.on(d => …)`).
 - **Nouveautés** : après chaque mise à jour, les notes de version s'affichent dans l'appli (Plus → Nouveautés pour les revoir).
+- **Français ou anglais** (Plus → Apparence → Langue) : l'interface passe en anglais, choisie toute seule si Windows n'est pas en français.
 - **Thèmes** (Plus → Apparence) : Studio, Nuit, Papier, Arcade, Graphite, chacun avec ses propres boutons et contrôles, et une densité Confortable ou Compact. Au premier lancement : choix du style puis visite guidée.
 
 | Presets | Store de widgets | Écran de fin |
@@ -60,6 +66,12 @@ Dancing! est une application Tauri autour d'une interface web servie par `server
 | `extras.mjs` | widgets tosu, store, compte osu!, mises à jour |
 | `ingame.mjs` | overlay en jeu : disposition (format tosu), réglages des overlays, import, activation |
 | `mania*.mjs`, `web/mania.js` | moteur osu!mania |
+| `rulesets.mjs`, `web/rulesets.js` | moteurs osu!taiko et osu!catch (`web/engines.js` choisit le moteur) |
+| `vs.mjs`, `web/vs.js` | mode VS (comparaison, rendu knockout de danser) |
+| `studio.mjs`, `web/studio*.js` | studio de montage (aperçu et export ffmpeg) |
+| `publish.mjs`, `web/publish.js` | publication YouTube / TikTok (OAuth, envoi par morceaux) |
+| `share.mjs`, `open-link.mjs`, `site/p/` | partage de presets (lien, fichier .dancing, page web) |
+| `web/i18n.js` | interface en anglais (dictionnaire français → anglais) |
 | `patch/danser-hud.patch` | export HUD ajouté à danser-go |
 | `app/` | coque Tauri et installateur |
 

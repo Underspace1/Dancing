@@ -1,22 +1,29 @@
 ## Nouveautés
 
-**Replay Analyzer et Miss Analyzer**
-- Nouveau bouton « Analyser » en haut de l'appli : la liste de tous tes miss et slider breaks, avec pour chacun la raison (clic à côté, trop tôt, trop tard, pas de clic, notelock, slider lâché, sorti du slider).
-- Rejoue chaque erreur au ralenti sur le terrain : objets, cercles d'approche, traînée de ton curseur, tes appuis, et la position exacte du curseur au moment du miss.
-- UR, écart moyen, frappes en avance ou en retard et histogramme de ta précision.
-- Marche aussi pour osu!mania et Quaver : colonne, note longue relâchée trop tôt, appui manquant.
+**Mode VS**
+- Nouveau bouton « VS » en haut de l'appli : mets plusieurs replays de la même map face à face (jusqu'à 10).
+- Courbes de classement, de score, de précision et de combo au fil de la map, podium, et le film du VS : chaque dépassement, qui a mené le plus longtemps.
+- « Rendre le VS » : une vidéo avec tous les curseurs sur la même map, chacun avec sa couleur, et le classement en direct (1v1, vitrine, élimination au combo cassé…).
 
-**Version Quaver**
-- Dancing! lit maintenant les replays Quaver (.qr) : aperçu, vidéo, overlays, widgets et analyse, avec les jugements de Quaver (Marv, Perf, Great, Good, Okay).
-- Deux installateurs : Dancing-Setup.exe (osu!) et Dancing-Quaver.exe (Quaver). Tu peux aussi changer de jeu dans la configuration (icône dossier en haut à droite).
-- Quaver est trouvé tout seul dans Steam ; tu peux aussi glisser un fichier .qr dans la fenêtre.
+**osu!taiko et osu!catch**
+- Les replays taiko et catch apparaissent dans la bibliothèque (étiquettes TAIKO et CATCH), avec aperçu en direct et export vidéo.
+- Taiko : tambour qui s'allume à chaque frappe, notes don et kat, grosses notes, roulements, swells, jugements GREAT / OK / MISS et barre d'erreur.
+- Catch : fruits, gouttes, gouttelettes et bananes, plateau qui court, traînée rouge en hyperdash, fruits empilés sur le plateau.
+- Maps natives ou converties depuis osu!standard. Intro, écran de résultats et widgets marchent aussi.
 
-**Importe tes propres widgets**
-- Bibliothèque de widgets → « Importer un widget » : page HTML, PHP, feuille CSS, image (PNG, JPG, WebP, SVG), GIF animé ou archive .zip.
-- Dancing! les rend dynamiques tout seul : écris {{pp}}, {{acc}}, {{combo}}, {{miss}}… ou donne à un élément l'id « pp », « combo »… et la valeur s'affiche en direct.
-- Images et GIF : ajoute une valeur live par-dessus et des réactions au jeu (pulse à chaque note, tremble au miss, flash rouge, brille avec le combo).
-- Le PHP ne peut pas tourner dans un overlay : ses « echo $pp » deviennent des valeurs live.
-- Aussi dans l'overlay en jeu, pour les avoir dans osu! avec tosu.
+**Partage de presets**
+- « Partager ce preset » (onglet Style) : un lien qui ouvre directement le preset dans Dancing!, ou un fichier .dancing à envoyer.
+- Un double-clic sur un fichier .dancing (ou un glisser-déposer dans l'appli) l'importe, avec ses widgets perso. Ton pseudo, ton rang et ton avatar ne sont jamais partagés.
 
-**Nouveautés dans l'appli**
-- Après chaque mise à jour, cette fenêtre te montre ce qui a changé. Elle reste accessible dans Plus → Nouveautés.
+**Publication sur YouTube et TikTok**
+- Bouton « Publier » sous chaque vidéo : titre, description et tags proposés à partir du replay.
+- YouTube : envoi direct sur ta chaîne. TikTok : la vidéo arrive dans ta boîte de réception TikTok pour finir la publication.
+- Chacun branche sa propre application développeur (gratuite), guide pas à pas dans la fenêtre.
+
+**Studio de montage**
+- Onglet Montage → « Ouvrir le studio » : un vrai montage multipiste, plusieurs replays bout à bout.
+- Coupes, transitions (fondu, glisse, volet, cercle, zoom…), textes animés, images et logos, musique, vitesse, cadrage, zoom et Ken Burns.
+- Export 16:9 (YouTube), 9:16 (TikTok) ou carré. Annuler / rétablir, raccourcis clavier, sauvegarde automatique.
+
+**Interface en anglais**
+- Plus → Apparence → Langue : français ou anglais. L'anglais est choisi tout seul si Windows n'est pas en français.

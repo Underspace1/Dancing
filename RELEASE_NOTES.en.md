@@ -1,0 +1,29 @@
+## What's new
+
+**VS mode**
+- New "VS" button at the top of the app: put several replays of the same map head to head (up to 10).
+- Ranking, score, accuracy and combo curves over the map, a podium, and the story of the VS: every overtake, who led the longest.
+- "Render the VS": a video with every cursor on the same map, each in its own colour, with the live ranking (1v1, showcase, eliminated on combo break…).
+
+**osu!taiko and osu!catch**
+- Taiko and catch replays show up in the library (TAIKO and CATCH tags), with a live preview and video export.
+- Taiko: a drum that lights up on every hit, don and kat notes, big notes, drumrolls, swells, GREAT / OK / MISS judgements and an error bar.
+- Catch: fruits, droplets, tiny droplets and bananas, a running catcher, red trail on hyperdash, fruits stacked on the plate.
+- Native maps or converted from osu!standard. Intro, results screen and widgets work too.
+
+**Preset sharing**
+- "Share this preset" (Style tab): a link that opens the preset straight in Dancing!, or a .dancing file to send.
+- Double-clicking a .dancing file (or dropping it into the app) imports it, custom widgets included. Your username, rank and avatar are never shared.
+
+**Publish to YouTube and TikTok**
+- "Publish" button under each video: title, description and tags suggested from the replay.
+- YouTube: uploads straight to your channel. TikTok: the video lands in your TikTok inbox so you can finish posting.
+- Everyone connects their own (free) developer app, with a step-by-step guide in the window.
+
+**Editing studio**
+- Editing tab → "Open the studio": a real multitrack editor, several replays back to back.
+- Cuts, transitions (fade, slide, wipe, circle, zoom…), animated text, images and logos, music, speed, framing, zoom and Ken Burns.
+- Export 16:9 (YouTube), 9:16 (TikTok) or square. Undo / redo, keyboard shortcuts, autosave.
+
+**English interface**
+- More → Appearance → Language: French or English. English is picked automatically when Windows isn't in French.

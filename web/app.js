@@ -7,6 +7,7 @@ import { FIELDS, STYLES, FONTS, LAYOUTS, TEMPLATES, defaultSpec, normalizeSpec, 
 import { maniaBackdrop, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js';
 import { rulesetDefaults } from './rulesets.js';
 import { engineFor, gameLabel } from './engines.js';
+import { initI18n, defaultLang, getLang, tr } from './i18n.js';
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
 import { createAnalyzerView } from './analyzer.js';
 import { createVsView } from './vs.js';
@@ -405,7 +406,18 @@ function densityPick() {
 function themeBlock() {
   return grp('Apparence', el('p', {}, 'Le style de Dancing! : couleurs, boutons, onglets et champs changent avec le thème. Tes réglages ne bougent pas.'),
     themeCards(), el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Densité'), densityPick()),
+    el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Langue'), langPick()),
     el('button', { class: 'btn ghost sm', onclick: startTour }, icon('sparkles'), 'Revoir la découverte'));
+}
+// Langue de l'interface : traduite à la volée (web/i18n.js) ; revenir au français recharge l'appli.
+const storedLang = () => { try { return localStorage.getItem('rh.lang'); } catch { return null; } };
+function langPick() {
+  return el('div', { class: 'density', 'data-no-tr': '' }, [['fr', 'Français'], ['en', 'English']].map(([id, label]) => el('button', { type: 'button', class: id === getLang() ? 'on' : '', onclick: e => {
+    try { localStorage.setItem('rh.lang', id); } catch { }
+    if (id === getLang()) return;
+    if (id === 'fr') return location.reload();
+    initI18n('en'); e.currentTarget.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget));
+  } }, label)));
 }
 
 // ---------- accueil (premier lancement) : style, puis visite guidée des fonctionnalités ----------
@@ -808,6 +820,7 @@ async function refresh() {
   replayList(); videoList(); return st;
 }
 async function boot() {
+  initI18n(storedLang() || defaultLang());
   hydrate();
   await Promise.all(['600', '700', '800'].map(w => document.fonts.load(`${w} 24px Nunito`))).catch(() => {});
   P_.canvas = $('#preview'); P_.g = P_.canvas.getContext('2d'); backdropGame = makeGameBackdrop(); P_.canvasEvents();
@@ -986,7 +999,7 @@ function presetsBlock() {
 // ---- partage de presets : lien (le preset tient dans l'adresse) ou fichier .dancing (avec les widgets perso)
 const sharedPreset = (name, base) => ({ ...snapshotPreset(name), name, desc: base?.desc && base.id?.startsWith('u') ? base.desc : '', author: S.app.ui?.shareAuthor || '', mania: S.app.mania });
 function openShare(base) {
-  const name = el('input', { value: base?.name && base.id?.startsWith('u') ? base.name : 'Mon preset', maxlength: 60 });
+  const name = el('input', { value: base?.name && base.id?.startsWith('u') ? base.name : tr('Mon preset'), maxlength: 60 });
   const author = el('input', { value: S.app.ui?.shareAuthor || '', placeholder: 'Ton pseudo (facultatif)', maxlength: 40 });
   const desc = el('input', { value: base?.id?.startsWith('u') ? base.desc || '' : '', placeholder: 'Une phrase pour le décrire (facultatif)', maxlength: 200 });
   const out = el('div', { class: 'share-out' });
@@ -1672,7 +1685,7 @@ function mdLite(md) {
   return out;
 }
 async function whatsNew(force) {
-  let w; try { w = await api('/api/whatsnew'); } catch { return; }
+  let w; try { w = await api('/api/whatsnew' + (getLang() === 'en' ? '?lang=en' : '')); } catch { return; }
   const seen = S.app.ui?.seenVersion;
   if (!force && seen === w.version) return;
   if (seen !== w.version) setUi({ seenVersion: w.version });
@@ -1680,7 +1693,7 @@ async function whatsNew(force) {
   if (!w.notes.trim()) return force ? toast('Pas de notes pour cette version.') : undefined;
   modal(`Nouveautés de Dancing! ${w.version}`, el('div', { class: 'whatsnew' },
     el('div', { class: 'wn-head' }, icon('gift'), el('div', {}, el('b', {}, force ? `Dancing! ${w.version}` : `Dancing! est à jour : version ${w.version}`), el('small', { class: 'muted' }, 'Voici ce qui change.'))),
-    mdLite(w.notes), el('div', { class: 'two' }, el('button', { class: 'btn primary', onclick: () => { $('#modal').hidden = true; } }, 'C’est parti'))));
+    (n => { if (getLang() === 'en') n.setAttribute('data-no-tr', ''); return n; })(mdLite(w.notes)), el('div', { class: 'two' }, el('button', { class: 'btn primary', onclick: () => { $('#modal').hidden = true; } }, 'C’est parti'))));
 }
 
 // ---- Import de widgets perso : HTML, PHP, CSS, image, GIF ou ZIP, rendus dynamiques par Dancing! Live

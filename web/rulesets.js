@@ -104,7 +104,7 @@ function clipText(g, s, x, y, w, f, c) {
 function backdrop(g, assets) { if (assets.backdrop) g.drawImage(assets.backdrop, 0, 0, W, H); else { g.fillStyle = '#07070a'; g.fillRect(0, 0, W, H); } }
 const modsTxt = m => m.mods.length ? '  +' + m.mods.join('') : '';
 
-function hud(g, M, st, cfg) {
+function hud(g, M, st, cfg, cw = 660) {
   const m = M.meta;
   g.save(); g.textBaseline = 'alphabetic'; g.textAlign = 'right';
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 12;
@@ -119,10 +119,10 @@ function hud(g, M, st, cfg) {
   const gr = g.createLinearGradient(48, 0, 608, 0); gr.addColorStop(0, cfg.accent); gr.addColorStop(1, '#ffffff');
   rr(g, 48, 40, Math.max(16, 560 * st.hp), 16, 8); g.fillStyle = gr; g.fill();
   // fiche
-  glass(g, 40, 80, 660, 76, 18);
+  glass(g, 40, 80, cw, 76, 18);
   g.textAlign = 'left';
-  clipText(g, `${m.title} [${m.version}]`, 64, 112, 612, font(24, 900), '#fff');
-  clipText(g, `${m.player}${modsTxt(m)}  ·  ${RULESET_NAME[m.ruleset]}${m.converted ? ' (convertie)' : ''}`, 64, 142, 612, font(19, 700), 'rgba(255,255,255,.7)');
+  clipText(g, `${m.title} [${m.version}]`, 64, 112, cw - 48, font(24, 900), '#fff');
+  clipText(g, `${m.player}${modsTxt(m)}  ·  ${RULESET_NAME[m.ruleset]}${m.converted ? ' (convertie)' : ''}`, 64, 142, cw - 48, font(19, 700), 'rgba(255,255,255,.7)');
   g.restore();
 }
 
@@ -302,7 +302,7 @@ export function drawCatch(g, M, tl, t, cfg = {}, assets = {}) {
     g.translate(x0 - 60, plateY + 10); g.scale(pop, pop); g.font = font(96, 900); g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(st.combo + '×', 0, 0);
     g.fillStyle = '#fff'; g.fillText(st.combo + '×', 0, 0); g.restore();
   }
-  hud(g, M, st, cfg);
+  hud(g, M, st, cfg, 360);
 }
 
 export const drawRuleset = (g, M, tl, t, cfg, assets) => (M.meta.ruleset === 'taiko' ? drawTaiko : drawCatch)(g, M, tl, t, cfg, assets);

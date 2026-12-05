@@ -715,7 +715,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/state') return send(res, 200, { token, app, defaultsApp, danserDefaults: danserBase(), osuDetected: detectOsu(), edition, game: game(), quaverDetected: quaver(), skins: listSkins(), replays: await listReplays(), videos: await listVideos(), ...extras.state(), job: job && { ...job, proc: undefined }, danserOk: fs.existsSync(path.join(danserDir(), 'danser-cli.exe')) });
     // Nouveautés : notes de la version installée (RELEASE_NOTES.md livré avec l'appli), affichées une fois après une mise à jour.
-    if (p === '/api/whatsnew') { let notes = ''; try { notes = await fsp.readFile(path.join(root, 'RELEASE_NOTES.md'), 'utf8'); } catch { } return send(res, 200, { version: readJSON(path.join(root, 'package.json'))?.version || '', notes }); }
+    if (p === '/api/whatsnew') { let notes = ''; const en = url.searchParams.get('lang') === 'en'; for (const f of [...(en ? ['RELEASE_NOTES.en.md'] : []), 'RELEASE_NOTES.md']) { try { notes = await fsp.readFile(path.join(root, f), 'utf8'); break; } catch { } } return send(res, 200, { version: readJSON(path.join(root, 'package.json'))?.version || '', notes }); }
     if (p === '/api/mania') return send(res, 200, await maniaFor(url.searchParams.get('replay')));
     if (p === '/api/mania/bg') { const m = await maniaFor(url.searchParams.get('replay')); return m.meta.bg ? serveFile(req, res, path.join(m.meta.dir, m.meta.bg)) : send(res, 404, {}); }
     if (p === '/api/job') return send(res, 200, job ? { ...job, proc: undefined } : null);

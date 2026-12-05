@@ -2,7 +2,7 @@
 
 L'installateur publié = programme d'installation + archive .zip de l'appli complète (Dancing!.exe, danser, tosu, Node,
 Chromium, node_modules, code) + 8 octets (position de l'archive) + « DNCPAYLD ». Ce script garde tout, sauf le code de
-l'appli, remplacé par celui du dépôt : fichiers .mjs, package.json, README.md, RELEASE_NOTES.md, dossiers web/ et store/,
+l'appli, remplacé par celui du dépôt : fichiers .mjs, package.json, README.md, RELEASE_NOTES.md (+ .en.md), dossiers web/ et store/,
 plus edition.json (osu ou quaver) : la version que Dancing! ouvre par défaut.
 Il suffit tant que les programmes eux-mêmes (Dancing!.exe, danser, tosu, dépendances Node) ne changent pas.
 
@@ -23,7 +23,7 @@ def code_files(repo):
     """Fichiers du dépôt à mettre dans l'appli : chemin dans l'archive -> chemin sur le disque."""
     out = {}
     for name in sorted(os.listdir(repo)):
-        if (name.endswith('.mjs') and name not in SKIP) or name in ('package.json', 'README.md', 'RELEASE_NOTES.md'):
+        if (name.endswith('.mjs') and name not in SKIP) or name in ('package.json', 'README.md', 'RELEASE_NOTES.md', 'RELEASE_NOTES.en.md'):
             out[name] = os.path.join(repo, name)
     for d in DIRS:
         for base, _, files in os.walk(os.path.join(repo, d)):

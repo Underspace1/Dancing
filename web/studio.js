@@ -1,4 +1,5 @@
 // Studio de montage multipiste (inspiré d'OpenCut) : vidéos rendues ou importées, textes animés, images, musiques.
+import { tr } from './i18n.js';
 // Aperçu en direct dans un canvas, timeline avec découpe / déplacement / poignées, transitions, vitesse, cadrage et zoom,
 // annuler / rétablir, enregistrement automatique ; l'export final est fait par ffmpeg côté serveur (studio.mjs).
 import { FORMATS, TRANSITIONS, TEXT_ANIMS, layout, duration, clipLen, frameRect, animState, drawText, drawImage, newProject } from './studio-draw.js';
@@ -7,12 +8,12 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const fmt = s => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TEXT_PRESETS = [
-  { label: 'Titre', text: 'Mon titre', size: 110, color: '#ffffff', y: 0.22, anim: 'pop', box: false },
-  { label: 'Sous-titre', text: 'Sous-titre', size: 60, color: '#ffffff', y: 0.82, anim: 'fade', box: true },
-  { label: 'FC !', text: 'FULL COMBO !', size: 130, color: '#ffd23f', y: 0.5, anim: 'pop' },
-  { label: 'Nouveau record', text: 'NOUVEAU RECORD', size: 96, color: '#ff66ab', y: 0.3, anim: 'rise' },
-  { label: 'Pseudo', text: 'Ton pseudo', size: 72, color: '#4dd2ff', y: 0.12, anim: 'slide', box: true },
-  { label: 'Légende', text: 'Regarde la fin…', size: 64, color: '#ffffff', y: 0.75, anim: 'slide' },
+  { label: 'Titre', get text() { return tr('Mon titre'); }, size: 110, color: '#ffffff', y: 0.22, anim: 'pop', box: false },
+  { label: 'Sous-titre', get text() { return tr('Sous-titre'); }, size: 60, color: '#ffffff', y: 0.82, anim: 'fade', box: true },
+  { label: 'FC !', get text() { return tr('FULL COMBO !'); }, size: 130, color: '#ffd23f', y: 0.5, anim: 'pop' },
+  { label: 'Nouveau record', get text() { return tr('NOUVEAU RECORD'); }, size: 96, color: '#ff66ab', y: 0.3, anim: 'rise' },
+  { label: 'Pseudo', get text() { return tr('Ton pseudo'); }, size: 72, color: '#4dd2ff', y: 0.12, anim: 'slide', box: true },
+  { label: 'Légende', get text() { return tr('Regarde la fin…'); }, size: 64, color: '#ffffff', y: 0.75, anim: 'slide' },
 ];
 
 // WAV 16 bits stéréo 48 kHz (le ffmpeg fourni ne lit pas forcément le MP3 ou l'OGG : la musique est décodée ici)
@@ -46,7 +47,7 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
       el('header', { class: 'st-top' }, el('b', {}, icon('film'), ' Studio de montage'), el('span', { class: 'grow' }), el('button', { class: 'icon-btn', onclick: close, 'aria-label': 'Fermer' }, icon('x'))),
       el('div', { class: 'st-homebody' },
         el('div', { class: 'grp' }, el('h3', {}, 'Nouveau montage'), el('p', { class: 'muted' }, 'Assemble tes replays, coupe, ajoute des textes, des transitions et ta musique.'), fmtSel,
-          el('button', { class: 'btn primary', onclick: () => start(newProject('Mon montage', fmtSel.querySelector('.on').dataset.f)) }, icon('plus'), 'Créer')),
+          el('button', { class: 'btn primary', onclick: () => start(newProject(tr('Mon montage'), fmtSel.querySelector('.on').dataset.f)) }, icon('plus'), 'Créer')),
         el('div', { class: 'grp' }, el('h3', {}, 'Mes montages'), list.length ? el('div', { class: 'mlist' }, list.map(p => el('div', { class: 'mitem' },
           icon('film'), el('button', { class: 'mtxt st-open', onclick: async () => start(await api('/api/studio/project?id=' + p.id)) }, el('b', {}, p.name), el('small', {}, `${p.format} · ${p.clips} clip${p.clips > 1 ? 's' : ''} · ${fmt(p.duration)} · ${new Date(p.updated).toLocaleString('fr-FR')}`)),
           el('button', { class: 'link', onclick: async () => { if (confirm(`Supprimer « ${p.name} » ?`)) { await api('/api/studio/delete', { id: p.id }); open(); } } }, 'Supprimer'))))
