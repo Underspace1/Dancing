@@ -1,5 +1,10 @@
 ## What's new
 
+**3.7.1: sturdier rendering**
+- No more renders stopping with "node stopped": a part of the render that crashes is restarted on its own, with less work in parallel.
+- The number of parallel renders adapts to the PC's free memory.
+- If a render fails, the message says why (memory, crash) and what to do. Dancing! no longer closes on an unexpected error (details in data/crash.log).
+
 **VS mode**
 - New "VS" button at the top of the app: put several replays of the same map head to head (up to 10).
 - Ranking, score, accuracy and combo curves over the map, a podium, and the story of the VS: every overtake, who led the longest.

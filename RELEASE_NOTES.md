@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.7.1 : rendu plus solide**
+- Fini les rendus qui s'arrêtent avec « node s'est arrêté » : une partie du rendu qui plante est relancée toute seule, avec moins de calculs en parallèle.
+- Le nombre de rendus en parallèle s'adapte à la mémoire libre du PC.
+- En cas d'échec, le message dit pourquoi (mémoire, plantage) et quoi faire. Dancing! ne se ferme plus sur une erreur imprévue (détails dans data/crash.log).
+
 **Mode VS**
 - Nouveau bouton « VS » en haut de l'appli : mets plusieurs replays de la même map face à face (jusqu'à 10).
 - Courbes de classement, de score, de précision et de combo au fil de la map, podium, et le film du VS : chaque dépassement, qui a mené le plus longtemps.
