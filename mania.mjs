@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { lzmaDecode } from './lzma.mjs';
 import { maniaAcc, maniaGrade } from './web/mania.js';
 
-const MODS = [[0, 'NF'], [1, 'EZ'], [3, 'HD'], [4, 'HR'], [5, 'SD'], [9, 'NC'], [6, 'DT'], [8, 'HT'], [10, 'FL'], [20, 'FI'], [30, 'MR'], [14, 'PF']];
+const MODS = [[0, 'NF'], [1, 'EZ'], [3, 'HD'], [4, 'HR'], [5, 'SD'], [9, 'NC'], [6, 'DT'], [7, 'RX'], [8, 'HT'], [10, 'FL'], [13, 'AP'], [20, 'FI'], [30, 'MR'], [14, 'PF']];
 
 export function readOsrFull(buf) {
   let o = 0;

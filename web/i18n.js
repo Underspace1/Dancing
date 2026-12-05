@@ -300,6 +300,7 @@ const D = {
   'moyenne': 'medium',
   'Où sont tes miss et pourquoi': 'Where your misses are and why', 'Lecture / pause': 'Play / pause', 'Importer un replay .osr ou .qr (ou glisse-le dans la fenêtre)': 'Import an .osr or .qr replay (or drop it into the window)',
   'FULL COMBO !': 'FULL COMBO!', 'FC !': 'FC!', 'Sous-titre': 'Subtitle',
+  'curseur arrivé trop tard (Relax)': 'cursor arrived too late (Relax)', 'curseur hors du cercle (Relax)': 'cursor outside the circle (Relax)',
   // ---- divers
   'Accuracy Heatmap': 'Accuracy Heatmap', 'Average Hit Error': 'Average Hit Error', 'Timing Distribution': 'Timing Distribution', 'Unstable Rate': 'Unstable Rate', 'Overall Ranking': 'Overall Ranking', 'Played on': 'Played on', 'Sorted by': 'Sorted by',
   'Grille 2': 'Grid 2', 'Grille 3': 'Grid 3', 'Mon jeu': 'My game', 'auto (FR, JP…)': 'auto (FR, JP…)', 'dans l’ordre du clic': 'in click order', 'Ralenti': 'Slow motion', 'en tête': 'in the lead', 'il y a': 'ago', 'mappé par': 'mapped by',

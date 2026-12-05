@@ -396,3 +396,14 @@ test('rendu en tranches : une tranche qui plante est relancée', async () => {
   assert.equal(warns.length, 1); assert.match(warns[0], /nouvel essai 1\/2/);
   fs.rmSync(mark, { force: true });
 });
+
+test('analyzer : replay Relax sans clics, jugé sur la position du curseur', async () => {
+  const { parseOsuStd, analyzeStd } = await import('./analyzer.mjs');
+  const map = parseOsuStd('[Difficulty]\nCircleSize:4\nOverallDifficulty:8\nApproachRate:9\n[TimingPoints]\n0,500,4,2,0,100,1,0\n[HitObjects]\n100,100,1000,1,0\n300,100,1500,1,0\n300,300,2000,1,0\n');
+  // curseur posé sur chaque cercle, aucune touche ; le dernier cercle est raté (curseur ailleurs)
+  const frames = [[0, 100, 100, 0], [900, 100, 100, 0], [1400, 300, 100, 0], [1600, 300, 100, 0], [1900, 50, 350, 0], [2300, 50, 350, 0]];
+  const rx = analyzeStd(map, frames, ['RX']);
+  assert.equal(rx.misses.length, 1); assert.match(rx.misses[0].reason, /Relax/);
+  assert.equal(rx.errors.length, 0);
+  assert.equal(analyzeStd(map, frames, []).misses.length, 3);
+});

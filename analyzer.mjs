@@ -129,9 +129,19 @@ export function analyzeStd(map, frames, mods = []) {
   const posAt = (o, t) => { if (!o.path) return [o.x, o.y]; const p = Math.max(0, Math.min(o.slides, (t - o.t) / o.span)), s = Math.floor(p), f = p - s; return pathAt(o.path, s % 2 ? 1 - f : f); };
 
   // appuis : passage de « rien » à une touche (M1/K1 ou M2/K2)
+  // Relax : le jeu clique tout seul dès que le curseur est sur l'objet (appuis du replay absents ou sans valeur) ;
+  // Autopilot : le jeu place le curseur, seuls les appuis comptent.
+  const rx = mods.includes('RX'), ap = mods.includes('AP');
   const presses = []; let prev = 0;
-  for (const [t, x, y, k] of frames) { const nw = k & ~prev; if (nw) presses.push([t, x, y]); prev = k; }
-  const held = t => { const f = frames[bsearch(frames, t)]; return f && f[3] !== 0; };
+  if (rx) for (const o of objs) {
+    const inside = t => { const [cx, cy] = cursorAt(frames, t); return Math.hypot(cx - o.x, cy - o.y) <= r; };
+    let hit = inside(o.t) ? o.t : null;
+    if (hit === null) for (let t = o.t - w[2]; t <= o.t + w[0]; t += 4) if (inside(t)) { hit = t; break; }
+    if (hit !== null) { const [cx, cy] = cursorAt(frames, hit); presses.push([hit, cx, cy]); }
+  }
+  else for (const [t, x, y, k] of frames) { const nw = k & ~prev; if (nw) presses.push([t, x, y]); prev = k; }
+  presses.sort((a, b) => a[0] - b[0]);
+  const held = t => { if (rx) return true; const f = frames[bsearch(frames, t)]; return f && f[3] !== 0; };
 
   const res = objs.map(() => ({ r: null, off: null }));
   let next = 0;
@@ -141,7 +151,7 @@ export function analyzeStd(map, frames, mods = []) {
     // notelock : seul l'objet non jugé le plus ancien peut être touché
     let i = next; while (i < objs.length && res[i].r !== null) i++;
     if (i >= objs.length) continue;
-    const o = objs[i], off = t - o.t, inside = Math.hypot(x - o.x, y - o.y) <= r;
+    const o = objs[i], off = t - o.t, inside = ap || Math.hypot(x - o.x, y - o.y) <= r;
     if (inside && Math.abs(off) <= w[0]) { res[i].r = Math.abs(off) <= w[2] ? 3 : Math.abs(off) <= w[1] ? 2 : 1; res[i].off = off; res[i].press = [t, x, y]; if (i === next) next++; }
     else if (!inside) {
       // clic sur un objet suivant pendant que celui-ci attend : bloqué (notelock)
@@ -165,7 +175,7 @@ export function analyzeStd(map, frames, mods = []) {
   const misses = [], errors = [];
   objs.forEach((o, i) => {
     const q = res[i];
-    if (q.off !== null) errors.push(q.off);
+    if (q.off !== null && !rx) errors.push(q.off);         // en Relax, le timing est celui du jeu, pas du joueur
     if (q.r !== 0 && !(o.type === 's' && q.sliderbreak)) return;
     const kind = q.r === 0 ? 'miss' : 'sliderbreak';
     const at = q.r === 0 ? o.t : (q.follow ? o.t + o.span * (q.follow.indexOf(false) + 1) : o.t);
@@ -176,7 +186,8 @@ export function analyzeStd(map, frames, mods = []) {
     else {
       const near = presses.filter(p => p[0] >= o.t - 400 && p[0] <= o.t + w[0]);
       const inCircle = near.filter(p => Math.hypot(p[1] - o.x, p[2] - o.y) <= r), timed = near.filter(p => Math.abs(p[0] - o.t) <= w[0]);
-      if (q.lock) { reason = 'notelock'; detail = { press: q.lock }; }
+      if (rx) reason = dist <= 1 ? 'curseur arrivé trop tard (Relax)' : 'curseur hors du cercle (Relax)';
+      else if (q.lock) { reason = 'notelock'; detail = { press: q.lock }; }
       else if (inCircle.length) { const p = inCircle.reduce((a, b) => Math.abs(b[0] - o.t) < Math.abs(a[0] - o.t) ? b : a); reason = p[0] < o.t ? 'trop tôt' : 'trop tard'; detail = { off: Math.round(p[0] - o.t), press: p }; }
       else if (timed.length) { const p = timed.reduce((a, b) => Math.hypot(b[1] - o.x, b[2] - o.y) < Math.hypot(a[1] - o.x, a[2] - o.y) ? b : a); reason = 'clic à côté'; detail = { off: Math.round(p[0] - o.t), px: Math.round(Math.hypot(p[1] - o.x, p[2] - o.y) - r), press: p }; }
       else reason = dist <= 1 ? 'pas de clic (curseur dessus)' : 'pas de clic';
