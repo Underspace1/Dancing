@@ -384,3 +384,15 @@ test('interface en anglais : dictionnaire et textes variables', async () => {
   assert.equal(tr('Alice'), 'Alice');
   delete globalThis.document;
 });
+
+test('rendu en tranches : une tranche qui plante est relancée', async () => {
+  const { runSegments } = await import('./segments.mjs');
+  const { spawn } = await import('node:child_process');
+  const os = await import('node:os'), fs = await import('node:fs'), path = await import('node:path');
+  const mark = path.join(os.tmpdir(), `dancing-crash-${process.pid}`); fs.rmSync(mark, { force: true });
+  const warns = [];
+  const code = `const fs=require('fs');if(process.argv[1]==='1'&&!fs.existsSync(${JSON.stringify(mark)})){fs.writeFileSync(${JSON.stringify(mark)},'x');process.exit(3)}console.log(JSON.stringify({frame:10}))`;
+  await runSegments([{ oa: 0, ob: 10 }, { oa: 10, ob: 20 }, { oa: 20, ob: 30 }], 3, i => spawn(process.execPath, ['-e', code, String(i)], { stdio: ['ignore', 'pipe', 'pipe'] }), { onLine: o => o.warn && warns.push(o.warn) });
+  assert.equal(warns.length, 1); assert.match(warns[0], /nouvel essai 1\/2/);
+  fs.rmSync(mark, { force: true });
+});

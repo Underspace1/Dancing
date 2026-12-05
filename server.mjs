@@ -36,6 +36,11 @@ let nativePreviewSource;
 const nativePreviews = new Map();
 for (const d of ['data', 'data/replays', 'data/work', 'videos', 'cache']) fs.mkdirSync(path.join(root, d), { recursive: true });
 const settingsFile = path.join(dataDir, 'settings.json');
+// Une erreur imprévue ne doit pas fermer Dancing! : elle est notée dans data/crash.log et le serveur continue.
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, e => {
+  try { fs.mkdirSync(dataDir, { recursive: true }); fs.appendFileSync(path.join(dataDir, 'crash.log'), `${new Date().toISOString()} ${ev}: ${e?.stack || e}\n`); } catch { }
+  console.error(ev, e);
+});
 
 // ---------- settings ----------
 const defaultsApp = {
@@ -327,13 +332,19 @@ const metaFor = name => { const all = readJSON(metaFile) || {}; return all[name]
 // ---------- render job ----------
 let job = null;
 const kill = p => { if (p && p.exitCode == null) execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], () => {}); };
+// Message d'erreur utile quand un processus s'arrête : dernière ligne d'erreur, et la cause probable des codes Windows connus.
+function crashText(cmd, code, tail) {
+  const u = code >>> 0, why = u === 0xC0000005 ? 'plantage mémoire (accès invalide)' : u === 0xC0000409 || u === 0xC00000FD ? 'plantage interne' : u === 0xE0434352 ? 'erreur .NET' : code === 134 ? 'mémoire insuffisante' : '';
+  const last = tail.map(l => { try { const o = JSON.parse(l); return o.error || o.warn || ''; } catch { return l; } }).filter(Boolean).at(-1) || '';
+  return `${path.basename(cmd)} s'est arrêté (code ${code}${why ? ', ' + why : ''}).${last ? ' ' + last.slice(0, 300) : ''} Ferme les autres logiciels gourmands ou baisse la résolution / les FPS, puis relance.`;
+}
 function runProc(cmd, args, opts, onLine) {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { windowsHide: true, ...opts }); job.proc = p;
-    let buf = '';
-    const feed = d => { buf += d; let i; while ((i = buf.search(/\r?\n|\r/)) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) onLine(line); } };
+    let buf = '', tail = [];
+    const feed = d => { buf += d; let i; while ((i = buf.search(/\r?\n|\r/)) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) { tail.push(line); if (tail.length > 8) tail.shift(); onLine(line); } } };
     p.stdout.on('data', feed); p.stderr.on('data', feed);
-    p.on('error', reject); p.on('close', code => { if (buf.trim()) onLine(buf); job.proc = null; code === 0 ? resolve() : reject(Error(job.cancelled ? 'Rendu annulé.' : `${path.basename(cmd)} s'est arrêté (code ${code}).`)); });
+    p.on('error', reject); p.on('close', code => { if (buf.trim()) onLine(buf); job.proc = null; code === 0 ? resolve() : reject(Error(job.cancelled ? 'Rendu annulé.' : crashText(cmd, code, tail))); });
   });
 }
 const logLine = l => {

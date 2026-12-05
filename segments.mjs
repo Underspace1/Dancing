@@ -11,9 +11,11 @@ export function workerCount(job = {}) {
   const forced = Number(job.workers) > 0 ? Number(job.workers) : Number(process.env.DANCING_WORKERS) > 0 ? Number(process.env.DANCING_WORKERS) : 0;
   if (forced) return Math.max(1, Math.min(16, Math.floor(forced)));
   const cores = os.availableParallelism?.() || os.cpus().length || 1, enc = String(job.encoder || 'libx264');
-  if (/nvenc/.test(enc)) return Math.max(1, Math.min(3, Math.ceil(cores / 2)));
-  if (/amf|qsv/.test(enc)) return Math.max(1, Math.min(4, Math.ceil(cores / 2)));
-  return Math.max(1, Math.min(6, Math.ceil(cores / 3)));
+  // chaque tranche (Node + canvas + ffmpeg, parfois Chromium) prend ~900 Mo : pas plus que la mémoire libre ne permet
+  const mem = Math.max(1, Math.floor(os.freemem() / 900e6));
+  if (/nvenc/.test(enc)) return Math.max(1, Math.min(3, mem, Math.ceil(cores / 2)));
+  if (/amf|qsv/.test(enc)) return Math.max(1, Math.min(4, mem, Math.ceil(cores / 2)));
+  return Math.max(1, Math.min(6, mem, Math.ceil(cores / 3)));
 }
 
 // Découpe [a, b) en au plus `parts` tranches de longueur multiple de `align` (sauf la dernière), d'au moins `min` images.
@@ -42,13 +44,15 @@ export function runSegments(segments, workers, start, { onProgress, onLine } = {
   const done = new Array(segments.length).fill(0), size = segments.map(s => s.ob - s.oa), total = size.reduce((a, b) => a + b, 0) || 1;
   const queue = segments.map((_, i) => i).sort((x, y) => size[y] - size[x]);
   const live = new Set();
-  let failed = null;
+  let failed = null, slots = Math.max(1, workers);
+  const tries = new Array(segments.length).fill(0);
   const killAll = () => { for (const p of live) try { p.kill(); } catch { } };
   process.once('exit', killAll);
   return new Promise((resolve, reject) => {
     const next = () => {
       if (failed) return;
       if (!queue.length) { if (!live.size) { process.off('exit', killAll); resolve(); } return; }
+      if (live.size >= slots) return;
       const i = queue.shift(), p = start(i); live.add(p);
       let buf = '', err = '', error = null;
       p.stdout.on('data', d => {
@@ -66,7 +70,15 @@ export function runSegments(segments, workers, start, { onProgress, onLine } = {
       p.on('close', code => {
         live.delete(p);
         if (failed) return;
-        if (code !== 0) { failed = Error(error || err.trim() || `tranche ${i + 1} arrêtée (code ${code})`); killAll(); process.off('exit', killAll); return reject(failed); }
+        if (code !== 0) {
+          // tranche plantée (souvent la mémoire) : relancée seule, jusqu'à 2 fois, avant d'abandonner le rendu
+          if (tries[i] < 2) {
+            tries[i]++; slots = 1; done[i] = 0;
+            onLine?.({ warn: `Tranche ${i + 1} interrompue (code ${code}), nouvel essai ${tries[i]}/2 avec moins de rendus en parallèle` });
+            queue.unshift(i); return next();
+          }
+          failed = Error(error || err.trim().split(/\r?\n/).slice(-6).join(' ') || `tranche ${i + 1} arrêtée (code ${code})`); killAll(); process.off('exit', killAll); return reject(failed);
+        }
         done[i] = size[i]; next();
       });
     };
