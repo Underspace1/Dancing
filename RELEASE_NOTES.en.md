@@ -1,5 +1,10 @@
 ## What's new
 
+**3.7.2: Replay Analyzer and Relax**
+- Relax replays are no longer counted as full of mistakes: the game clicks for you, so the analysis looks at where your cursor was. Remaining misses are explained (cursor outside the circle, arrived too late).
+- Autopilot replays are judged on your key presses only.
+
+
 **3.7.1: sturdier rendering**
 - No more renders stopping with "node stopped": a part of the render that crashes is restarted on its own, with less work in parallel.
 - The number of parallel renders adapts to the PC's free memory.

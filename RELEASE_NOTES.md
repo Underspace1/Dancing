@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.7.2 : Replay Analyzer et Relax**
+- Les replays Relax ne sont plus comptés comme remplis d'erreurs : le jeu clique tout seul, l'analyse regarde donc où était ton curseur. Les miss restants sont expliqués (curseur hors du cercle, arrivé trop tard).
+- Les replays Autopilot sont jugés sur tes appuis seulement.
+
+
 **3.7.1 : rendu plus solide**
 - Fini les rendus qui s'arrêtent avec « node s'est arrêté » : une partie du rendu qui plante est relancée toute seule, avec moins de calculs en parallèle.
 - Le nombre de rendus en parallèle s'adapte à la mémoire libre du PC.
