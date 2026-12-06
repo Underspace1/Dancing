@@ -1,5 +1,9 @@
 ## Nouveautés
 
+**3.8.1 : format vertical corrigé**
+- En passant un montage en 9:16 (TikTok) ou en 1:1, la vidéo n'est plus rognée : elle est affichée en entier, sur un fond flou. Le réglage « Remplir (recadré) » reste disponible dans Cadrage pour chaque clip.
+- Une vidéo ajoutée prend automatiquement le bon cadrage selon son format et celui du montage.
+
 **3.8.0 : studio de montage plein écran**
 - Le studio s'ouvre en plein écran : la fenêtre s'agrandit toute seule, avec ses boutons Réduire / Agrandir dans la barre du studio, et un vrai plein écran (F11).
 - Timeline repensée : la molette zoome autour du pointeur, Maj+molette fait défiler, curseur de zoom, bouton « Ajuster à la fenêtre » (Maj+Z), règle graduée qui s'adapte au zoom.

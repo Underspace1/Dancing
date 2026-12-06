@@ -88,16 +88,24 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
   async function start(p) {
     P = p; P.lanes ||= {}; sel = null; t = 0; hist = []; fut = [];
     // durée des clips ajoutés sans durée connue (vidéo de départ)
-    for (const c of P.video.filter(c => c.pending)) { const d = await mediaDuration(c.src); c.out = d || 10; c.srcDur = d || undefined; delete c.pending; }
+    for (const c of P.video.filter(c => c.pending)) { const d = await mediaDuration(c.src); c.out = d || 10; c.srcDur = d || undefined; c.fit = autoFit(c.src); delete c.pending; }
     build(); render(); requestAnimationFrame(fitZoom); scheduleSave(); loop();
   }
-  const mediaDuration = src => new Promise(ok => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { ok(v.duration); v.removeAttribute('src'); v.load(); }; v.onerror = () => ok(0); v.src = srcUrl(src); });
+  const aspects = new Map();
+  const mediaDuration = src => new Promise(ok => { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { if (v.videoWidth) aspects.set(srcKey(src), v.videoWidth / v.videoHeight); ok(v.duration); v.removeAttribute('src'); v.load(); }; v.onerror = () => ok(0); v.src = srcUrl(src); });
+  // Cadrage par défaut : la vidéo entière (fond flou) dès que son format diffère de celui du montage, sinon plein cadre
+  const autoFit = (src, format = P.format) => { const [W, H] = FORMATS[format], a = aspects.get(srcKey(src)) || 16 / 9; return Math.abs(a / (W / H) - 1) < 0.05 ? 'cover' : 'contain'; };
+  async function setFormat(f) {
+    await Promise.all(P.video.filter(c => !aspects.has(srcKey(c.src))).map(c => mediaDuration(c.src)));
+    change(() => { P.format = f; for (const c of P.video) Object.assign(c, { fit: autoFit(c.src, f), zoom: 1, kb: false, fx: 0.5, fy: 0.5 }); });
+    build(); render();
+  }
 
   const tool = (ic, title, fn, cls = '') => el('button', { class: 'icon-btn st-tool ' + cls, title, 'aria-label': title, onclick: fn }, icon(ic));
   function build() {
     const [W, H] = FORMATS[P.format];
     const name = el('input', { class: 'st-name', value: P.name, maxlength: 80, onchange: e => change(() => { P.name = e.target.value.trim() || 'Mon montage'; }) });
-    const fsel = el('select', { title: 'Format', onchange: e => change(() => { P.format = e.target.value; build(); }) }, Object.keys(FORMATS).map(k => { const o = el('option', { value: k }, k); if (k === P.format) o.selected = true; return o; }));
+    const fsel = el('select', { title: 'Format', onchange: e => setFormat(e.target.value) }, Object.keys(FORMATS).map(k => { const o = el('option', { value: k }, k); if (k === P.format) o.selected = true; return o; }));
     ui.canvas = el('canvas', { class: 'st-canvas', width: W / 2, height: H / 2 }); ui.g = ui.canvas.getContext('2d');
     ui.time = el('span', { class: 'st-time' });
     ui.play = el('button', { class: 'st-play', title: 'Lecture (Espace)', onclick: toggle }, icon('play'));
@@ -151,7 +159,7 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
   const atEnd = () => duration(P);
   async function addVideo(src) {
     const d = await mediaDuration(src); if (!d) return toast('Vidéo illisible dans l’aperçu.', true);
-    change(() => { P.video.push({ id: uid(), src, in: 0, out: d, srcDur: d, speed: 1, vol: 1, fit: P.format === '16:9' ? 'cover' : 'contain', zoom: 1, fx: 0.5, fy: 0.5, trans: P.video.length ? { type: 'fade', d: 0.5 } : undefined }); sel = { type: 'video', id: P.video.at(-1).id }; });
+    change(() => { P.video.push({ id: uid(), src, in: 0, out: d, srcDur: d, speed: 1, vol: 1, fit: autoFit(src), zoom: 1, fx: 0.5, fy: 0.5, trans: P.video.length ? { type: 'fade', d: 0.5 } : undefined }); sel = { type: 'video', id: P.video.at(-1).id }; });
   }
   function addText(pr) { change(() => { const o = { id: uid(), start: clamp(t, 0, Math.max(0, atEnd() - 1)), dur: 3, x: 0.5, ...pr }; delete o.label; P.text.push(o); sel = { type: 'text', id: o.id }; }); }
   function addImage(file) { change(() => { const o = { id: uid(), file, start: clamp(t, 0, Math.max(0, atEnd() - 1)), dur: 4, x: 0.82, y: 0.16, w: 0.22, anim: 'fade', opacity: 1 }; P.image.push(o); sel = { type: 'image', id: o.id }; }); }

@@ -1,5 +1,9 @@
 ## What's new
 
+**3.8.1: vertical format fixed**
+- Switching an edit to 9:16 (TikTok) or 1:1 no longer crops the video: it is shown in full, over a blurred background. "Fill (cropped)" is still available under Framing for each clip.
+- An added video automatically gets the right framing for its shape and the edit's format.
+
 **3.8.0: full-screen video editor**
 - The editor opens full screen: the window maximizes by itself, with Minimize / Maximize buttons in the editor bar, and true full screen (F11).
 - Reworked timeline: the mouse wheel zooms around the pointer, Shift+wheel scrolls, zoom slider, "Fit to window" button (Shift+Z), a ruler that adapts to the zoom level.
