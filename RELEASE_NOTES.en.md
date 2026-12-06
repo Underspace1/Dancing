@@ -1,5 +1,10 @@
 ## What's new
 
+**3.7.4: faster start-up**
+- Dancing! opens much faster: the splash screen connects immediately, and the heavy parts (drawing engine, video composition, studio) are only loaded when you use them.
+- The "The server is taking a while to start… (is Node.js installed?)" message should no longer appear: Node.js ships with Dancing!, nothing to install.
+- Preset links are registered with Windows after the app opens, without slowing down the launch.
+
 **3.7.3: cleaner interface**
 - New interface font (Geist), easier to read and more neutral than the previous one, with lighter text.
 - Cleaner Studio theme: no more glows, animated shine or bounce effects; neutral icons in the top bar; sharper corners.

@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.7.4 : démarrage plus rapide**
+- Dancing! s'ouvre beaucoup plus vite : l'écran de démarrage se connecte immédiatement, et les parties lourdes (moteur de dessin, composition vidéo, studio) ne sont chargées qu'au moment où tu t'en sers.
+- Le message « Le serveur met du temps à démarrer… (Node.js est-il installé ?) » ne devrait plus apparaître : Node.js est fourni avec Dancing!, rien à installer.
+- L'enregistrement des liens de presets dans Windows se fait après l'ouverture, sans ralentir le lancement.
+
 **3.7.3 : interface plus sobre**
 - Nouvelle police d'interface (Geist), plus lisible et plus neutre que l'ancienne, avec des textes moins gras.
 - Thème Studio épuré : plus de halos lumineux, de reflets animés ni d'effets de rebond ; barre du haut en icônes neutres ; angles plus nets.

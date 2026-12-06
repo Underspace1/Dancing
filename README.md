@@ -58,7 +58,8 @@ Dancing! est une application Tauri autour d'une interface web servie par `server
 
 | Fichier | Rôle |
 |---|---|
-| `server.mjs` | serveur local : replays, rendu, réglages, API osu! |
+| `server.mjs` | point d'entrée : ouvre le port 24070 tout de suite, puis charge `dancing-server.mjs` |
+| `dancing-server.mjs` | serveur local : replays, rendu, réglages, API osu! (modules lourds chargés à la demande) |
 | `compose.mjs` | redessine l'overlay image par image et le fusionne à la vidéo de danser (ffmpeg) |
 | `segments.mjs` | rendu en tranches parallèles, recollées sans réencodage |
 | `web/hud.js` | moteur de dessin unique (vidéo, aperçu, overlay tosu) |

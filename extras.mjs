@@ -7,7 +7,6 @@ import os from 'node:os';
 import { execFile, spawn } from 'node:child_process';
 import { Timeline } from './web/hud.js';
 import { tosuMessages } from './web/tosu-emu.js';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { importWidget } from './widget-import.mjs';
 
 const UA = { 'user-agent': 'ReplayHUD/2.0 (danser x tosu)' };
@@ -91,6 +90,7 @@ export function createExtras(ctx) {
         if (length > 5 * 1024 * 1024) throw Error('Miniature trop volumineuse.');
         chunks.push(chunk);
       }
+      const { createCanvas, loadImage } = await import('@napi-rs/canvas'); // chargé à la demande
       const image = await loadImage(Buffer.concat(chunks,length));
       const scale = Math.min(1,420/image.width,210/image.height);
       const canvas = createCanvas(Math.max(1,Math.round(image.width*scale)),Math.max(1,Math.round(image.height*scale)));
