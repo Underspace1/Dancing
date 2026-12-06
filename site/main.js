@@ -15,6 +15,27 @@
   tabs.forEach(t => t.addEventListener('click', () => { show(+t.dataset.i); auto(); }));
   addEventListener('load', () => { load(imgs[1]); auto(); });
 
+  // Molette au-dessus de l'aperçu : change d'écran (comme un carrousel), puis rend la main à la page aux extrémités
+  const deck = document.getElementById('deck');
+  let lock = 0, acc = 0;
+  deck.addEventListener('wheel', e => {
+    const dir = Math.sign(e.deltaY || e.deltaX);
+    if (!dir || (dir > 0 && cur === imgs.length - 1) || (dir < 0 && cur === 0)) return; // bord atteint : la page défile
+    e.preventDefault();
+    acc += Math.abs(e.deltaY || e.deltaX);
+    const now = performance.now();
+    if (now < lock || acc < 40) return;
+    acc = 0; lock = now + 450;
+    show(cur + dir); auto();
+  }, { passive: false });
+  // Glissement horizontal au doigt sur mobile
+  let x0 = null;
+  deck.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  deck.addEventListener('touchend', e => {
+    if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) { show(cur + (dx < 0 ? 1 : -1)); auto(); }
+  }, { passive: true });
+
   // Filtres des fonctionnalités
   const chips = [...document.querySelectorAll('#chips button')];
   const cards = [...document.querySelectorAll('#grid article')];

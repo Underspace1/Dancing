@@ -152,3 +152,6 @@ figcaption{font-size:14px;color:var(--mute);margin-top:10px}
 .stats b{display:block;font-size:clamp(64px,9vw,140px);font-weight:650;letter-spacing:-.06em;line-height:.9;background:linear-gradient(180deg,#fff 40%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
 .stats span{color:var(--mute);font-size:15px}
 @media (max-width:900px){.steps{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0;padding-left:0}.stats>div:nth-child(n+3){border-top:1px solid var(--line)}}
+.hint{font-size:13px;color:var(--mute);margin-top:12px}
+.deck{cursor:ns-resize}
+@media (hover:none){.hint{display:none}.deck{cursor:auto}}
