@@ -354,11 +354,11 @@ function paneColors() {
 function paneScenes() {
   const sc = S.app.scenes, set = k => (v, live) => { sc[k] = v; if (!live) save(true); };
   $('#t-scenes').replaceChildren(
-    grp('Intro', el('p', {}, 'Carte animée de la map et du joueur avant le replay, sur le fond de la map.'),
+    grp('Intro', el('p', {}, 'Carte de la map et du joueur affichée avant le replay.'),
       sw('Activer l’intro', () => sc.intro, set('intro')),
       range('Durée', { min: 2, max: 10, step: 0.5, fmt: v => v + ' s' }, () => sc.introDur, (v, l) => { set('introDur')(v, l); if (P_.scene === 'intro') P_.pos = 0; }),
       el('button', { class: 'btn ghost sm', onclick: () => setScene('intro') }, icon('play'), 'Voir l’intro')),
-    grp('Fin', el('p', {}, 'Écran de résultats animé : rang, score, statistiques et classement de la map.'),
+    grp('Fin', el('p', {}, 'Rang, score, statistiques et classement après le replay.'),
       sw('Activer la fin', () => sc.outro, set('outro'), 'Remplace l’écran de résultats de danser'),
       el('div', { class: 'lab' }, 'Style de la fin'),
       el('div', { class: 'presetgrid endpick' }, [['lens', 'Loupe', 'Note dans un cercle en verre, classement de la map', 'img/fin-loupe.jpg'], ['classic', 'Classique', 'Frappes, carte de précision, statistiques', 'img/fin-classique.jpg']].map(([v, name, desc, img]) =>
@@ -375,11 +375,11 @@ function paneScenes() {
 
 // Thèmes de l'application : chacun change la présentation, pas seulement les couleurs.
 const APP_THEMES = [
-  ['studio', 'Studio', 'Le style d’origine : sombre, rose Dancing!.'],
-  ['nuit', 'Nuit', 'Bleu nuit, verre dépoli, boutons en pilule.'],
-  ['papier', 'Papier', 'Clair et net, cartes blanches ombrées.'],
-  ['arcade', 'Arcade', 'Néon, boutons en relief, majuscules.'],
-  ['graphite', 'Graphite', 'Monochrome, angles nets, zéro effet.'],
+  ['studio', 'Studio', 'Sombre, accent rose. Par défaut.'],
+  ['nuit', 'Nuit', 'Bleu nuit, verre dépoli.'],
+  ['papier', 'Papier', 'Clair, cartes blanches.'],
+  ['arcade', 'Arcade', 'Néon, contrasté.'],
+  ['graphite', 'Graphite', 'Monochrome, sans effets.'],
 ];
 function applyTheme() {
   const t = S.app?.ui?.theme, root = document.documentElement;
@@ -404,10 +404,10 @@ function densityPick() {
   } }, label)));
 }
 function themeBlock() {
-  return grp('Apparence', el('p', {}, 'Le style de Dancing! : couleurs, boutons, onglets et champs changent avec le thème. Tes réglages ne bougent pas.'),
+  return grp('Apparence', el('p', {}, 'Apparence de l’interface. Les réglages de rendu ne sont pas modifiés.'),
     themeCards(), el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Densité'), densityPick()),
     el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Langue'), langPick()),
-    el('button', { class: 'btn ghost sm', onclick: startTour }, icon('sparkles'), 'Revoir la découverte'));
+    el('button', { class: 'btn ghost sm', onclick: startTour }, icon('play'), 'Visite guidée'));
 }
 // Langue de l'interface : traduite à la volée (web/i18n.js) ; revenir au français recharge l'appli.
 const storedLang = () => { try { return localStorage.getItem('rh.lang'); } catch { return null; } };
@@ -472,13 +472,13 @@ function paneMore() {
   const mods = JSON.stringify(S.app.danser).match(/:/g)?.length || 0;
   $('#t-more').replaceChildren(
     themeBlock(), accountBlock(), boardBlock(),
-    grp('Replay Analyzer', el('p', {}, 'Où sont tes miss, où était ton curseur, trop tôt ou trop tard : rejoue chaque erreur au ralenti.'),
+    grp('Replay Analyzer', el('p', {}, 'Analyse des miss, de la précision et du placement du curseur.'),
       el('button', { class: 'btn primary', onclick: () => AZ.open(S.selected) }, icon('target'), 'Analyser le replay sélectionné')),
-    grp('Mode VS', el('p', {}, 'Plusieurs replays de la même map face à face : qui mène, qui double qui, puis la vidéo avec tous les curseurs et le classement en direct.'),
+    grp('Mode VS', el('p', {}, 'Compare plusieurs replays d’une même map et exporte la vidéo.'),
       el('button', { class: 'btn primary', onclick: () => VS.open(S.selected) }, icon('vs'), 'Lancer un VS avec ce replay')),
     grp('Nouveautés', el('p', {}, 'Ce qui a changé dans cette version de Dancing!.'), el('button', { class: 'btn ghost', onclick: () => whatsNew(true) }, icon('gift'), 'Voir les nouveautés')),
-    grp('danser', el('p', {}, 'Toutes les options de danser, exactement comme dans son interface.'), el('button', { class: 'btn ghost', onclick: openDrawer }, icon('sliders'), 'Tous les réglages danser', mods ? el('span', { class: 'chip', style: 'margin-left:4px' }, `${mods} modifiés`) : null)),
-    grp('Overlay en jeu (tosu)', el('p', {}, 'Tes overlays directement dans osu! ou dans OBS : place-les, règle-les, ajoute les tiens.'),
+    grp('danser', el('p', {}, 'Toutes les options de danser.'), el('button', { class: 'btn ghost', onclick: openDrawer }, icon('sliders'), 'Tous les réglages danser', mods ? el('span', { class: 'chip', style: 'margin-left:4px' }, `${mods} modifiés`) : null)),
+    grp('Overlay en jeu (tosu)', el('p', {}, 'Overlays pour osu! et OBS, via tosu.'),
       el('button', { class: 'btn primary', onclick: openIngame }, icon('gamepad'), 'Ouvrir l’overlay en jeu')),
     grp('Fichiers', el('div', { class: 'muted', style: 'font-size:12px;word-break:break-all' }, S.app.paths.output), el('button', { class: 'btn ghost sm', onclick: () => api('/api/reveal', {}) }, icon('folder'), 'Ouvrir le dossier des vidéos'),
       sw('Garder la vidéo danser intermédiaire', () => S.app.render.keepIntermediate, v => { S.app.render.keepIntermediate = v; save(true); })),
@@ -600,9 +600,9 @@ function paneMontage() {
   const vids = S.videos.filter(v => !v.name.includes('(TikTok ')), clips = S.videos.filter(v => v.name.includes('(TikTok '));
   const label = n => n.replace(/\.mp4$/i, '');
   $('#t-montage').replaceChildren(
-    grp('Studio de montage', el('p', {}, 'Un vrai montage : plusieurs replays bout à bout, coupes, transitions, textes animés, images, musique, vitesse et zoom. Export 16:9, 9:16 ou carré.'),
+    grp('Studio de montage', el('p', {}, 'Montage multipiste : replays, coupes, transitions, textes, images et musique. Export 16:9, 9:16 ou 1:1.'),
       el('button', { class: 'btn primary', onclick: () => STUDIO.open() }, icon('film'), 'Ouvrir le studio')),
-    grp('Clip vertical rapide', el('p', {}, 'Choisis une vidéo exportée : Dancing! repère ses moments forts et en fait un clip vertical 1080×1920 pour TikTok, Shorts ou Reels.'),
+    grp('Clip vertical rapide', el('p', {}, 'Crée un clip vertical 1080×1920 à partir des moments forts d’une vidéo exportée.'),
       vids.length ? el('div', { class: 'mlist' }, vids.map(v => el('button', { class: 'mitem', onclick: () => openEditor(v.name) },
         icon('scissors'), el('span', { class: 'mtxt' }, el('b', {}, label(v.name)), el('small', {}, size(v.size))), el('span', { class: 'chip' }, 'Monter'))))
         : el('p', { class: 'muted' }, 'Exporte d’abord une vidéo avec « Exporter la vidéo ».')),
@@ -732,7 +732,7 @@ async function openEditor(name) {
   const modes = [canDedicated && ['dedicated', 'Rendu vertical'], bgImg && ['map', 'Fond flouté'], ['video', 'Vidéo floutée']].filter(Boolean);
   const settings = el('div', { class: 'ed-settings' },
     modes.length > 1 ? segField('Fond', modes, () => C.bg, v => { C.bg = v; showFor(); keep(); }) : null,
-    canDedicated ? el('p', { class: 'muted', style: 'font-size:12px;margin:-4px 0 0' }, 'Rendu vertical : danser rejoue le passage en 1080×1920, cercles sur le fond de la map moins assombri, comme en baissant le « background dim » d’osu!.') : null,
+    canDedicated ? el('p', { class: 'muted', style: 'font-size:12px;margin:-4px 0 0' }, 'Rendu en 1080×1920, fond moins assombri.') : null,
     opacityRow, overlaySw,
     layoutSeg,
     cardInfo ? sw('Intro et fin animées', () => C.cards, v => { C.cards = v; keep(); }, 'Carte de la map au début, carte du score à la fin') : el('p', { class: 'muted', style: 'font-size:12px' }, 'Intro et fin animées : pour les vidéos exportées à partir de la 3.1.'),
@@ -1022,13 +1022,13 @@ function openShare(base) {
       out.replaceChildren(el('div', { class: 'share-res' }, icon('check'), el('b', {}, r.name), el('span', { class: 'muted' }, `${(r.size / 1024).toFixed(0)} Ko · ${r.widgets.length} widget${r.widgets.length > 1 ? 's' : ''} inclus`)),
         el('div', { class: 'muted share-small', style: 'word-break:break-all' }, r.file),
         r.skipped.length ? el('p', { class: 'hint' }, icon('alert'), el('span', {}, `Pas inclus (introuvable ou plus de 12 Mo) : ${r.skipped.join(', ')}.`)) : null,
-        el('p', { class: 'muted share-small' }, 'Envoie ce fichier : un double-clic dessus (ou un glisser-déposer dans Dancing!) importe le preset et ses widgets.'));
+        el('p', { class: 'muted share-small' }, 'Un double-clic sur le fichier l’importe dans Dancing!, widgets compris.'));
     } catch (e) { toast(e.message, true); }
   } }, icon('folder'), 'Créer le fichier .dancing');
   modal('Partager un preset', el('div', { class: 'share' },
     el('div', { class: 'share-top' }, presetThumb({ hud: S.app.hud, tosu: S.app.tosu }),
       el('div', { class: 'share-fields' }, el('label', { class: 'field' }, el('span', {}, 'Nom'), name), el('label', { class: 'field' }, el('span', {}, 'Auteur'), author), el('label', { class: 'field' }, el('span', {}, 'Description'), desc))),
-    el('p', { class: 'muted share-small' }, 'Partage l’overlay tel qu’il est maintenant : couleurs, formes, widgets et leur place. Ton pseudo, ton rang et ton avatar ne sont jamais inclus.'),
+    el('p', { class: 'muted share-small' }, 'Inclut les couleurs, formes, widgets et leur position. Le pseudo, le rang et l’avatar sont exclus.'),
     el('div', { class: 'vs-bar' }, linkBtn, fileBtn), out));
 }
 const refreshInstalled = () => api('/api/state').then(st => { S.tosuInstalled = st.tosuInstalled || []; }).catch(() => {});
@@ -1088,7 +1088,7 @@ function customizeBlock() {
     return el('button', { class: 'theme' + (on ? ' on' : ''), style: '--a:' + a, onclick: () => assign(Object.fromEntries(['tubeColor', 'hpColor', 'panelColor'].map(k => [k, vals[k] ?? bh[k]]))) }, el('i'), el('span', {}, name));
   };
   return grp('Personnaliser « ' + base.name + ' »',
-    el('p', { class: 'muted small' }, 'Tes réglages s’ajoutent par-dessus le preset : l’original reste intact.'),
+    el('p', { class: 'muted small' }, 'Les modifications s’appliquent par-dessus le preset, qui reste inchangé.'),
     el('div', { class: 'themes' }, THEMES.map(theme)),
     el('div', { class: 'two' }, colorRow('Bandeau', () => c.tubeColor, set('tubeColor')), colorRow('Barre de vie', () => c.hpColor, set('hpColor'))),
     el('div', { class: 'two' }, colorRow('Panneaux', () => c.panelColor, set('panelColor')), colorRow('Texte', () => c.textColor, set('textColor'))),
@@ -1403,7 +1403,7 @@ function accountBlock() {
   const st = el('div', { class: 'hint' }, icon(S.account?.configured ? 'check' : 'info'), el('span', {}, S.account?.configured ? `Compte connecté (application ${S.account.clientId}) : le classement utilise les scores d’osu!.` : 'Pas encore connecté : le classement en ligne ne fonctionnera pas.'));
   const go = el('button', { class: 'btn primary sm' }, icon('check'), 'Connecter');
   go.onclick = async () => { go.disabled = true; try { S.account = await api('/api/osu-auth', { id: id.value.trim(), secret: secret.value.trim() }); toast('Compte osu! connecté'); paneMore(); } catch (e) { toast(e.message, true); } go.disabled = false; };
-  return grp('Compte osu!', el('p', {}, 'Pour afficher le vrai classement des joueurs d’osu!, crée une application OAuth sur ton compte osu! et colle ici son ID et sa clé secrète.'),
+  return grp('Compte osu!', el('p', {}, 'Nécessite une application OAuth osu! (ID client et clé secrète) pour afficher le classement réel.'),
     st, el('div', { class: 'field' }, el('div', { class: 'lab' }, 'ID client'), id), el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Clé secrète'), secret), go,
     el('div', { class: 'muted', style: 'font-size:12px;line-height:1.6' }, 'Comment obtenir ces clés : ',
       el('a', { class: 'ext', href: 'https://osu.ppy.sh/docs/index.html#registering-an-oauth-application', target: '_blank' }, 'tutoriel officiel osu! (enregistrer une application OAuth)'), ' · ',
@@ -1418,7 +1418,7 @@ function boardBlock() {
   drawRows();
   return grp('Classement personnalisé',
     segField('Serveur du classement', [['osu', 'osu!'], ['akatsuki', 'Akatsuki'], ['gatari', 'Gatari']], () => b.source || 'osu', v => { b.source = v; save(true); }),
-    el('p', { class: 'muted', style: 'font-size:12px;margin:-4px 0 0' }, 'Akatsuki : classement Relax ou Autopilot choisi tout seul selon les mods du replay. Appliqué à l’export vidéo.'),
+    el('p', { class: 'muted', style: 'font-size:12px;margin:-4px 0 0' }, 'Akatsuki : classement Relax ou Autopilot selon les mods du replay.'),
     range('Nombre de scores en ligne', { min: 5, max: 50 }, () => b.limit || 50, (v, l) => { b.limit = v; if (!l) { save(true); rebuildTimeline(); } }),
     text('Joueurs à masquer (séparés par des virgules)', () => (b.exclude || []).join(', '), v => { b.exclude = v.split(',').map(x => x.trim()).filter(Boolean); save(true); rebuildTimeline(); }, 'ex. joueur1, joueur2'),
     el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Joueurs ajoutés à la main (amis, rivaux…)'), rows),
@@ -1443,7 +1443,7 @@ function promptDancingUpdate(d) {
   modal('Nouvelle version de Dancing!', el('div', {},
     el('p', {}, el('b', {}, `Dancing! ${v(d.latest)}`), ` est disponible (tu as la ${v(d.current)}).`),
     d.notes ? el('pre', { class: 'log', style: 'white-space:pre-wrap;max-height:220px' }, d.notes) : null,
-    el('p', { class: 'muted', style: 'font-size:12px' }, 'Dancing! se ferme, s’installe et redémarre tout seul. Tes réglages, vidéos et widgets sont gardés.'),
+    el('p', { class: 'muted', style: 'font-size:12px' }, 'L’application redémarre après l’installation. Réglages, vidéos et widgets sont conservés.'),
     log, el('div', { class: 'two' }, later, go)));
 }
 setTimeout(async () => { S.updates = await api('/api/updates').catch(() => S.updates); showUpdates(); }, 4000);
@@ -1556,7 +1556,7 @@ function renderIngame() {
   const tourney = s.overlays.filter(o => o.tourney), others = s.overlays.filter(o => !o.tourney);
   const list = el('aside', { class: 'ig-list' },
     el('h3', {}, 'Overlay tournoi'),
-    tourney.length ? tourney.map(item) : el('div', { class: 'ig-empty' }, el('p', {}, 'Le grand overlay de tournoi de Dancing!, avec ton style actuel.'),
+    tourney.length ? tourney.map(item) : el('div', { class: 'ig-empty' }, el('p', {}, 'Overlay de tournoi Dancing!, avec le style actuel.'),
       el('button', { class: 'btn ghost sm', onclick: async () => { try { IG.st = await api('/api/ingame/tourney', {}); const o = IG.st.overlays.find(x => x.tourney); if (o) igAdd(o); else renderIngame(); } catch (e) { toast(e.message, true); } } }, icon('plus'), 'Installer l’overlay tournoi')),
     el('h3', {}, 'Mes overlays ', el('em', {}, String(others.length))),
     others.length ? others.map(item) : el('p', { class: 'muted' }, 'Aucun overlay tosu installé pour l’instant.'),
@@ -1576,7 +1576,7 @@ function renderIngame() {
   const props = el('aside', { class: 'ig-props' }, igProps());
   box.replaceChildren(el('div', { class: 'ig-win' },
     el('header', { class: 'ig-head' },
-      el('div', { class: 'ig-title' }, icon('gamepad'), el('div', {}, el('h2', {}, 'Overlay en jeu'), el('p', { class: 'muted' }, 'Place tes overlays sur l’écran d’osu!, règle-les, puis lance-les en jeu avec tosu.'))),
+      el('div', { class: 'ig-title' }, icon('gamepad'), el('div', {}, el('h2', {}, 'Overlay en jeu'), el('p', { class: 'muted' }, 'Positionne et règle tes overlays, puis lance-les dans osu! avec tosu.'))),
       el('span', { id: 'igStatus' }),
       el('button', { class: 'icon-btn', 'aria-label': 'Fermer', onclick: closeIngame }, icon('x'))),
     el('div', { class: 'ig-body' }, list, el('section', { class: 'ig-stage' }, el('div', { class: 'ig-screen-wrap' }, screen), el('p', { class: 'ig-tip' }, icon('info'), 'Glisse pour déplacer · coin bas-droit pour la taille · molette pour l’échelle. En jeu, ', el('kbd', {}, s.keybind), ' ouvre l’éditeur de tosu.')), props),
@@ -1623,7 +1623,7 @@ function igSyncFields() { const l = IG.layout[IG.sel]; if (!l) return; for (cons
 // Réglages : position et taille, puis le formulaire de l'overlay (settings.json), comme dans tosu
 function igProps() {
   const l = IG.layout[IG.sel], o = l && igOverlay(l.folder);
-  if (!l) return el('div', { class: 'ig-none' }, icon('layers'), el('p', {}, 'Ajoute un overlay depuis la liste, puis sélectionne-le pour le régler.'));
+  if (!l) return el('div', { class: 'ig-none' }, icon('layers'), el('p', {}, 'Aucun overlay sélectionné.'));
   const numF = (label, k, unit = 'px') => el('label', { class: 'ig-num' }, el('span', {}, label), el('input', { type: 'number', 'data-k': k, value: k === 'scale' ? Math.round(l.scale * 100) : l[k], onchange: e => { const v = +e.target.value; if (k === 'scale') l.scale = Math.max(.2, Math.min(4, v / 100)); else l[k] = Math.max(0, Math.round(v)); igLayoutScreen(); igSave(); } }), el('em', {}, unit));
   const head = el('div', { class: 'ig-prop-head' }, el('b', {}, igName(o)), el('span', { class: 'muted' }, l.folder));
   const place = el('div', { class: 'ig-group' }, el('h4', {}, 'Placement'),
@@ -1748,6 +1748,6 @@ function openWidgetImport(onAdded) {
       el('div', { class: 'wi-size' }, n('Largeur', 'w', 8, 1920), n('Hauteur', 'h', 8, 1080)),
       ...imageOpts, el('div', { class: 'two' }, el('button', { class: 'btn ghost', onclick: () => { st.file = null; drawForm(); } }, 'Changer de fichier'), go));
   }
-  body.append(el('p', { class: 'muted' }, 'Importe ton propre widget : Dancing! le rend dynamique automatiquement, dans l’aperçu, la vidéo et en jeu avec tosu.'), drop, form);
+  body.append(el('p', { class: 'muted' }, 'Importe un widget HTML, image ou ZIP. Il est animé automatiquement avec les données du replay.'), drop, form);
   modal('Importer un widget', body);
 }

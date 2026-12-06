@@ -976,3 +976,26 @@ html[data-game="quaver"] #btnVs { display: none; }
 .st-head { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff4d6d; pointer-events: none; z-index: 4; box-shadow: 0 0 8px #ff4d6d; }
 .st-export { display: flex; align-items: center; gap: 8px; min-width: 260px; font-size: 12.5px; font-weight: 800; } .st-export .pub-bar { flex: 1; }
 @media (max-width: 1000px) { .st-main { grid-template-columns: 200px minmax(0, 1fr); } .st-insp { display: none; } .st-homebody { grid-template-columns: 1fr; } }
+
+/* ---------- Thème par défaut : rendu plus sobre, façon logiciel pro (3.7.3) ---------- */
+html:not([data-theme]) .btn { font-weight: 600; border-radius: 7px; }
+html:not([data-theme]) .btn.primary { box-shadow: none; }
+html:not([data-theme]) .btn.primary::after { display: none; }
+html:not([data-theme]) .btn.primary:hover:not(:disabled) { transform: none; box-shadow: none; background: #ff7ab6; }
+html:not([data-theme]) .btn:active:not(:disabled) { transform: none; }
+html:not([data-theme]) .screen.rendering { animation: none; box-shadow: 0 0 0 1px var(--acc); }
+html:not([data-theme]) .grp > h3, html:not([data-theme]) .sub-h, html:not([data-theme]) .ig-list h3, html:not([data-theme]) .ig-group h4 { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: var(--tx2); }
+html:not([data-theme]) .stat span, html:not([data-theme]) .az-stat span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+html:not([data-theme]) .ingame-btn { background: var(--panel2); border-color: var(--line2); box-shadow: none; }
+html:not([data-theme]) .ingame-btn:hover { border-color: var(--tx3); box-shadow: none; transform: none; }
+html:not([data-theme]) .ig-launch { box-shadow: none; }
+html:not([data-theme]) .ig-item.tourney { background: var(--panel2); border-color: var(--line2); }
+html:not([data-theme]) .ig-node.sel { box-shadow: none; }
+html:not([data-theme]) .pcard.on .pthumb { box-shadow: 0 0 0 2px var(--acc); }
+html:not([data-theme]) .theme-card.on, html:not([data-theme]) .density button.on { box-shadow: none; }
+html:not([data-theme]) .vs-rep { border-color: transparent; border-radius: 6px; }
+html:not([data-theme]) .vs-rep:nth-child(odd) { background: color-mix(in srgb, var(--tx) 3%, transparent); }
+html:not([data-theme]) .vs-rep.on { border-color: transparent; background: color-mix(in srgb, var(--acc) 10%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
+html:not([data-theme]) .wn-head { background: var(--panel2); }
+html:not([data-theme]) input:focus, html:not([data-theme]) select:focus, html:not([data-theme]) textarea:focus { box-shadow: none; }
+html:not([data-theme]) input[type=range]:active::-webkit-slider-thumb { transform: none; }

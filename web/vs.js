@@ -33,7 +33,7 @@ export function createVsView({ el, icon, api, toast, modal, state, upload, saveV
     box.replaceChildren(...[
       el('div', { class: 'vs-head' }, el('div', {}, el('div', { class: 'vs-map' }, base.song), el('div', { class: 'muted' }, `[${base.diff}] · ${list.length} replay${list.length > 1 ? 's' : ''} sur cette map`)),
         el('button', { class: 'btn ghost sm', onclick: () => file.click() }, icon('upload'), 'Ajouter des replays (.osr)'), file),
-      list.length < 2 ? el('p', { class: 'vs-tip' }, 'Un VS se fait à partir d’au moins 2 replays de la même difficulté. Ajoute ceux de tes amis ou télécharge des replays du classement sur osu.ppy.sh (bouton « Replay »), puis glisse-les ici.') : null,
+      list.length < 2 ? el('p', { class: 'vs-tip' }, 'Il faut au moins 2 replays de la même difficulté. Glisse ici des .osr (ceux de tes amis ou du classement osu.ppy.sh).') : null,
       el('div', { class: 'vs-reps' }, rows),
       el('div', { class: 'vs-bar' },
         el('button', { class: 'btn primary', disabled: n < 2, onclick: () => compare(base) }, icon('target'), `Comparer ${n} joueurs`),
@@ -45,7 +45,7 @@ export function createVsView({ el, icon, api, toast, modal, state, upload, saveV
           el('label', { class: 'field' }, el('span', {}, 'Classement par'), opt('sortBy', vs.sortBy || 'Score', [['Score', 'Score'], ['PP', 'PP'], ['Accuracy', 'Précision']])),
           el('label', { class: 'field check' }, el('input', { type: 'checkbox', checked: vs.liveSort !== false, onchange: e => set('liveSort', e.target.checked) }), el('span', {}, 'Classement trié en direct')),
           el('label', { class: 'field check' }, el('input', { type: 'checkbox', checked: !!vs.hideOnBreaks, onchange: e => set('hideOnBreaks', e.target.checked) }), el('span', {}, 'Cacher le classement pendant les pauses'))),
-        el('p', { class: 'muted' }, 'Tous les curseurs jouent sur la même map, chacun avec sa couleur, et le classement bouge en direct. Skin, fond, qualité et début / fin du rendu reprennent tes réglages.'),
+        el('p', { class: 'muted' }, 'Tous les curseurs sur la même map, avec classement en direct. Skin, fond, qualité et plage de rendu suivent tes réglages.'),
         el('div', { class: 'vs-bar' },
           el('button', { class: 'btn ghost', disabled: n < 2 || n > 10, onclick: () => render('preview') }, icon('play'), 'Aperçu 12 s'),
           el('button', { class: 'btn primary', disabled: n < 2 || n > 10, onclick: () => render('full') }, icon('film'), 'Rendre le VS')))].filter(Boolean));
