@@ -1,5 +1,11 @@
 ## Nouveautés
 
+**3.7.3 : interface plus sobre**
+- Nouvelle police d'interface (Geist), plus lisible et plus neutre que l'ancienne, avec des textes moins gras.
+- Thème Studio épuré : plus de halos lumineux, de reflets animés ni d'effets de rebond ; barre du haut en icônes neutres ; angles plus nets.
+- Textes d'aide raccourcis dans tout le logiciel, en français comme en anglais.
+- Barre de progression unie, champ de recherche accessible aux lecteurs d'écran, icône de l'appli.
+
 **3.7.2 : Replay Analyzer et Relax**
 - Les replays Relax ne sont plus comptés comme remplis d'erreurs : le jeu clique tout seul, l'analyse regarde donc où était ton curseur. Les miss restants sont expliqués (curseur hors du cercle, arrivé trop tard).
 - Les replays Autopilot sont jugés sur tes appuis seulement.

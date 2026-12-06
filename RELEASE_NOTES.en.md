@@ -1,5 +1,11 @@
 ## What's new
 
+**3.7.3: cleaner interface**
+- New interface font (Geist), easier to read and more neutral than the previous one, with lighter text.
+- Cleaner Studio theme: no more glows, animated shine or bounce effects; neutral icons in the top bar; sharper corners.
+- Shorter help texts throughout the app, in French and English.
+- Solid progress bar, search field labelled for screen readers, app icon.
+
 **3.7.2: Replay Analyzer and Relax**
 - Relax replays are no longer counted as full of mistakes: the game clicks for you, so the analysis looks at where your cursor was. Remaining misses are explained (cursor outside the circle, arrived too late).
 - Autopilot replays are judged on your key presses only.
