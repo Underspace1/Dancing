@@ -26,6 +26,6 @@
   // Apparition douce au défilement
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    document.querySelectorAll('.sec-head, .grid, .film, .trio, .rail, .news, .faq, .cta h2').forEach(n => { n.classList.add('rv'); io.observe(n); });
+    document.querySelectorAll('.sec-head, .steps, .feat, .grid, .film, .trio, .rail, .stats, .faq, .cta h2').forEach(n => { n.classList.add('rv'); io.observe(n); });
   }
 })();
