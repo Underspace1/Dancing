@@ -20,7 +20,7 @@ export function atempo(s) { const out = []; let r = s; while (r > 2) { out.push(
 
 // Arguments ffmpeg d'un projet. sources : chemin de chaque clip vidéo ; audioIn : le clip a-t-il du son ;
 // overlays : [{ file, w, h, cx, cy, start, dur, anim }] (textes et images déjà dessinés) ; music : [{ file, start, in, out, vol, fadeIn, fadeOut }]
-export function buildExport(p, { sources, audioIn, overlays = [], music = [], output, encoder = 'libx264', fps = 60 }) {
+export function buildExport(p, { sources, audioIn, overlays = [], music = [], output, encoder = 'libx264', fps = 60, res = '1080', quality = 'std' }) {
   const [W, H] = FORMATS[p.format] || FORMATS['16:9'], L = layout(p.video), T = duration(p);
   if (!L.length) throw Error('Ajoute au moins une vidéo sur la piste vidéo.');
   const args = ['-hide_banner', '-y'], fl = [];
@@ -63,7 +63,7 @@ export function buildExport(p, { sources, audioIn, overlays = [], music = [], ou
   });
   // fondus d'ouverture et de fin
   const gi = Math.min(p.fadeIn || 0, T / 3), go = Math.min(p.fadeOut || 0, T / 3);
-  fl.push(`[${v}]${gi ? `fade=t=in:d=${f3(gi)},` : ''}${go ? `fade=t=out:st=${f3(T - go)}:d=${f3(go)},` : ''}format=yuv420p[vout]`);
+  fl.push(`[${v}]${gi ? `fade=t=in:d=${f3(gi)},` : ''}${go ? `fade=t=out:st=${f3(T - go)}:d=${f3(go)},` : ''}${res === '720' ? `scale=${Math.round(W * 2 / 3 / 2) * 2}:${Math.round(H * 2 / 3 / 2) * 2}:flags=lanczos,` : ''}format=yuv420p[vout]`);
   // musiques
   const mix = [`[${a}]`];
   music.forEach((m, j) => {
@@ -75,7 +75,8 @@ export function buildExport(p, { sources, audioIn, overlays = [], music = [], ou
   });
   const afades = `${gi ? `afade=t=in:d=${f3(gi)},` : ''}${go ? `afade=t=out:st=${f3(T - go)}:d=${f3(go)},` : ''}`;
   fl.push(mix.length > 1 ? `${mix.join('')}amix=inputs=${mix.length}:duration=first:dropout_transition=0:normalize=0,${afades}alimiter=limit=0.95[aout]` : `[${a}]${afades}anull[aout]`);
-  const enc = /nvenc/.test(encoder) ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '19', '-b:v', '0'] : /qsv/.test(encoder) ? ['-c:v', 'h264_qsv', '-global_quality', '20'] : ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18'];
+  const q = { fast: [24, 25, 23, 'veryfast'], high: [16, 17, 15, 'slow'] }[quality] || [19, 20, 18, 'medium'];
+  const enc = /nvenc/.test(encoder) ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', String(q[0]), '-b:v', '0'] : /qsv/.test(encoder) ? ['-c:v', 'h264_qsv', '-global_quality', String(q[1])] : ['-c:v', 'libx264', '-preset', q[3], '-crf', String(q[2])];
   return [...args, '-filter_complex', fl.join(';'), '-map', '[vout]', '-map', '[aout]', '-t', f3(T), '-r', String(fps), ...enc, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', output];
 }
 
@@ -127,7 +128,7 @@ export function createStudio({ root, outputDir, ffmpeg, encoder, send, body, tok
           overlays.push({ file, w: r.w, h: r.h, cx: r.cx, cy: r.cy, start: o.start, dur: Math.min(o.dur, T - o.start), anim: o.anim });
         }
         const music = (p.audio || []).map(m => ({ ...m, file: path.join(media, path.basename(m.file || '')) })).filter(m => fs.existsSync(m.file) && m.start < T);
-        const args = buildExport(p, { sources, audioIn, overlays, music, output: out, encoder: encoder() });
+        const ex = p.export || {}, args = buildExport(p, { sources, audioIn, overlays, music, output: out, encoder: encoder(), fps: ex.fps === 30 ? 30 : 60, res: ex.res === '720' ? '720' : '1080', quality: ex.q });
         job.phase = 'export';
         await new Promise((ok, ko) => {
           proc = spawn(ffmpeg(), args, { windowsHide: true }); let err = '';

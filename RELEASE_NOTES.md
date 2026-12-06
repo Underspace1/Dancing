@@ -1,5 +1,12 @@
 ## Nouveautés
 
+**3.9.0 : montage plus confortable**
+- Glisser-déposer : dépose tes vidéos, images et musiques directement dans le studio, ou glisse une vidéo ou un texte de la bibliothèque à l'endroit voulu de la timeline.
+- Clic droit sur un clip, une piste ou la règle : couper, dupliquer, copier-coller, étendre jusqu'à la fin, vitesse normale, supprimer.
+- Marqueurs (touche M) sur la règle : clic pour y aller, aimantés lors des déplacements de clips.
+- Fenêtre d'export : nom du fichier, résolution (Full HD ou HD), 60 ou 30 images par seconde, qualité rapide, standard ou haute.
+- Indicateur d'enregistrement automatique dans la barre du studio, raccourcis J / K / L.
+
 **3.8.1 : format vertical corrigé**
 - En passant un montage en 9:16 (TikTok) ou en 1:1, la vidéo n'est plus rognée : elle est affichée en entier, sur un fond flou. Le réglage « Remplir (recadré) » reste disponible dans Cadrage pour chaque clip.
 - Une vidéo ajoutée prend automatiquement le bon cadrage selon son format et celui du montage.

@@ -80,8 +80,9 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
   function change(fn) { const b = snap(); fn(); commit(b); }
   function undo() { if (!hist.length) return; fut.push(snap()); P = JSON.parse(hist.pop()); sel = null; scheduleSave(); render(); }
   function redo() { if (!fut.length) return; hist.push(snap()); P = JSON.parse(fut.pop()); sel = null; scheduleSave(); render(); }
-  function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(flushSave, 800); }
-  async function flushSave() { clearTimeout(saveT); if (!P) return; try { const r = await api('/api/studio/save', { project: P }); P.id = r.id; } catch (e) { toast(e.message, true); } }
+  const saved = txt => { if (ui.saved) ui.saved.textContent = txt; };
+  function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(flushSave, 800); saved('Modifications en cours…'); }
+  async function flushSave() { clearTimeout(saveT); if (!P) return; try { const r = await api('/api/studio/save', { project: P }); P.id = r.id; saved('Enregistré'); } catch (e) { saved('Non enregistré'); toast(e.message, true); } }
 
   // ---------- éditeur
   let ui = {};
@@ -113,11 +114,12 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
     ui.zoomIn = el('input', { type: 'range', min: 0, max: 1000, value: zToR(zoom), title: 'Zoom de la timeline (molette)', oninput: e => setZoom(rToZ(+e.target.value)) });
     ui.snap = tool('magnet', 'Magnétisme (N)', () => { snapOn = !snapOn; ui.snap.classList.toggle('on', snapOn); }, snapOn ? 'on' : '');
     ui.grid = tool('grid', 'Repères (G)', () => { guides = !guides; ui.grid.classList.toggle('on', guides); }, guides ? 'on' : '');
-    ui.exportBtn = el('button', { class: 'btn primary', onclick: doExport }, icon('film'), 'Exporter');
+    ui.exportBtn = el('button', { class: 'btn primary', onclick: exportDialog }, icon('film'), 'Exporter');
+    ui.saved = el('span', { class: 'st-saved' }, 'Enregistré');
     ui.view = el('div', { class: 'st-view', 'data-f': P.format }, ui.canvas);
     root.replaceChildren(el('div', { class: 'st-win' },
       dragBar(el('header', { class: 'st-top' }, el('button', { class: 'icon-btn', title: 'Mes montages', onclick: () => { flushSave(); open(); } }, icon('folder')), name, fsel,
-        el('span', { class: 'grow' }), tool('keys', 'Raccourcis clavier (?)', shortcuts), tool('full', 'Plein écran (F11)', toggleFull), ui.exportBtn, el('i', { class: 'st-sep' }), ...winBtns(), el('button', { class: 'icon-btn', onclick: close, title: 'Fermer le studio', 'aria-label': 'Fermer' }, icon('x')))),
+        ui.saved, el('span', { class: 'grow' }), tool('keys', 'Raccourcis clavier (?)', shortcuts), tool('full', 'Plein écran (F11)', toggleFull), ui.exportBtn, el('i', { class: 'st-sep' }), ...winBtns(), el('button', { class: 'icon-btn', onclick: close, title: 'Fermer le studio', 'aria-label': 'Fermer' }, icon('x')))),
       el('div', { class: 'st-main' }, ui.bin,
         el('div', { class: 'st-stage' }, ui.view,
           el('div', { class: 'st-ctrl' }, ui.time, el('span', { class: 'grow' }),
@@ -131,7 +133,7 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
         el('span', { class: 'grow' }),
         tool('minus', 'Dézoomer (-)', () => setZoom(zoom / 1.4)), ui.zoomIn, tool('plus', 'Zoomer (+)', () => setZoom(zoom * 1.4)), tool('fit', 'Ajuster à la fenêtre (Maj+Z)', fitZoom)),
       ui.tl));
-    canvasDrag(); bin(ui.tab || 'video');
+    canvasDrag(); dropZone(); bin(ui.tab || 'video');
   }
 
   // ---------- bibliothèque de médias
@@ -139,31 +141,56 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
     ui.tab = tab;
     const tabs = el('div', { class: 'st-tabs' }, [['video', 'film', 'Vidéos'], ['text', 'sparkles', 'Textes'], ['image', 'image', 'Images'], ['audio', 'radio', 'Musique']].map(([k, ic, l]) => el('button', { class: k === tab ? 'on' : '', onclick: () => bin(k) }, icon(ic), el('span', {}, l))));
     const file = (accept, fn) => { const i = el('input', { type: 'file', accept, multiple: true, hidden: true, onchange: async e => { for (const f of e.target.files) await fn(f); } }); return [i, el('button', { class: 'btn ghost sm st-import', onclick: () => i.click() }, icon('upload'), 'Importer')]; };
-    const upload = async (blob, name) => api('/api/studio/media', blob, { 'x-name': encodeURIComponent(name), 'content-type': 'application/octet-stream' });
     let body;
     if (tab === 'video') {
-      const [inp, btn] = file('video/mp4,video/quicktime,video/webm,.mkv', async f => { toast('Import de ' + f.name + '…'); try { const r = await upload(f, f.name); addVideo({ kind: 'media', file: r.file, label: f.name }); } catch (e) { toast(e.message, true); } });
-      body = [inp, btn, el('div', { class: 'st-items' }, videos().filter(v => !/\(aperçu\)/.test(v.name)).map(v => el('button', { class: 'st-item', title: v.name, onclick: () => addVideo({ name: v.name }) }, icon('film'), el('span', {}, v.name.replace(/\.mp4$/i, '')), el('b', {}, '+'))))];
+      const [inp, btn] = file('video/mp4,video/quicktime,video/webm,.mkv', f => importFile(f));
+      body = [inp, btn, el('div', { class: 'st-items' }, videos().filter(v => !/\(aperçu\)/.test(v.name)).map(v => el('button', { class: 'st-item', title: v.name + ' — clic ou glisser sur la timeline', draggable: true, ondragstart: e => e.dataTransfer.setData('text/x-st', JSON.stringify({ video: v.name })), onclick: () => addVideo({ name: v.name }) }, icon('film'), el('span', {}, v.name.replace(/\.mp4$/i, '')), el('b', {}, '+'))))];
       if (!videos().length) body.push(el('p', { class: 'muted' }, 'Tes vidéos rendues apparaîtront ici.'));
     } else if (tab === 'text') {
-      body = [el('div', { class: 'st-items' }, TEXT_PRESETS.map(pr => el('button', { class: 'st-item st-textpre', onclick: () => addText(pr) }, el('span', { style: `color:${pr.color};font-weight:700` }, pr.label), el('b', {}, '+'))))];
+      body = [el('div', { class: 'st-items' }, TEXT_PRESETS.map(pr => el('button', { class: 'st-item st-textpre', draggable: true, ondragstart: e => e.dataTransfer.setData('text/x-st', JSON.stringify({ text: TEXT_PRESETS.indexOf(pr) })), onclick: () => addText(pr) }, el('span', { style: `color:${pr.color};font-weight:700` }, pr.label), el('b', {}, '+'))))];
     } else if (tab === 'image') {
-      const [inp, btn] = file('image/png,image/jpeg,image/webp,image/gif', async f => { try { const r = await upload(f, f.name); addImage(r.file); } catch (e) { toast(e.message, true); } });
-      body = [inp, btn, el('p', { class: 'muted' }, 'Logo, avatar, sticker : posé par-dessus la vidéo, déplaçable dans l’aperçu.')];
+      const [inp, btn] = file('image/png,image/jpeg,image/webp,image/gif', f => importFile(f));
+      body = [inp, btn, el('p', { class: 'muted' }, 'Logo, avatar, sticker : posé par-dessus la vidéo, déplaçable dans l’aperçu. Tu peux aussi glisser tes fichiers dans le studio.')];
     } else {
-      const [inp, btn] = file('audio/*', async f => { toast('Préparation de ' + f.name + '…'); try { const { blob, dur } = await toWav(f); const r = await upload(blob, f.name.replace(/\.\w+$/, '') + '.wav'); addAudio(r.file, f.name, dur); } catch (e) { toast('Musique illisible : ' + e.message, true); } });
+      const [inp, btn] = file('audio/*', f => importFile(f));
       body = [inp, btn, el('p', { class: 'muted' }, 'MP3, OGG, WAV, M4A… La musique se mélange au son du replay ; règle son volume et ses fondus.')];
     }
     ui.bin.replaceChildren(tabs, el('div', { class: 'st-binbody' }, ...body));
   }
   const atEnd = () => duration(P);
-  async function addVideo(src) {
+  const here = at => at ?? clamp(t, 0, Math.max(0, atEnd() - 1));
+  async function addVideo(src, at) {
     const d = await mediaDuration(src); if (!d) return toast('Vidéo illisible dans l’aperçu.', true);
-    change(() => { P.video.push({ id: uid(), src, in: 0, out: d, srcDur: d, speed: 1, vol: 1, fit: autoFit(src), zoom: 1, fx: 0.5, fy: 0.5, trans: P.video.length ? { type: 'fade', d: 0.5 } : undefined }); sel = { type: 'video', id: P.video.at(-1).id }; });
+    change(() => {
+      const c = { id: uid(), src, in: 0, out: d, srcDur: d, speed: 1, vol: 1, fit: autoFit(src), zoom: 1, fx: 0.5, fy: 0.5, trans: P.video.length ? { type: 'fade', d: 0.5 } : undefined };
+      const i = at == null ? -1 : layout(P.video).findIndex(e => at < (e.start + e.end) / 2);
+      P.video.splice(i < 0 ? P.video.length : i, 0, c); if (P.video[0]) delete P.video[0].trans; sel = { type: 'video', id: c.id };
+    });
   }
-  function addText(pr) { change(() => { const o = { id: uid(), start: clamp(t, 0, Math.max(0, atEnd() - 1)), dur: 3, x: 0.5, ...pr }; delete o.label; P.text.push(o); sel = { type: 'text', id: o.id }; }); }
-  function addImage(file) { change(() => { const o = { id: uid(), file, start: clamp(t, 0, Math.max(0, atEnd() - 1)), dur: 4, x: 0.82, y: 0.16, w: 0.22, anim: 'fade', opacity: 1 }; P.image.push(o); sel = { type: 'image', id: o.id }; }); }
-  function addAudio(file, label, dur) { change(() => { const o = { id: uid(), file, label, start: 0, in: 0, out: dur, srcDur: dur, vol: 0.6, fadeIn: 1, fadeOut: 2 }; P.audio.push(o); sel = { type: 'audio', id: o.id }; }); }
+  function addText(pr, at) { change(() => { const o = { id: uid(), start: here(at), dur: 3, x: 0.5, ...pr }; delete o.label; P.text.push(o); sel = { type: 'text', id: o.id }; }); }
+  function addImage(file, at) { change(() => { const o = { id: uid(), file, start: here(at), dur: 4, x: 0.82, y: 0.16, w: 0.22, anim: 'fade', opacity: 1 }; P.image.push(o); sel = { type: 'image', id: o.id }; }); }
+  function addAudio(file, label, dur, at) { change(() => { const o = { id: uid(), file, label, start: at ?? 0, in: 0, out: dur, srcDur: dur, vol: 0.6, fadeIn: 1, fadeOut: 2 }; P.audio.push(o); sel = { type: 'audio', id: o.id }; }); }
+  const upload = (blob, name) => api('/api/studio/media', blob, { 'x-name': encodeURIComponent(name), 'content-type': 'application/octet-stream' });
+  // import d'un fichier (bouton Importer ou glisser-déposer), posé à l'instant « at » s'il est donné
+  async function importFile(f, at) {
+    try {
+      if (/^video\/|\.(mkv|mov)$/i.test(f.type || f.name)) { toast('Import de ' + f.name + '…'); const r = await upload(f, f.name); await addVideo({ kind: 'media', file: r.file, label: f.name }, at); }
+      else if (/^image\//.test(f.type)) { const r = await upload(f, f.name); addImage(r.file, at); }
+      else if (/^audio\//.test(f.type)) { toast('Préparation de ' + f.name + '…'); const { blob, dur } = await toWav(f); const r = await upload(blob, f.name.replace(/\.\w+$/, '') + '.wav'); addAudio(r.file, f.name, dur, at); }
+      else toast('Format non pris en charge : ' + f.name, true);
+    } catch (e) { toast(e.message, true); }
+  }
+  // fichiers glissés n'importe où dans le studio, éléments de la bibliothèque glissés sur la timeline
+  function dropZone() {
+    const win = root.querySelector('.st-win'), timeAt = ev => { const sc = ui.tl.querySelector('.st-scroll'); if (!sc || !ui.tl.contains(ev.target)) return undefined; return Math.max(0, (ev.clientX - sc.getBoundingClientRect().left - labW() + sc.scrollLeft) / zoom); };
+    win.addEventListener('dragover', ev => { ev.preventDefault(); win.classList.add('st-dropping'); });
+    win.addEventListener('dragleave', ev => { if (ev.target === win || !win.contains(ev.relatedTarget)) win.classList.remove('st-dropping'); });
+    win.addEventListener('drop', async ev => {
+      ev.preventDefault(); win.classList.remove('st-dropping'); const at = timeAt(ev), x = ev.dataTransfer.getData('text/x-st');
+      if (x) { const d = JSON.parse(x); if (d.video) addVideo({ name: d.video }, at); else if (d.text != null) addText(TEXT_PRESETS[d.text], at); return; }
+      for (const f of ev.dataTransfer.files) await importFile(f, at);
+    });
+  }
 
   // ---------- édition
   const find = s => s && P[s.type]?.find(c => c.id === s.id);
@@ -388,13 +415,17 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
     const major = STEPS.find(s => s * zoom >= 90) || 600, minor = major / (major >= 60 || major === 15 ? 3 : major === 0.2 || major === 2 ? 4 : 5);
     const rl = s => major < 1 ? fmt(s) : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
     for (let k = 0, n = Math.round(major / minor); k * minor <= T; k++) ruler.append(k % n ? el('i', { style: `left:${px(k * minor)}px` }) : el('span', { style: `left:${px(k * minor)}px` }, rl(k * minor)));
-    ruler.addEventListener('pointerdown', ev => { const r = ruler.getBoundingClientRect(); const mv = m => seek((m.clientX - r.left) / zoom); mv(ev); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+    for (const m of P.markers || []) ruler.append(el('b', { class: 'st-mark', style: `left:${px(m)}px`, title: 'Marqueur ' + fmt(m) + ' (clic droit : supprimer)', onpointerdown: e => { e.stopPropagation(); seek(m); }, oncontextmenu: e => menu(e, [['Aller au marqueur', '', () => seek(m)], ['Supprimer le marqueur', '', () => change(() => { P.markers = P.markers.filter(x => x !== m); })]]) }));
+    ruler.addEventListener('contextmenu', ev => menu(ev, [['Ajouter un marqueur', 'M', toggleMarker]]));
+    ruler.addEventListener('pointerdown', ev => { if (ev.button) return; const r = ruler.getBoundingClientRect(); const mv = m => seek((m.clientX - r.left) / zoom); mv(ev); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
     const lanes = LANES.map(([type, label, flag]) => {
       const st = lane(type), ln = el('div', { class: `st-lane st-${type}${st.hide || st.mute ? ' dim' : ''}${st.lock ? ' locked' : ''}`, style: `width:${wTot}px` });
       if (type === 'video') for (const e of layout(P.video)) ln.append(block('video', e.clip, e.start, e.end - e.start, srcName(e.clip.src), e.trans));
       else if (type === 'audio') for (const c of P.audio) ln.append(block('audio', c, c.start, c.out - c.in, c.label || c.file));
       else for (const c of P[type]) ln.append(block(type, c, c.start, c.dur, type === 'text' ? c.text.split('\n')[0] : 'Image'));
-      ln.addEventListener('pointerdown', ev => { if (ev.target === ln) { sel = null; const r = ln.getBoundingClientRect(); seek((ev.clientX - r.left) / zoom); render(); } });
+      ln.addEventListener('contextmenu', ev => { if (ev.target !== ln) return; const r = ln.getBoundingClientRect(); seek((ev.clientX - r.left) / zoom);
+        menu(ev, [clip?.type === type ? ['Coller ici', 'Ctrl+V', paste] : null, ['Ajouter un marqueur', 'M', toggleMarker], type === 'text' ? ['Ajouter un titre ici', '', () => addText(TEXT_PRESETS[0], t)] : null]); });
+      ln.addEventListener('pointerdown', ev => { if (ev.button) return; if (ev.target === ln) { sel = null; const r = ln.getBoundingClientRect(); seek((ev.clientX - r.left) / zoom); render(); } });
       const flagBtn = el('button', { class: 'st-lb' + (st[flag] ? ' on' : ''), title: flag === 'hide' ? (st.hide ? 'Afficher la piste' : 'Masquer la piste') : (st.mute ? 'Réactiver le son' : 'Couper le son de la piste'), onclick: () => change(() => { st[flag] = !st[flag]; }) }, icon(flag === 'hide' ? (st.hide ? 'eyeoff' : 'eye') : (st.mute ? 'mute' : 'vol')));
       const lockBtn = el('button', { class: 'st-lb' + (st.lock ? ' on' : ''), title: st.lock ? 'Déverrouiller la piste' : 'Verrouiller la piste', onclick: () => change(() => { st.lock = !st.lock; }) }, icon(st.lock ? 'lock' : 'unlock'));
       return el('div', { class: 'st-row' }, el('div', { class: 'st-lab' }, el('span', {}, label), flagBtn, lockBtn), ln);
@@ -422,11 +453,16 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
       type === 'video' ? filmstrip(c, len) : type === 'audio' ? waveform(c, len) : null,
       el('i', { class: 'st-h l' }), el('span', {}, label, type === 'video' && (c.speed || 1) !== 1 ? el('small', {}, ` ${(c.speed).toFixed(2).replace(/0$/, '')}×`) : null), el('i', { class: 'st-h r' }),
       trans ? el('em', { class: 'st-trans', style: `width:${trans * zoom}px`, title: TRANSITIONS[c.trans.type] }) : null);
+    b.addEventListener('contextmenu', ev => { ev.stopPropagation(); sel = { type, id: c.id }; renderInspector(); const lk = locked(type);
+      menu(ev, [lk ? null : ['Couper au curseur', 'S', split], lk ? null : ['Dupliquer', 'Ctrl+D', duplicate], ['Copier', 'Ctrl+C', copy], clip && !lk ? ['Coller au curseur', 'Ctrl+V', paste] : null,
+        type === 'video' && !lk ? ['Vitesse normale', '', () => change(() => { c.speed = 1; })] : null, type !== 'video' && type !== 'audio' && !lk ? ['Étendre jusqu’à la fin', '', () => change(() => { c.dur = Math.max(0.2, duration(P) - c.start); })] : null,
+        ['Aller au début du clip', '', () => seek(span(type, c)[0])], lk ? null : ['Supprimer', 'Suppr', remove]]); });
     b.addEventListener('pointerdown', ev => {
       ev.stopPropagation(); sel = { type, id: c.id };
+      if (ev.button) { renderInspector(); return; }
       if (locked(type)) { renderInspector(); renderTimeline(); return; }
       const side = ev.target.classList.contains('l') ? 'l' : ev.target.classList.contains('r') ? 'r' : 'm', x0 = ev.clientX, before = snap(), o = structuredClone(c);
-      const pts = () => [t, 0, ...layout(P.video).flatMap(e => [e.start, e.end]), ...P.text.filter(x => x !== c).flatMap(x => [x.start, x.start + x.dur]), ...P.image.filter(x => x !== c).flatMap(x => [x.start, x.start + x.dur]), ...P.audio.filter(x => x !== c).flatMap(x => [x.start, x.start + x.out - x.in])];
+      const pts = () => [t, 0, ...(P.markers || []), ...layout(P.video).flatMap(e => [e.start, e.end]), ...P.text.filter(x => x !== c).flatMap(x => [x.start, x.start + x.dur]), ...P.image.filter(x => x !== c).flatMap(x => [x.start, x.start + x.dur]), ...P.audio.filter(x => x !== c).flatMap(x => [x.start, x.start + x.out - x.in])];
       const snapT = s => { if (!snapOn) return s; let best = null; for (const p of pts()) if (Math.abs(p - s) * zoom < 8 && (best == null || Math.abs(p - s) < Math.abs(best - s))) best = p; return best ?? s; };
       let reorder = null; dragging = true;
       const move = m => {
@@ -517,9 +553,17 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
   }
   function render() { if (!P || !ui.tl) return; renderTimeline(); renderInspector(); }
 
+  function menu(ev, items) {
+    ev.preventDefault(); root.querySelector('.st-menu')?.remove();
+    const m = el('div', { class: 'st-menu', role: 'menu', style: `left:${ev.clientX}px;top:${ev.clientY}px` }, items.filter(Boolean).map(([l, k, fn]) => el('button', { role: 'menuitem', onclick: () => { m.remove(); fn(); } }, el('span', {}, l), k ? el('kbd', {}, k) : null)));
+    root.append(m); const r = m.getBoundingClientRect();
+    if (r.right > innerWidth) m.style.left = innerWidth - r.width - 6 + 'px'; if (r.bottom > innerHeight) m.style.top = innerHeight - r.height - 6 + 'px';
+    const off = e => { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', off, true); } }; setTimeout(() => addEventListener('pointerdown', off, true));
+  }
+  function toggleMarker() { change(() => { const ms = P.markers ||= [], i = ms.findIndex(m => Math.abs(m - t) * zoom < 6); if (i >= 0) ms.splice(i, 1); else { ms.push(+t.toFixed(3)); ms.sort((a, b) => a - b); } }); }
   const KEYS = [['Espace', 'Lecture / pause'], ['← →', 'Image précédente / suivante (Maj : 1 s)'], ['Origine / Fin', 'Début / fin du montage'], ['S ou Ctrl+B', 'Couper au curseur'], ['Q / W', 'Supprimer à gauche / à droite du curseur'],
     ['Suppr', 'Supprimer le clip'], ['Ctrl+C / Ctrl+V', 'Copier / coller au curseur'], ['Ctrl+D', 'Dupliquer'], ['Ctrl+Z / Ctrl+Y', 'Annuler / rétablir'], ['Molette', 'Zoomer la timeline autour du pointeur'],
-    ['Maj+molette', 'Faire défiler la timeline'], ['+ / -', 'Zoomer / dézoomer'], ['Maj+Z', 'Ajuster la timeline à la fenêtre'], ['N', 'Magnétisme'], ['G', 'Repères dans l’aperçu'], ['F11', 'Plein écran'], ['Échap', 'Désélectionner']];
+    ['Maj+molette', 'Faire défiler la timeline'], ['+ / -', 'Zoomer / dézoomer'], ['Maj+Z', 'Ajuster la timeline à la fenêtre'], ['N', 'Magnétisme'], ['G', 'Repères dans l’aperçu'], ['F11', 'Plein écran'], ['M', 'Ajouter / retirer un marqueur'], ['J / K / L', 'Reculer de 2 s / pause / lecture'], ['Clic droit', 'Menu du clip, de la piste ou de la règle'], ['Échap', 'Désélectionner']];
   function shortcuts() {
     const box = el('div', { class: 'st-keys', onclick: e => { if (e.target === box) box.remove(); } }, el('div', { class: 'st-keysbox' }, el('header', {}, el('b', {}, 'Raccourcis clavier'), el('button', { class: 'icon-btn', onclick: () => box.remove(), 'aria-label': 'Fermer' }, icon('x'))),
       el('dl', {}, KEYS.flatMap(([k, d]) => [el('dt', {}, el('kbd', {}, k)), el('dd', {}, d)]))));
@@ -530,14 +574,29 @@ export function createStudio({ el, icon, api, toast, root, videos, bindPlayable,
     if (!P || root.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(), ctl = e.ctrlKey || e.metaKey;
     const act = {
-      ' ': toggle, delete: remove, backspace: remove, escape: () => { if (root.querySelector('.st-keys')) root.querySelector('.st-keys').remove(); else { sel = null; render(); } },
+      ' ': toggle, delete: remove, backspace: remove, escape: () => { const o = root.querySelector('.st-menu, .st-keys'); if (o) o.remove(); else { sel = null; render(); } },
       arrowleft: () => seek(t - (e.shiftKey ? 1 : 1 / 60)), arrowright: () => seek(t + (e.shiftKey ? 1 : 1 / 60)), home: () => seek(0), end: () => seek(duration(P)), f11: toggleFull, '?': shortcuts,
     }[k] || (ctl ? { z: () => (e.shiftKey ? redo() : undo()), y: redo, c: copy, v: paste, d: duplicate, b: split, x: () => { copy(); remove(); } }[k]
-      : { s: split, q: () => trimAt('l'), w: () => trimAt('r'), n: () => ui.snap.click(), g: () => ui.grid.click(), '+': () => setZoom(zoom * 1.4), '=': () => setZoom(zoom * 1.4), '-': () => setZoom(zoom / 1.4), z: () => e.shiftKey && fitZoom() }[k]);
+      : { s: split, q: () => trimAt('l'), w: () => trimAt('r'), n: () => ui.snap.click(), m: toggleMarker, j: () => seek(t - 2), k: stop, l: () => playing || play(), g: () => ui.grid.click(), '+': () => setZoom(zoom * 1.4), '=': () => setZoom(zoom * 1.4), '-': () => setZoom(zoom / 1.4), z: () => e.shiftKey && fitZoom() }[k]);
     if (act) { e.preventDefault(); act(); }
   }
 
   // ---------- export
+  const QUALITY = { fast: 'Rapide (fichier léger)', std: 'Standard', high: 'Haute (fichier lourd)' };
+  function exportDialog() {
+    if (!P.video.length) return toast('Ajoute au moins une vidéo.', true);
+    const ex = P.export ||= {}, [W, H] = FORMATS[P.format], k = ex.res === '720' ? 2 / 3 : 1;
+    const seg = (key, items, def) => el('div', { class: 'seg' }, Object.entries(items).map(([v, l]) => el('button', { class: String(ex[key] ?? def) === v ? 'on' : '', onclick: e => { ex[key] = /^\d+$/.test(v) && key === 'fps' ? +v : v; scheduleSave(); exportDialog(); } }, l)));
+    const box = el('div', { class: 'st-keys', onclick: e => { if (e.target === box) box.remove(); } }, el('div', { class: 'st-keysbox st-exp' },
+      el('header', {}, el('b', {}, 'Exporter le montage'), el('button', { class: 'icon-btn', onclick: () => box.remove(), 'aria-label': 'Fermer' }, icon('x'))),
+      el('label', { class: 'st-f' }, el('span', {}, 'Nom du fichier'), el('input', { value: P.name, maxlength: 80, onchange: e => { P.name = e.target.value.trim() || 'Mon montage'; scheduleSave(); } })),
+      el('div', { class: 'st-f' }, el('span', {}, 'Résolution'), seg('res', { 1080: `${W}×${H} (Full HD)`, 720: `${Math.round(W * 2 / 3)}×${Math.round(H * 2 / 3)} (HD)` }, '1080')),
+      el('div', { class: 'st-f' }, el('span', {}, 'Images par seconde'), seg('fps', { 60: '60 i/s', 30: '30 i/s' }, '60')),
+      el('div', { class: 'st-f' }, el('span', {}, 'Qualité'), seg('q', QUALITY, 'std')),
+      el('p', { class: 'muted st-help' }, `${P.format} · ${fmt(duration(P))} · ${Math.round(W * k)}×${Math.round(H * k)} · H.264 + AAC (MP4). Le fichier arrive dans tes vidéos.`),
+      el('div', { class: 'st-actions' }, el('span', { class: 'grow' }), el('button', { class: 'btn ghost', onclick: () => box.remove() }, 'Annuler'), el('button', { class: 'btn primary', onclick: () => { box.remove(); doExport(); } }, icon('film'), 'Exporter'))));
+    root.querySelector('.st-keys')?.remove(); root.append(box);
+  }
   async function doExport() {
     if (!P.video.length) return toast('Ajoute au moins une vidéo.', true);
     stop(); await flushSave();

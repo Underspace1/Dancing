@@ -1,5 +1,12 @@
 ## What's new
 
+**3.9.0: smoother editing**
+- Drag and drop: drop your videos, images and music straight into the editor, or drag a video or a text from the library to the right spot on the timeline.
+- Right-click a clip, a track or the ruler: split, duplicate, copy and paste, extend to the end, normal speed, delete.
+- Markers (M key) on the ruler: click to jump there, clips snap to them.
+- Export window: file name, resolution (Full HD or HD), 60 or 30 frames per second, fast, standard or high quality.
+- Autosave indicator in the editor bar, J / K / L shortcuts.
+
 **3.8.1: vertical format fixed**
 - Switching an edit to 9:16 (TikTok) or 1:1 no longer crops the video: it is shown in full, over a blurred background. "Fill (cropped)" is still available under Framing for each clip.
 - An added video automatically gets the right framing for its shape and the edit's format.

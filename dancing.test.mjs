@@ -420,3 +420,13 @@ test('studio : réglages de couleur dans l’export et rotation des textes', asy
   const flat = drawText(g, { text: 'x', size: 100 }, 1920, 1080), turned = drawText(g, { text: 'x', size: 100, rot: 90 }, 1920, 1080);
   assert.ok(Math.abs(turned.w - flat.h) < 1e-6 && Math.abs(turned.h - flat.w) < 1e-6);
 });
+
+test('studio : réglages d’export (résolution, images par seconde, qualité)', async () => {
+  const { buildExport } = await import('./studio.mjs');
+  const p = { format: '9:16', video: [{ in: 0, out: 4 }], text: [], image: [], audio: [] };
+  const a = buildExport(p, { sources: ['a'], audioIn: [true], output: 'o.mp4', fps: 30, res: '720', quality: 'fast' });
+  assert.match(a[a.indexOf('-filter_complex') + 1], /scale=720:1280:flags=lanczos,format=yuv420p\[vout\]/);
+  assert.equal(a[a.indexOf('-r') + 1], '30'); assert.equal(a[a.indexOf('-crf') + 1], '23'); assert.equal(a[a.indexOf('-preset') + 1], 'veryfast');
+  const d = buildExport(p, { sources: ['a'], audioIn: [true], output: 'o.mp4' });
+  assert.doesNotMatch(d[d.indexOf('-filter_complex') + 1], /lanczos/); assert.equal(d[d.indexOf('-crf') + 1], '18');
+});
