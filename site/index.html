@@ -11,13 +11,14 @@
   <meta name="theme-color" content="#0a0a0c">
   <link rel="icon" href="assets/favicon.svg">
   <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top">
   <nav class="nav">
     <a href="#fonctions">Fonctionnalités</a>
     <a href="#catalogue">Catalogue</a>
+    <a href="#confidentialite">Confidentialité</a>
     <a href="#film">Vidéo</a>
     <a href="#presets">Presets</a>
     <a href="#faq">FAQ</a>
@@ -28,7 +29,7 @@
   </a>
   <div class="top-r">
     <a class="lnk" href="https://github.com/Underspace1/Dancing">GitHub</a>
-    <a class="pill" href="https://github.com/Underspace1/Dancing/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger</a>
+    <a class="pill" href="https://github.com/Underspace1/Dancing/releases/latest" data-download><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger</a>
   </div>
 </header>
 
@@ -37,7 +38,7 @@
   <h1>Tes replays osu!, prêts à poster.</h1>
   <div class="hero-sub">
     <p>Un renderer gratuit pour Windows : glisse un .osr, choisis ton overlay, exporte. danser et tosu inclus, rien à configurer.</p>
-    <a class="pill big" href="https://github.com/Underspace1/Dancing/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger <small>v3.7.2 · Windows</small></a>
+    <a class="pill big" href="https://github.com/Underspace1/Dancing/releases/latest" data-download><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger <small data-version>v3.7.2 · Windows</small></a>
   </div>
 
   <div class="deck" id="deck">
@@ -46,7 +47,7 @@
       <img class="on" src="assets/s-app-taiko.webp" width="1600" height="1000" alt="Dancing! : éditeur de rendu, replay taiko">
       <img data-src="assets/s-app-catch.webp" width="1600" height="1000" alt="Rendu d'un replay osu!catch">
       <img data-src="assets/s-app-analyzer.webp" width="1600" height="1000" alt="Replay Analyzer : chaque miss expliqué">
-      <img data-src="assets/s-app-vs.webp" width="1600" height="1000" alt="Mode VS : jusqu'à 4 joueurs sur la même map">
+      <img data-src="assets/s-app-vs.webp" width="1600" height="1000" alt="Mode VS : jusqu'à 10 joueurs sur la même map">
       <img data-src="assets/s-store.webp" width="1600" height="994" alt="Bibliothèque de widgets">
     </figure>
   </div>
@@ -63,8 +64,8 @@
   <p class="hint">Fais défiler la molette sur l'aperçu pour changer d'écran</p>
 
   <div class="hero-foot">
-    <span>Gratuit · Windows 10 &amp; 11 · <b>Open source</b></span>
-    <span>osu! · mania · taiko · catch · Quaver</span>
+    <span>Gratuit · Windows 10 &amp; 11<span id="dl" hidden> · <b data-count>0</b> téléchargements</span></span>
+    <span>Aucun compte · Aucun pistage</span>
   </div>
 </section>
 
@@ -72,13 +73,8 @@
 
 <section class="sec" id="fonctions">
   <div class="sec-head">
-    <span class="kick">Comment ça marche</span>
-    <h2>Du replay à la vidéo en trois gestes.</h2>
-  </div>
-  <div class="steps">
-    <div><i>01</i><h3>Glisse</h3><p>Dépose un .osr ou un .qr. La map, le skin et les mods sont retrouvés tout seuls.</p></div>
-    <div><i>02</i><h3>Choisis</h3><p>Un preset, ton overlay, tes widgets. L'aperçu se met à jour en direct.</p></div>
-    <div><i>03</i><h3>Exporte</h3><p>Un clic, la vidéo est prête. Publie-la sans quitter l'app.</p></div>
+    <h2>Pensé pour tout ce que tu fais d'un replay.</h2>
+    <p>Overlay, modes de jeu, duels, analyse, montage, partage : tout est dans la même app.</p>
   </div>
   <div class="feats">
   <div class="feat">
@@ -102,10 +98,10 @@
   </div>
 
   <div class="feat">
-    <div class="shot"><img loading="lazy" src="assets/s-app-vs.webp" alt="Jusqu'à 4 joueurs sur la même map."></div>
+    <div class="shot"><img loading="lazy" src="assets/s-app-vs.webp" alt="Jusqu'à 10 joueurs sur la même map."></div>
     <div>
       <span class="tag">Mode VS</span>
-      <h3>Jusqu'à 4 joueurs sur la même map.</h3>
+      <h3>Jusqu'à 10 joueurs sur la même map.</h3>
       <p>Mets tes replays face à ceux de tes potes : les scores défilent côte à côte, chaque dépassement est signalé et le vainqueur s'affiche à la fin.</p>
       <ul class="pts"><li>Classement en direct et graphique de l'écart</li><li>Fonctionne avec tes replays ou des .osr ajoutés</li><li>Exporté comme n'importe quelle vidéo</li></ul>
     </div>
@@ -145,8 +141,8 @@
 
 <section class="sec" id="film">
   <div class="sec-head">
-    <span class="kick">Vidéo</span>
     <h2>Ce qui sort de Dancing!, sans retouche.</h2>
+    <p>La vidéo de présentation, rendue avec Dancing! lui-même.</p>
   </div>
   <div class="film">
     <video src="assets/pub.mp4" poster="assets/pub-poster.jpg" preload="none" controls playsinline></video>
@@ -158,40 +154,89 @@
   </div>
 </section>
 
-<section class="sec" id="catalogue">
+<section class="sec how" id="comment">
+  <div class="how-text">
+    <h2>Du replay à la vidéo en trois gestes.</h2>
+    <ol class="hsteps" id="hsteps">
+      <li><h3>Glisse ton replay</h3><p>Un .osr ou un .qr. Dancing! trouve tout seul ton dossier osu! ou Quaver, la map, le skin et les mods.</p></li>
+      <li><h3>Choisis ton style</h3><p>Un preset, l'overlay, les widgets. L'aperçu de 12 secondes te montre le résultat avant le rendu.</p></li>
+      <li><h3>Exporte et publie</h3><p>Un clic sur <kbd>Exporter la vidéo</kbd>, puis <kbd>Publier</kbd> pour l'envoyer sur YouTube ou TikTok.</p></li>
+    </ol>
+  </div>
+  <figure class="how-pic" id="hpic">
+    <img class="on" loading="lazy" src="assets/s-app-catch.webp" alt="La liste des replays dans Dancing!">
+    <img loading="lazy" src="assets/s-store.webp" alt="Le choix des widgets">
+    <img loading="lazy" src="assets/s-overlay.webp" alt="La vidéo exportée">
+  </figure>
+</section>
+
+<section class="sec catalog" id="catalogue" data-view="grid" data-g="all">
   <div class="sec-head">
-    <span class="kick">Et tout le reste</span>
-    <h2>Le catalogue complet, en un coup d'œil.</h2>
+    <h2>Tout ce que fait Dancing!</h2>
+    <p>34 fonctions rangées en six familles. Survole une branche pour la suivre, ou passe en grille.</p>
   </div>
-  <div class="chips" id="chips">
-    <button class="on" data-f="all">Tout</button>
-    <button data-f="rendu">Rendu</button>
-    <button data-f="overlay">Overlays</button>
-    <button data-f="vs">VS &amp; Studio</button>
-    <button data-f="analyse">Analyse</button>
-    <button data-f="modes">Modes</button>
-    <button data-f="partage">Partage</button>
+  <div class="tree" id="tree">
+    <svg class="wires" id="wires" aria-hidden="true"></svg>
+    <div class="nodes">
+      <button class="node root" data-g="all" aria-pressed="true">Dancing! <span>34</span></button>
+      <button class="node" data-g="rendu" aria-pressed="false">Rendu <span>6</span></button>
+      <button class="node" data-g="overlays" aria-pressed="false">Overlays <span>8</span></button>
+      <button class="node" data-g="modes" aria-pressed="false">Modes <span>5</span></button>
+      <button class="node" data-g="vs" aria-pressed="false">VS &amp; Studio <span>5</span></button>
+      <button class="node" data-g="analyse" aria-pressed="false">Analyse <span>4</span></button>
+      <button class="node" data-g="app" aria-pressed="false">App <span>6</span></button>
+    </div>
+    <ul class="its" id="its">
+      <li class="it" data-g="rendu" data-img="assets/s-app-taiko.webp"><h3>Glisser, exporter</h3><p>Dépose un .osr : map, skin et mods sont retrouvés tout seuls.</p></li>
+      <li class="it" data-g="rendu" data-img="assets/s-app-taiko.webp"><h3>Aperçu 12 s</h3><p>Un extrait rapide avant de lancer le rendu complet.</p></li>
+      <li class="it" data-g="rendu" data-img="assets/s-app-taiko.webp"><h3>Rendu parallèle</h3><p>La vidéo est rendue en tranches simultanées, relancées si l'une plante.</p></li>
+      <li class="it" data-g="rendu" data-img="assets/s-overlay.webp"><h3>Flou de mouvement</h3><p>Calculé sur la carte graphique, pour des curseurs fluides.</p></li>
+      <li class="it" data-g="rendu" data-img="assets/s-intro.webp"><h3>Musique de la map</h3><p>Elle accompagne aussi l'intro et l'écran de fin.</p></li>
+      <li class="it" data-g="rendu" data-img="assets/s-app-taiko.webp"><h3>Mises à jour en un clic</h3><p>Proposées au démarrage. Réglages, vidéos et widgets gardés.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-overlay.webp"><h3>Overlay tournoi</h3><p>Score, combo, pp en direct et si FC, barre d'erreur, touches.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-overlay.webp"><h3>Classement global</h3><p>Le classement de la map s'affiche sans rien configurer.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-store.webp"><h3>Presets</h3><p>Référence, Néon, Glacier, Ambre, Tournoi… tous modifiables.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-intro.webp"><h3>Intro animée</h3><p>La carte de la map avant le replay.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-resultats.webp"><h3>Écran de fin</h3><p>Style Loupe ou Classique, score détaillé et classement.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-store.webp"><h3>Store de widgets</h3><p>PP Gauge, UR Bar, Strain Graph… en verre dépoli.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-store.webp"><h3>Créateur sans code</h3><p>Fabrique tes propres widgets, sans écrire une ligne.</p></li>
+      <li class="it" data-g="overlays" data-img="assets/s-store.webp"><h3>Widgets importés</h3><p>HTML, CSS, image, GIF ou ZIP, animés par les données du replay.</p></li>
+      <li class="it" data-g="modes" data-img="assets/s-overlay.webp"><h3>osu!</h3><p>Rendu par danser, overlay Dancing! par-dessus.</p></li>
+      <li class="it" data-g="modes" data-img="assets/s-app-taiko.webp"><h3>osu!mania</h3><p>Colonnes, notes longues, thèmes d'overlay exclusifs.</p></li>
+      <li class="it" data-g="modes" data-img="assets/s-app-taiko.webp"><h3>osu!taiko</h3><p>Tambour, don / kat, roulements et swells.</p></li>
+      <li class="it" data-g="modes" data-img="assets/s-app-catch.webp"><h3>osu!catch</h3><p>Fruits, gouttes, bananes et hyperdash.</p></li>
+      <li class="it" data-g="modes" data-img="assets/s-app-taiko.webp"><h3>Quaver</h3><p>Replays .qr rendus par le moteur mania, analyse comprise.</p></li>
+      <li class="it" data-g="vs" data-img="assets/s-app-vs.webp"><h3>Mode VS</h3><p>Jusqu'à 10 replays de la même map face à face.</p></li>
+      <li class="it" data-g="vs" data-img="assets/s-app-vs.webp"><h3>Courbes de classement</h3><p>Chaque dépassement est repéré et affiché.</p></li>
+      <li class="it" data-g="vs" data-img="assets/s-app-vs.webp"><h3>Studio multipiste</h3><p>Coupes, transitions, textes animés, images, musique, zoom.</p></li>
+      <li class="it" data-g="vs" data-img="assets/s-app-vs.webp"><h3>Clip vertical rapide</h3><p>Les moments forts repérés et montés en 1080×1920.</p></li>
+      <li class="it" data-g="vs" data-img="assets/s-app-vs.webp"><h3>Trois formats</h3><p>Export 16:9, 9:16 ou carré.</p></li>
+      <li class="it" data-g="analyse" data-img="assets/s-app-analyzer.webp"><h3>Replay Analyzer</h3><p>Chaque miss et slider break avec sa raison.</p></li>
+      <li class="it" data-g="analyse" data-img="assets/s-app-analyzer.webp"><h3>Ralenti et traînée</h3><p>Le moment exact rejoué, curseur compris.</p></li>
+      <li class="it" data-g="analyse" data-img="assets/s-app-analyzer.webp"><h3>Écart de frappe</h3><p>Moyenne et répartition de tes frappes.</p></li>
+      <li class="it" data-g="analyse" data-img="assets/s-app-analyzer.webp"><h3>Relax et Autopilot</h3><p>Les deux mods sont lus correctement.</p></li>
+      <li class="it" data-g="app" data-img="assets/s-overlay.webp"><h3>Overlay en jeu</h3><p>Place l'overlay tournoi sur l'écran d'osu! via tosu.</p></li>
+      <li class="it" data-g="app" data-img="assets/s-store.webp"><h3>Partage de presets</h3><p>Un lien ou un fichier .dancing, widgets compris.</p></li>
+      <li class="it" data-g="app" data-img="assets/s-app-vs.webp"><h3>YouTube et TikTok</h3><p>Publication directe, titre et description proposés.</p></li>
+      <li class="it" data-g="app" data-img="assets/s-app-taiko.webp"><h3>Thèmes</h3><p>Studio, Nuit, Papier, Arcade, Graphite.</p></li>
+      <li class="it" data-g="app" data-img="assets/s-app-taiko.webp"><h3>Français et anglais</h3><p>Choisi tout seul selon la langue de Windows.</p></li>
+      <li class="it" data-g="app" data-img="assets/s-app-taiko.webp"><h3>Visite guidée</h3><p>Au premier lancement, l'app te montre tout.</p></li>
+    </ul>
   </div>
-  <div class="grid" id="grid">
-    <article data-t="rendu"><h3>Glisser, exporter</h3><p>Dépose un .osr : la map, le skin et le mod sont détectés. Un clic pour la vidéo.</p><span>Rendu</span></article>
-    <article data-t="rendu"><h3>Rendu parallèle</h3><p>La vidéo est découpée en tranches rendues en même temps, avec reprise automatique si une tranche plante.</p><span>Rendu</span></article>
-    <article data-t="overlay"><h3>Overlay façon tournoi</h3><p>Score, accuracy, combo, pp en direct, classement global de la map et barre d'erreur.</p><span>Overlays</span></article>
-    <article data-t="overlay"><h3>Widgets en verre</h3><p>Une bibliothèque de widgets à placer où tu veux, et un éditeur pour créer les tiens.</p><span>Overlays</span></article>
-    <article data-t="overlay"><h3>Intro &amp; écran de fin</h3><p>Carte de la map en ouverture, résultats animés et zoom sur les moments clés à la fin.</p><span>Overlays</span></article>
-    <article data-t="vs"><h3>Mode VS</h3><p>Jusqu'à 4 replays de la même map côte à côte, avec dépassements et vainqueur.</p><span>VS &amp; Studio</span></article>
-    <article data-t="vs"><h3>Studio de montage</h3><p>Coupe, enchaîne plusieurs replays, ajoute titres et textes, sans quitter l'app.</p><span>VS &amp; Studio</span></article>
-    <article data-t="analyse"><h3>Replay Analyzer</h3><p>Chaque miss expliqué : trop tôt, trop tard, curseur hors du cercle. Relax et Autopilot compris.</p><span>Analyse</span></article>
-    <article data-t="modes"><h3>osu!mania &amp; Quaver</h3><p>Rendu natif des colonnes, notes longues et jugements, avec son propre overlay.</p><span>Modes</span></article>
-    <article data-t="modes"><h3>Taiko &amp; Catch</h3><p>Tambour, rouleaux, fruits, hyperdash : les deux modes ont leur propre rendu.</p><span>Modes</span></article>
-    <article data-t="partage"><h3>YouTube &amp; TikTok</h3><p>Publie ta vidéo directement depuis Dancing!, sans repasser par le navigateur.</p><span>Partage</span></article>
-    <article data-t="partage"><h3>Presets partagés</h3><p>Exporte ton style en un lien, importe celui des autres en un clic.</p><span>Partage</span></article>
+  <div class="bar">
+    <div class="chips" id="chips"><button class="on" data-g="all">Tout</button><button data-g="rendu">Rendu</button><button data-g="overlays">Overlays</button><button data-g="modes">Modes</button><button data-g="vs">VS &amp; Studio</button><button data-g="analyse">Analyse</button><button data-g="app">App</button></div>
+    <div class="views">
+      <button data-v="tree" aria-label="Vue en arbre" title="Arbre"><svg viewBox="0 0 24 24"><path d="M4 12h5m0 0V6h6M9 12v6h6M15 6h4M15 18h4M9 12h10"/></svg></button>
+      <button data-v="grid" aria-label="Vue en grille" title="Grille"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
+    </div>
   </div>
+  <div class="tip" id="tip" hidden><img alt=""><b></b><span></span></div>
 </section>
 
 <section class="sec" id="presets">
   <div class="sec-head">
-    <span class="kick">Presets</span>
-    <h2>Six styles prêts à l'emploi. Les tiens en plus.</h2>
+    <h2>Six styles prêts à l'emploi.</h2>
+    <p>Chacun se modifie entièrement : couleurs, formes, disposition à la souris.</p>
   </div>
   <div class="rail">
     <figure><img loading="lazy" src="assets/preset-tournoi.jpg" alt=""><figcaption>Tournoi</figcaption></figure>
@@ -207,16 +252,57 @@
 <section class="sec">
   <div class="stats">
     <div><b>5</b><span>modes et jeux</span></div>
-    <div><b>4</b><span>joueurs en VS</span></div>
+    <div><b>10</b><span>joueurs en VS</span></div>
     <div><b>6</b><span>presets prêts</span></div>
     <div><b>0 €</b><span>gratuit, pour toujours</span></div>
   </div>
 </section>
 
+<section class="sec news" id="nouveautes" hidden>
+  <div class="sec-head">
+    <h2>Nouveautés</h2>
+    <p id="news-date">La dernière version, directement depuis GitHub.</p>
+  </div>
+  <div class="news-row">
+    <p class="big-num" id="news-ver" aria-hidden="true"></p>
+    <div class="notes">
+      <div id="news-body"></div>
+      <a class="arrow" id="news-link" href="https://github.com/Underspace1/Dancing/releases">Toutes les versions</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="confidentialite">
+  <div class="sec-head">
+    <h2>Aucun compte, aucun pistage.</h2>
+    <p>Dancing! tourne sur ton PC. Voici exactement à qui il parle.</p>
+  </div>
+  <div class="lists">
+    <div>
+      <h3>Ce que fait Dancing!</h3>
+      <ul>
+        <li>Rend tes vidéos sur ton PC, avec danser, tosu et ffmpeg fournis.</li>
+        <li>Contacte <code>osu.ppy.sh</code> pour les infos de la map et le classement global (ou Gatari / Akatsuki pour leurs replays).</li>
+        <li>Vérifie les mises à jour sur GitHub, et ne les installe que si tu cliques.</li>
+        <li>Envoie une vidéo sur YouTube ou TikTok seulement quand tu cliques sur Publier, avec ta propre application développeur.</li>
+      </ul>
+    </div>
+    <div class="never">
+      <h3>Ce que Dancing! ne fait jamais</h3>
+      <ul>
+        <li>Ne te demande pas de compte Dancing! : il n'y en a pas.</li>
+        <li>N'envoie ni statistiques ni pistage d'utilisation.</li>
+        <li>N'envoie pas tes replays sur un serveur pour les rendre.</li>
+        <li>Ne modifie pas ton installation d'osu! ni tes skins.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="faq">
   <div class="sec-head">
-    <span class="kick">FAQ</span>
     <h2>Questions fréquentes.</h2>
+    <p>Une autre question ? Ouvre une issue sur GitHub.</p>
   </div>
   <div class="faq">
     <details><summary>C'est gratuit ?</summary><p>Oui, entièrement, sans compte. Le code est sur GitHub.</p></details>
@@ -229,14 +315,14 @@
 
 <section class="cta">
   <h2>Ton prochain replay mérite mieux qu'un enregistrement d'écran.</h2>
-  <a class="pill big" href="https://github.com/Underspace1/Dancing/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger Dancing!</a>
+  <a class="pill big" href="https://github.com/Underspace1/Dancing/releases/latest" data-download><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger Dancing!</a>
 </section>
 </main>
 
 <footer class="foot">
-  <span>Dancing! · pas affilié à osu! ni à ppy</span>
+  <span>Dancing! · pas affilié à osu! ni à ppy · aucun pistage</span>
   <span><a href="https://github.com/Underspace1/Dancing">GitHub</a> · <a href="https://github.com/Underspace1/Dancing/releases">Versions</a></span>
 </footer>
-<script src="main.js?v=4" defer></script>
+<script src="main.js?v=5" defer></script>
 </body>
 </html>
