@@ -76,7 +76,7 @@ export function createAnalyzerView({ el, icon, api, toast }) {
     list.replaceChildren(...(items.length ? items.map(({ m, i }, k) => el('button', { class: 'az-miss' + (i === A.sel ? ' on' : '') + ' ' + m.kind, onclick: () => pick(i) },
       el('span', { class: 'az-n' }, String(k + 1)),
       el('div', {}, el('b', {}, m.kind === 'miss' ? 'Miss' : 'Slider break', el('em', {}, ' · ' + fmtT(m.t - A.d.meta.start))),
-        el('small', {}, m.reason + detail(m))))) : [el('p', { class: 'muted az-empty' }, A.d.misses.length ? 'Rien dans ce filtre.' : 'Aucun miss : full combo !')]));
+        el('small', {}, m.reason + detail(m))))) : [el('p', { class: 'muted az-empty' }, A.d.misses.length ? 'Rien dans ce filtre.' : 'Aucun miss (full combo)')]));
   }
   const detail = m => {
     const out = [];

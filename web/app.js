@@ -438,7 +438,7 @@ const TOUR = [
   ['#btnEdit', 'La disposition', 'Déplace chaque élément de l’overlay à la souris, la molette change sa taille.'],
   ['#tabs', 'Les réglages', 'Style pour les presets et les couleurs, Vidéo pour la qualité et les scènes, Montage pour tes clips, Plus pour le reste.'],
   ['.export-actions', 'L’export', 'Vérifie avec l’aperçu de 12 s, puis exporte : la vidéo arrive dans le dossier videos/.'],
-  ['.tabs button[data-t=montage]', 'Les clips TikTok', 'Les moments forts sont détectés tout seuls : exporte-les en vertical, avec intro, fin et légende.'],
+  ['.tabs button[data-t=montage]', 'Les clips TikTok', 'Les moments forts sont détectés automatiquement. Exporte-les en vertical, avec intro, fin et légende.'],
   ['#btnVs', 'Le mode VS', 'Mets plusieurs replays de la même map face à face : classement qui évolue, dépassements, puis une vidéo avec tous les curseurs.'],
   ['#btnAnalyze', 'Le Replay Analyzer', 'Chaque miss expliqué : où était ton curseur, trop tôt, trop tard, clic à côté. Rejoue l’erreur au ralenti.'],
   ['#btnIngame', 'L’overlay en jeu', 'Place tes overlays sur l’écran d’osu!, règle-les et lance-les en jeu avec tosu.'],
@@ -1009,7 +1009,7 @@ function openShare(base) {
     try {
       const r = await api('/api/share/link', { preset: preset() });
       await navigator.clipboard?.writeText(r.web).catch(() => {});
-      out.replaceChildren(el('div', { class: 'share-res' }, icon('check'), el('b', {}, 'Lien copié !'), el('span', { class: 'muted' }, 'Colle-le sur Discord, YouTube, où tu veux : un clic dessus ouvre le preset dans Dancing!.')),
+      out.replaceChildren(el('div', { class: 'share-res' }, icon('check'), el('b', {}, 'Lien copié'), el('span', { class: 'muted' }, 'Colle-le sur Discord, YouTube, où tu veux : un clic dessus ouvre le preset dans Dancing!.')),
         el('input', { class: 'share-link', readonly: true, value: r.web, onclick: e => e.target.select() }),
         el('div', { class: 'muted share-small' }, 'Lien direct vers l’appli : ', el('code', {}, r.app.length > 70 ? r.app.slice(0, 70) + '…' : r.app), ' ',
           el('button', { class: 'chip-btn', onclick: () => navigator.clipboard?.writeText(r.app).then(() => toast('Lien dancing:// copié')) }, 'copier')),

@@ -4,6 +4,11 @@
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
   // ---- textes d’aide resserrés (3.7.3)
+  'Les moments forts sont détectés automatiquement. Exporte-les en vertical, avec intro, fin et légende.': 'Highlights are detected automatically. Export them vertically, with intro, outro and caption.',
+  'Lien copié': 'Link copied',
+  'Vidéo publiée sur YouTube': 'Video published on YouTube',
+  'Vidéo envoyée dans ta boîte TikTok': 'Video sent to your TikTok inbox',
+  'Aucun miss (full combo)': 'No misses (full combo)',
   'Carte de la map et du joueur affichée avant le replay.': 'Map and player card shown before the replay.',
   'Rang, score, statistiques et classement après le replay.': 'Rank, score, stats and leaderboard after the replay.',
   'Apparence de l’interface. Les réglages de rendu ne sont pas modifiés.': 'Interface appearance. Render settings are not affected.',

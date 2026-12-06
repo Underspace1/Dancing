@@ -104,10 +104,10 @@ export function createPublishView({ el, icon, api, toast, modal }) {
     if (j.error) return el('div', { class: 'pub-body' }, el('p', { class: 'hint' }, icon('alert'), el('span', {}, j.error)), el('button', { class: 'btn ghost', onclick: () => { delete box.dataset.sent; draw(); } }, 'Réessayer'));
     const r = j.result || {};
     return el('div', { class: 'pub-body pub-done' }, icon('check'),
-      j.platform === 'youtube' ? el('div', {}, el('b', {}, 'Vidéo en ligne sur YouTube !'), el('div', {}, el('a', { class: 'ext', href: r.url, target: '_blank' }, r.url)),
+      j.platform === 'youtube' ? el('div', {}, el('b', {}, 'Vidéo publiée sur YouTube'), el('div', {}, el('a', { class: 'ext', href: r.url, target: '_blank' }, r.url)),
         r.privacy === 'private' ? el('p', { class: 'muted share-small' }, 'Elle est en privé (projet Google non vérifié) : passe-la en public dans YouTube Studio.') : null,
         el('button', { class: 'chip-btn', onclick: () => navigator.clipboard?.writeText(r.url).then(() => toast('Lien copié')) }, 'copier le lien'))
-        : el('div', {}, el('b', {}, r.pending ? 'Vidéo envoyée, TikTok la prépare.' : 'Vidéo envoyée dans ta boîte TikTok !'), el('p', { class: 'muted share-small' }, 'Ouvre l’appli TikTok : une notification t’attend pour finir la publication. La légende est dans ton presse-papiers.')));
+        : el('div', {}, el('b', {}, r.pending ? 'Vidéo envoyée, TikTok la prépare.' : 'Vidéo envoyée dans ta boîte TikTok'), el('p', { class: 'muted share-small' }, 'Ouvre l’appli TikTok : une notification t’attend pour finir la publication. La légende est dans ton presse-papiers.')));
   }
   return { open };
 }

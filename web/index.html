@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dancing!</title>
+  <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -30,7 +31,7 @@
     <div class="seg" id="libSeg"><button class="on" data-v="replays">Replays</button><button data-v="videos">Vidéos <em id="videoCount"></em></button><span class="thumb"></span></div>
     <div class="lib-view on" id="lib-replays">
       <div class="lib-tools">
-        <div class="search"><i data-i="search"></i><input id="q" placeholder="Joueur, map, difficulté…" autocomplete="off"></div>
+        <div class="search"><i data-i="search"></i><input id="q" aria-label="Rechercher un replay" placeholder="Joueur, map, difficulté…" autocomplete="off"></div>
         <label class="icon-btn import" id="drop" data-tip="Importer un replay .osr ou .qr (ou glisse-le dans la fenêtre)" aria-label="Importer un replay"><input type="file" id="file" accept=".osr,.qr" hidden><i data-i="plus"></i></label>
       </div>
       <div class="list" id="replayList"></div>
