@@ -4,372 +4,168 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dancing! — tes replays osu! en vidéo</title>
-  <meta name="description" content="Dancing! transforme tes replays osu! en vidéos : overlay façon tournoi, intro, écran de fin, classement global de la map, widgets en verre et osu!mania. danser et tosu inclus. Gratuit, pour Windows.">
+  <meta name="description" content="Dancing! transforme tes replays osu! en vidéos : overlays, widgets, mode VS, studio de montage, Replay Analyzer. osu!, mania, taiko, catch et Quaver. Gratuit, pour Windows.">
   <meta property="og:title" content="Dancing! — tes replays osu! en vidéo">
   <meta property="og:description" content="Glisse un .osr, choisis ton overlay, exporte. Gratuit, pour Windows.">
-  <meta property="og:image" content="assets/fin-loupe.jpg">
-  <meta name="theme-color" content="#0b0b0d">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/inter-tight-800.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/layer-replay.webp" as="image">
+  <meta property="og:image" content="https://dancing.click/assets/s-overlay.webp">
+  <meta name="theme-color" content="#f2f2ef">
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head>
 <body>
-  <a class="skip" href="#contenu">Aller au contenu</a>
+<header class="top">
+  <nav class="nav">
+    <a href="#fonctions">Fonctionnalités</a>
+    <a href="#film">Vidéo</a>
+    <a href="#presets">Presets</a>
+    <a href="#nouveautes">Nouveautés</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a class="brand" href="#">
+    <b>Dancing!</b>
+    <span>osu! replay renderer<br>for Windows</span>
+  </a>
+  <div class="top-r">
+    <a class="lnk" href="https://github.com/Underspace1/Dancing">GitHub</a>
+    <a class="pill" href="https://github.com/Underspace1/Dancing/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger</a>
+  </div>
+</header>
 
-  <header class="top">
-    <a class="brand" href="#" aria-label="Dancing!, accueil">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="6.5"/></svg>
-      <span>Dancing!</span>
-    </a>
-    <nav class="nav" aria-label="Sections">
-      <a href="#anatomie">Anatomie</a>
-      <a href="#capot">Sous le capot</a>
-      <a href="#fonctions">Fonctions</a>
-      <a href="#presets">Presets</a>
-      <a href="#faq">Questions</a>
-    </nav>
-    <a class="btn btn-sm" href="https://github.com/Underspace1/Dancing/releases/latest" data-dl>Télécharger</a>
-  </header>
+<main>
+<section class="hero">
+  <h1>Tes replays osu!, prêts à poster.</h1>
+  <div class="hero-sub">
+    <p>Un renderer gratuit pour Windows : glisse un .osr, choisis ton overlay, exporte. danser et tosu inclus, rien à configurer.</p>
+    <a class="pill big" href="https://github.com/Underspace1/Dancing/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger <small>v3.7.2 · Windows</small></a>
+  </div>
 
-  <main id="contenu">
-    <!-- Ouverture -->
-    <section class="hero">
-      <p class="pill"><span class="pill-dot" aria-hidden="true"></span>Gratuit pour Windows 10 et 11<span class="pill-ver" data-ver hidden></span></p>
-      <h1 class="hero-title">Tes replays osu!, <em class="hl">montés comme une vidéo de tournoi.</em></h1>
-      <div class="hero-foot">
-        <p class="lead">Glisse un .osr, choisis ton overlay, exporte. Dancing! rejoue la partie avec danser, dessine l’overlay image par image et sort une vidéo prête à poster.</p>
-        <div class="cta">
-          <a class="btn btn-lg" href="https://github.com/Underspace1/Dancing/releases/latest" data-dl>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7H3zM11.5 4.3 21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zM11.5 12.6H21V21l-9.5-1.3z"/></svg>
-            Télécharger pour Windows
-          </a>
-          <a class="link" href="https://github.com/Underspace1/Dancing/releases/latest" data-dl-quaver>Version Quaver</a>
-          <a class="link" href="#film">Voir le résultat <span aria-hidden="true">↓</span></a>
-        </div>
-        <ul class="checks">
-          <li>Un seul fichier, rien d’autre à installer</li>
-          <li>Mises à jour en un clic</li>
-          <li>Windows 10 et 11 · 64 bits</li>
-        </ul>
-      </div>
-    </section>
+  <div class="deck" id="deck">
+    <div class="ghost g2"></div><div class="ghost g1"></div>
+    <figure class="win">
+      <img class="on" src="assets/s-app-taiko.webp" width="1600" height="1000" alt="Dancing! : éditeur de rendu, replay taiko">
+      <img data-src="assets/s-app-catch.webp" width="1600" height="1000" alt="Rendu d'un replay osu!catch">
+      <img data-src="assets/s-app-analyzer.webp" width="1600" height="1000" alt="Replay Analyzer : chaque miss expliqué">
+      <img data-src="assets/s-app-vs.webp" width="1600" height="1000" alt="Mode VS : jusqu'à 4 joueurs sur la même map">
+      <img data-src="assets/s-store.webp" width="1600" height="994" alt="Bibliothèque de widgets">
+    </figure>
+  </div>
 
-    <div class="compat" aria-label="Compatible avec">
-      <span>danser</span><i></i><span>tosu</span><i></i><span>ffmpeg</span><i></i><span>osu! stable &amp; lazer</span><i></i><span>OBS</span><i></i><span>TikTok</span>
-    </div>
+  <div class="dock" role="tablist" aria-label="Aperçus">
+    <button class="on" role="tab" data-i="0">Éditeur</button>
+    <button role="tab" data-i="1">Catch</button>
+    <button role="tab" data-i="2">Analyzer</button>
+    <button role="tab" data-i="3">VS</button>
+    <button role="tab" data-i="4">Widgets</button>
+    <span class="sep"></span>
+    <a class="live" href="#film"><i></i>Voir un rendu</a>
+  </div>
 
-    <!-- Anatomie : l'image se démonte en couches au défilement -->
-    <section class="anat" id="anatomie" aria-label="Anatomie d’une image Dancing!">
-      <div class="anat-pin">
-        <div class="anat-copy">
-          <p class="mono label">Anatomie d’une image</p>
-          <ol class="steps">
-            <li data-step="0"><span class="mono">01 · Replay</span><h2>La partie, rejouée par danser.</h2><p>Ton .osr, ton skin, la map d’origine. Le flou de mouvement est calculé sur GPU.</p></li>
-            <li data-step="1"><span class="mono">02 · Overlay</span><h2>L’overlay, image par image.</h2><p>Score, combo, pp en direct, barre d’erreur, classement de la map. Même horloge que la vidéo : synchro à l’image près.</p></li>
-            <li data-step="2"><span class="mono">03 · Widgets</span><h2>Tes widgets par-dessus.</h2><p>Widgets Dancing! et catalogue tosu, placés à la souris, alimentés par les données du replay.</p></li>
-            <li data-step="3"><span class="mono">04 · Export</span><h2>Une seule vidéo.</h2><p>Tout est fusionné par ffmpeg, en tranches rendues en parallèle sur tous les cœurs du processeur.</p></li>
-          </ol>
-        </div>
-        <div class="stage" aria-hidden="true">
-          <div class="stack" id="stack">
-            <figure class="layer" style="--i:0"><img src="assets/layer-replay.webp" width="1600" height="900" alt=""><figcaption class="mono">01 · Replay · danser</figcaption></figure>
-            <figure class="layer" style="--i:1"><img src="assets/layer-hud.webp" width="1600" height="900" alt=""><figcaption class="mono">02 · Overlay · Dancing!</figcaption></figure>
-            <figure class="layer" style="--i:2"><img src="assets/layer-widgets.webp" width="1600" height="900" alt=""><figcaption class="mono">03 · Widgets</figcaption></figure>
-          </div>
-          <div class="timecode mono"><span id="tc">00:01:44:12</span><span>1920 × 1080 · 60 i/s</span></div>
-        </div>
-      </div>
-    </section>
+  <div class="hero-foot">
+    <span>Gratuit · Windows 10 &amp; 11 · <b>Open source</b></span>
+    <span>osu! · mania · taiko · catch · Quaver</span>
+  </div>
+</section>
 
-    <!-- Sous le capot : carte graphique en 3D, éclatée au défilement ; chaque pièce et son rôle dans le rendu -->
-    <section class="gpu" id="capot" aria-label="Sous le capot">
-      <div class="gpu-pin">
-        <div class="gpu-stage" id="gpuStage" aria-hidden="true"></div>
-        <div class="callouts" aria-hidden="true">
-          <div class="callout" data-for="die"><i></i><span><b>Puce graphique</b>Cœurs de calcul · danser</span></div>
-          <div class="callout" data-for="vram"><i></i><span><b>Mémoire vidéo</b>GDDR · textures et flou</span></div>
-          <div class="callout" data-for="enc"><i></i><span><b>Encodeur vidéo</b>NVENC · AMF · QSV</span></div>
-          <div class="callout" data-for="fans"><i></i><span><b>Ventilateur</b>Flux traversant</span></div>
-          <div class="callout" data-for="pcie"><i></i><span><b>PCIe ×16</b>Vers le processeur</span></div>
-        </div>
-        <aside class="appwin" aria-hidden="true">
-          <div class="aw-bar"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="6.5"/></svg><b>Dancing!</b><span class="aw-title">Rendu · exemple</span><span class="aw-ctl"><i></i><i></i><i></i></span></div>
-          <div class="aw-body">
-            <div class="aw-job">
-              <img src="assets/intro.jpg" width="1600" height="900" alt="" loading="lazy">
-              <div class="aw-meta"><b>xi — over the top</b><span>BTMCfanboy · Extra · HD DT</span></div>
-              <span class="aw-badge" id="awState">Préparation</span>
-            </div>
-            <ol class="aw-steps"><li data-s="0"><i></i>Rendu du jeu<small>danser</small></li><li data-s="1"><i></i>Overlay<small>tranches</small></li><li data-s="2"><i></i>Export<small>ffmpeg</small></li></ol>
-            <div class="aw-prog"><div class="aw-pct"><b id="awPct">0 %</b><span id="awEta">en attente</span></div><span class="aw-track"><i id="awBar"></i></span><p class="aw-now mono" id="awNow"></p></div>
-            <div class="aw-term"><div class="aw-term-bar"><span>Journal</span><span>1920 × 1080 · 60 i/s</span></div><div class="aw-lines" id="awLines"></div></div>
-          </div>
-        </aside>
-        <div class="gpu-head">
-          <p class="mono label">Sous le capot</p>
-          <h2 class="title">Ce que fait ta carte graphique <em class="hl">pendant un rendu.</em></h2>
-        </div>
-        <div class="gpu-panel">
-          <div class="gpu-bars" aria-hidden="true"><i data-c="0"></i><i data-c="1"></i><i data-c="2"></i><i data-c="3"></i><i data-c="4"></i><i data-c="5"></i><i data-c="6"></i></div>
-          <ol class="gchap">
-            <li data-c="0"><span class="mono">01 · La carte</span><h3>Le rendu commence ici.</h3><p>danser rejoue ton replay sur ta carte graphique. Fais défiler pour l’ouvrir.</p></li>
-            <li data-c="1"><span class="mono">02 · Vue éclatée</span><h3>Quatre couches, chacune son rôle.</h3><p>Capot et ventilateur, radiateur, circuit, plaque arrière. Voici ce qui travaille pendant un rendu Dancing!.</p></li>
-            <li data-c="2"><span class="mono">03 · Puce graphique</span><h3>Le jeu, dessiné par les cœurs.</h3><p>Cercles, sliders, curseur, skin, fond de la map : danser calcule chaque image sur les cœurs de la puce. Avec le flou de mouvement, il en calcule 4 à 14 par image et les fusionne.</p></li>
-            <li data-c="3"><span class="mono">04 · Mémoire vidéo</span><h3>Tout reste sur la carte.</h3><p>Textures du skin et de la map, images intermédiaires du flou : elles vivent dans la mémoire de la carte, sans aller-retour vers le reste du PC.</p></li>
-            <li data-c="4"><span class="mono">05 · Encodeur vidéo</span><h3>Un bloc dédié, dans la puce.</h3><p>NVENC chez NVIDIA, AMF chez AMD, QSV chez Intel : il compresse la vidéo sans occuper les cœurs. Sans lui, x264 encode sur le processeur.</p></li>
-            <li data-c="5"><span class="mono">06 · Refroidissement</span><h3>De l’air, en continu.</h3><p>Le grand ventilateur aspire l’air, le pousse entre les ailettes et autour des caloducs en cuivre, puis à travers la carte. La puce reste stable pendant les longs rendus.</p></li>
-            <li data-c="6"><span class="mono">07 · PCIe → processeur</span><h3>L’overlay, côté processeur.</h3><p>Les images partent par le connecteur PCIe. Le processeur dessine l’overlay et les widgets, puis ffmpeg fusionne tout, en tranches rendues en parallèle sur tous ses cœurs.</p></li>
-          </ol>
-        </div>
-      </div>
-    </section>
+<section class="sec" id="fonctions">
+  <div class="sec-head">
+    <span class="kick">Fonctionnalités</span>
+    <h2>Tout ce qu'il faut entre le replay et la vidéo.</h2>
+  </div>
+  <div class="chips" id="chips">
+    <button class="on" data-f="all">Tout</button>
+    <button data-f="rendu">Rendu</button>
+    <button data-f="overlay">Overlays</button>
+    <button data-f="vs">VS &amp; Studio</button>
+    <button data-f="analyse">Analyse</button>
+    <button data-f="modes">Modes</button>
+    <button data-f="partage">Partage</button>
+  </div>
+  <div class="grid" id="grid">
+    <article data-t="rendu"><h3>Glisser, exporter</h3><p>Dépose un .osr : la map, le skin et le mod sont détectés. Un clic pour la vidéo.</p><span>Rendu</span></article>
+    <article data-t="rendu"><h3>Rendu parallèle</h3><p>La vidéo est découpée en tranches rendues en même temps, avec reprise automatique si une tranche plante.</p><span>Rendu</span></article>
+    <article data-t="overlay"><h3>Overlay façon tournoi</h3><p>Score, accuracy, combo, pp en direct, classement global de la map et barre d'erreur.</p><span>Overlays</span></article>
+    <article data-t="overlay"><h3>Widgets en verre</h3><p>Une bibliothèque de widgets à placer où tu veux, et un éditeur pour créer les tiens.</p><span>Overlays</span></article>
+    <article data-t="overlay"><h3>Intro &amp; écran de fin</h3><p>Carte de la map en ouverture, résultats animés et zoom sur les moments clés à la fin.</p><span>Overlays</span></article>
+    <article data-t="vs"><h3>Mode VS</h3><p>Jusqu'à 4 replays de la même map côte à côte, avec dépassements et vainqueur.</p><span>VS &amp; Studio</span></article>
+    <article data-t="vs"><h3>Studio de montage</h3><p>Coupe, enchaîne plusieurs replays, ajoute titres et textes, sans quitter l'app.</p><span>VS &amp; Studio</span></article>
+    <article data-t="analyse"><h3>Replay Analyzer</h3><p>Chaque miss expliqué : trop tôt, trop tard, curseur hors du cercle. Relax et Autopilot compris.</p><span>Analyse</span></article>
+    <article data-t="modes"><h3>osu!mania &amp; Quaver</h3><p>Rendu natif des colonnes, notes longues et jugements, avec son propre overlay.</p><span>Modes</span></article>
+    <article data-t="modes"><h3>Taiko &amp; Catch</h3><p>Tambour, rouleaux, fruits, hyperdash : les deux modes ont leur propre rendu.</p><span>Modes</span></article>
+    <article data-t="partage"><h3>YouTube &amp; TikTok</h3><p>Publie ta vidéo directement depuis Dancing!, sans repasser par le navigateur.</p><span>Partage</span></article>
+    <article data-t="partage"><h3>Presets partagés</h3><p>Exporte ton style en un lien, importe celui des autres en un clic.</p><span>Partage</span></article>
+  </div>
+</section>
 
-    <!-- Le résultat -->
-    <section class="film paper" id="film">
-      <div class="section-head" data-num="01">
-        <p class="mono label">Le résultat</p>
-        <h2 class="title">Intro, partie, écran de fin. <em class="hl">Sans montage.</em></h2>
-      </div>
-      <figure class="reel" id="reel">
-        <video src="assets/pub.mp4" poster="assets/pub-poster.jpg" muted loop playsinline preload="metadata" aria-label="Vidéo de présentation de Dancing!"></video>
-        <figcaption class="reel-bar mono">
-          <button class="sound" type="button" aria-pressed="false">Activer le son</button>
-          <span class="reel-track"><i id="reelProgress"></i></span>
-          <span id="reelTime">00:00</span>
-        </figcaption>
-      </figure>
-    </section>
+<section class="sec" id="film">
+  <div class="sec-head">
+    <span class="kick">Vidéo</span>
+    <h2>Ce qui sort de Dancing!, sans retouche.</h2>
+  </div>
+  <div class="film">
+    <video src="assets/pub.mp4" poster="assets/pub-poster.jpg" preload="none" controls playsinline></video>
+  </div>
+  <div class="trio">
+    <figure><img loading="lazy" src="assets/s-intro.webp" alt="Intro de la map"><figcaption>Intro</figcaption></figure>
+    <figure><img loading="lazy" src="assets/s-overlay.webp" alt="Overlay en jeu"><figcaption>En jeu</figcaption></figure>
+    <figure><img loading="lazy" src="assets/s-resultats.webp" alt="Écran de résultats"><figcaption>Résultats</figcaption></figure>
+  </div>
+</section>
 
-    <!-- Presets : carrousel 3D des presets intégrés, rendus par le moteur de l'appli -->
-    <section class="presets" id="presets">
-      <div class="section-head" data-num="02">
-        <p class="mono label">Presets</p>
-        <h2 class="title">Six styles prêts à l’emploi, <em class="hl">ou le tien.</em></h2>
-        <p class="lead">Chaque preset recolore tout l’overlay d’un clic : bandeau, panneaux, jugements, touches. Ensuite, tout se règle à la souris.</p>
-      </div>
-      <div class="carousel" id="carousel" tabindex="0" aria-label="Presets d’overlay, flèches gauche et droite pour changer">
-        <div class="cstage">
-          <figure class="pcard" data-i="0"><img src="assets/preset-cpol.jpg" width="1280" height="720" loading="lazy" alt="Overlay Dancing! avec le preset Référence"><figcaption><b>Référence</b><span>Le bandeau de tournoi d’origine, au pixel près.</span><i class="sw"><em style="background:#d9dde4"></em><em style="background:#2a2c31"></em><em style="background:#7fe0a8"></em></i></figcaption></figure>
-          <figure class="pcard" data-i="1"><img src="assets/preset-neon.jpg" width="1280" height="720" loading="lazy" alt="Overlay Dancing! avec le preset Néon"><figcaption><b>Néon</b><span>Rose électrique et halo marqué.</span><i class="sw"><em style="background:#ff4fa3"></em><em style="background:#2b1631"></em><em style="background:#4fd8ff"></em></i></figcaption></figure>
-          <figure class="pcard" data-i="2"><img src="assets/preset-glacier.jpg" width="1280" height="720" loading="lazy" alt="Overlay Dancing! avec le preset Glacier"><figcaption><b>Glacier</b><span>Bleus froids, halo discret.</span><i class="sw"><em style="background:#a9d8ff"></em><em style="background:#2f4257"></em><em style="background:#7cc8ff"></em></i></figcaption></figure>
-          <figure class="pcard" data-i="3"><img src="assets/preset-ambre.jpg" width="1280" height="720" loading="lazy" alt="Overlay Dancing! avec le preset Ambre"><figcaption><b>Ambre</b><span>Orangés chauds, ambiance coucher de soleil.</span><i class="sw"><em style="background:#ffb547"></em><em style="background:#4a3420"></em><em style="background:#ffcf6b"></em></i></figcaption></figure>
-          <figure class="pcard" data-i="4"><img src="assets/preset-tournoi.jpg" width="1280" height="720" loading="lazy" alt="Overlay Dancing! avec le preset Tournoi"><figcaption><b>Tournoi</b><span>Tube droit, panneaux arrondis, sans halo.</span><i class="sw"><em style="background:#e9ecf1"></em><em style="background:#1d1f24"></em><em style="background:#7a7f88"></em></i></figcaption></figure>
-          <figure class="pcard" data-i="5"><img src="assets/preset-mono.jpg" width="1280" height="720" loading="lazy" alt="Overlay Dancing! avec le preset Monochrome"><figcaption><b>Monochrome</b><span>Noir et blanc, pour les montages sobres.</span><i class="sw"><em style="background:#f4f4f6"></em><em style="background:#3a3a40"></em><em style="background:#7a7a80"></em></i></figcaption></figure>
-        </div>
-        <button type="button" class="cnav prev" aria-label="Preset précédent">‹</button>
-        <button type="button" class="cnav next" aria-label="Preset suivant">›</button>
-      </div>
-      <div class="pchips" role="group" aria-label="Choisir un preset">
-          <button type="button" class="pchip" data-i="0"><em style="background:#d9dde4"></em>Référence</button>
-          <button type="button" class="pchip" data-i="1"><em style="background:#ff4fa3"></em>Néon</button>
-          <button type="button" class="pchip" data-i="2"><em style="background:#a9d8ff"></em>Glacier</button>
-          <button type="button" class="pchip" data-i="3"><em style="background:#ffb547"></em>Ambre</button>
-          <button type="button" class="pchip" data-i="4"><em style="background:#e9ecf1"></em>Tournoi</button>
-          <button type="button" class="pchip" data-i="5"><em style="background:#f4f4f6"></em>Monochrome</button>
-      </div>
-    </section>
+<section class="sec" id="presets">
+  <div class="sec-head">
+    <span class="kick">Presets</span>
+    <h2>Six styles prêts à l'emploi. Les tiens en plus.</h2>
+  </div>
+  <div class="rail">
+    <figure><img loading="lazy" src="assets/preset-tournoi.jpg" alt=""><figcaption>Tournoi</figcaption></figure>
+    <figure><img loading="lazy" src="assets/preset-neon.jpg" alt=""><figcaption>Néon</figcaption></figure>
+    <figure><img loading="lazy" src="assets/preset-glacier.jpg" alt=""><figcaption>Glacier</figcaption></figure>
+    <figure><img loading="lazy" src="assets/preset-ambre.jpg" alt=""><figcaption>Ambre</figcaption></figure>
+    <figure><img loading="lazy" src="assets/preset-mono.jpg" alt=""><figcaption>Mono</figcaption></figure>
+    <figure><img loading="lazy" src="assets/preset-cpol.jpg" alt=""><figcaption>C-pol</figcaption></figure>
+  </div>
+</section>
 
-    <!-- En un coup d'œil : grille de cartes avec mini visuels animés -->
-    <section class="glance" id="apercu">
-      <div class="section-head" data-num="03">
-        <p class="mono label">En un coup d’œil</p>
-        <h2 class="title">Tout ce qui fait une vidéo, <em class="hl">au même endroit.</em></h2>
-      </div>
-      <div class="bento">
-        <article class="bc bc-wide"><div class="bv bv-combo"><span class="mono">Combo</span><b id="bvCombo">427</b><span class="x">×</span><span class="mono">pp</span><b id="bvPp">538</b></div><h3>Combo et pp en direct</h3><p>Les chiffres défilent à chaque note, le pp « si FC » à côté.</p></article>
-        <article class="bc"><div class="bv bv-err" id="bvErr"><i class="c"></i></div><h3>Barre d’erreur</h3><p>Chaque frappe s’affiche, à la milliseconde près.</p></article>
-        <article class="bc"><div class="bv bv-board"><div class="row"><span>4</span>lumen<b>875pp</b></div><div class="row me"><span>5</span>Toi<b>862pp</b></div><div class="row"><span>6</span>Orbit<b>814pp</b></div></div><h3>Classement de la map</h3><p>Le top 50 global, et ta place qui monte en direct.</p></article>
-        <article class="bc"><div class="bv bv-mania"><i></i><i></i><i></i><i></i></div><h3>osu!mania</h3><p>Moteur maison et trois overlays dédiés.</p></article>
-        <article class="bc"><div class="bv bv-grade"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42"/></svg><b>S</b><span>98,42 %</span></div><h3>Écran de fin</h3><p>Ta note dans un cercle en verre, le score détaillé.</p></article>
-        <article class="bc"><div class="bv bv-clip"><div class="phone"><img src="assets/overlay.jpg" alt="" loading="lazy"><i></i></div></div><h3>Clips verticaux</h3><p>Moments forts détectés, export 1080 × 1920.</p></article>
-        <article class="bc"><div class="bv bv-live"><span class="live"><i></i>En direct</span><div class="win"><img src="assets/preset-neon.jpg" alt="" loading="lazy"></div><span class="mono">OBS · source navigateur</span></div><h3>Le même overlay pendant que tu joues</h3><p>Via tosu, dans OBS, avec ton preset et tes widgets.</p></article>
-      </div>
-      <div class="stats">
-        <div><b>10</b><span>presets d’overlay</span></div>
-        <div><b>26</b><span>données pour tes widgets</span></div>
-        <div><b>9</b><span>widgets en verre</span></div>
-        <div><b>3</b><span>overlays osu!mania</span></div>
-      </div>
-    </section>
+<section class="sec news" id="nouveautes">
+  <div class="big-num">3.7</div>
+  <div>
+    <span class="kick">Nouveautés</span>
+    <h2>Taiko, Catch et une app en anglais.</h2>
+    <ul>
+      <li><b>Taiko &amp; Catch</b> rendus nativement, avec overlay, intro et résultats.</li>
+      <li><b>Interface en anglais</b>, choisie automatiquement selon ta langue.</li>
+      <li><b>Rendus plus solides</b> : tranches relancées si elles plantent, mémoire surveillée.</li>
+      <li><b>Analyzer</b> : les replays Relax et Autopilot sont enfin lus correctement.</li>
+    </ul>
+    <a class="lnk arrow" href="https://github.com/Underspace1/Dancing/releases">Toutes les versions</a>
+  </div>
+</section>
 
-    <!-- Fonctions : dossiers qui s'additionnent ; chaque dossier tombe sur la pile, sa feuille dépasse, les précédents se referment -->
-    <section class="files" id="fonctions" style="--n:5">
-      <div class="files-pin">
-        <div class="files-side">
-          <div class="section-head" data-num="04">
-            <p class="mono label">Fonctions</p>
-            <h2 class="title">Tout ce qu’il faut pour <em class="hl">une vidéo propre.</em></h2>
-          </div>
-          <ol class="chapters" aria-label="Fonctions">
-            <li><button type="button" data-go="0"><span class="mono">01</span>Overlay<i aria-hidden="true"></i></button></li>
-            <li><button type="button" data-go="1"><span class="mono">02</span>osu!mania<i aria-hidden="true"></i></button></li>
-            <li><button type="button" data-go="2"><span class="mono">03</span>Widgets<i aria-hidden="true"></i></button></li>
-            <li><button type="button" data-go="3"><span class="mono">04</span>Scènes<i aria-hidden="true"></i></button></li>
-            <li><button type="button" data-go="4"><span class="mono">05</span>Installation<i aria-hidden="true"></i></button></li>
-          </ol>
-          <p class="counter mono" aria-hidden="true"><b id="chapNow">01</b> / 05</p>
-        </div>
-        <div class="pile" id="pile">
-          <article class="folder" style="--i:0; --tint:#d8c296">
-            <div class="f-back"><span class="f-tab"><b class="mono">01 · Overlay</b></span></div>
-            <div class="f-sheet" aria-hidden="true"></div>
-            <div class="f-paper"><img src="assets/overlay.jpg" width="1600" height="900" loading="lazy" alt="Un replay rendu avec l’overlay Dancing! : bandeau de vie, classement, combo et pp"></div>
-            <div class="f-front"><div class="f-label"><span class="mono">01 — Overlay</span><h3>Un overlay de tournoi, à ton style.</h3><p>Bandeau de vie, combo et pp qui défilent, barre d’erreur, classement trié par pp. Dix presets, couleurs et disposition réglables à la souris.</p></div></div>
-          </article>
-          <article class="folder" style="--i:1; --tint:#b48a5e">
-            <div class="f-back"><span class="f-tab"><b class="mono">02 · osu!mania</b></span></div>
-            <div class="f-sheet" aria-hidden="true"></div>
-            <div class="f-paper"><img src="assets/mania-colonne.jpg" width="1600" height="900" loading="lazy" alt="Replay osu!mania avec l’overlay Colonne"></div>
-            <div class="f-front"><div class="f-label"><span class="mono">02 — osu!mania</span><h3>Le mania, avec son propre moteur.</h3><p>danser ne le gère pas : Dancing! a son propre moteur. Notes longues, jugements, musique, et trois overlays rien que pour lui.</p></div></div>
-          </article>
-          <article class="folder" style="--i:2; --tint:#7d93ab">
-            <div class="f-back"><span class="f-tab"><b class="mono">03 · Widgets</b></span></div>
-            <div class="f-sheet" aria-hidden="true"></div>
-            <div class="f-paper"><img src="assets/store.jpg" width="1480" height="920" loading="lazy" alt="La bibliothèque de widgets de Dancing!"></div>
-            <div class="f-front"><div class="f-label"><span class="mono">03 — Widgets</span><h3>Des widgets en verre, ou les tiens.</h3><p>Neuf widgets où le jeu derrière est vraiment flouté, tout le catalogue tosu, et un créateur sans code : 26 données, polices, couleurs, animations.</p></div></div>
-          </article>
-          <article class="folder" style="--i:3; --tint:#a3ae8f">
-            <div class="f-back"><span class="f-tab"><b class="mono">04 · Scènes</b></span></div>
-            <div class="f-sheet" aria-hidden="true"></div>
-            <div class="f-paper"><img src="assets/fin-loupe.jpg" width="1600" height="900" loading="lazy" alt="L’écran de fin Loupe : la note dans un cercle en verre et le classement de la map"></div>
-            <div class="f-front"><div class="f-label"><span class="mono">04 — Scènes</span><h3>Une intro, une vraie fin.</h3><p>Carte de la map avant la partie. Après, l’écran Loupe (ta note dans un cercle en verre, le classement de la map) ou Classique. La musique de la map joue dessous.</p></div></div>
-          </article>
-          <article class="folder" style="--i:4; --tint:#b9705b">
-            <div class="f-back"><span class="f-tab"><b class="mono">05 · Installation</b></span></div>
-            <div class="f-sheet" aria-hidden="true"></div>
-            <div class="f-paper"><img src="assets/installateur.jpg" width="1640" height="1040" loading="lazy" alt="L’installateur de Dancing!"></div>
-            <div class="f-front"><div class="f-label"><span class="mono">05 — Installation</span><h3>Un fichier. Rien d’autre à installer.</h3><p>danser, tosu, ffmpeg et le moteur des widgets sont inclus. Les nouvelles versions sont proposées au démarrage et s’installent en un clic, réglages gardés.</p></div></div>
-          </article>
-        </div>
-      </div>
-    </section>
+<section class="sec" id="faq">
+  <div class="sec-head">
+    <span class="kick">FAQ</span>
+    <h2>Questions fréquentes.</h2>
+  </div>
+  <div class="faq">
+    <details><summary>C'est gratuit ?</summary><p>Oui, entièrement, sans compte. Le code est sur GitHub.</p></details>
+    <details><summary>Il faut installer danser ou tosu ?</summary><p>Non. Dancing! embarque <a href="https://github.com/Wieku/danser-go">danser</a> et <a href="https://github.com/tosuapp/tosu">tosu</a> et les configure tout seul au premier lancement.</p></details>
+    <details><summary>Quelle config faut-il ?</summary><p>Windows 10 ou 11 en 64 bits. Une carte graphique récente accélère l'encodage, mais elle n'est pas obligatoire.</p></details>
+    <details><summary>Mes replays sont-ils envoyés quelque part ?</summary><p>Non. Le rendu se fait sur ton PC et tes replays restent chez toi, sauf si tu publies toi-même sur YouTube ou TikTok.</p></details>
+    <details><summary>Windows affiche un avertissement à l'installation.</summary><p>SmartScreen se méfie des logiciels récents non signés. Clique sur « Informations complémentaires » puis « Exécuter quand même ».</p></details>
+  </div>
+</section>
 
-    <!-- Éditeur : on déplace les widgets sur une image de jeu, comme dans l'appli -->
-    <section class="editor" id="editeur">
-      <div class="section-head" data-num="05">
-        <p class="mono label">Essaie-le</p>
-        <h2 class="title">Place tes widgets <em class="hl">à la souris.</em></h2>
-        <p class="lead">Comme dans l’éditeur de disposition de Dancing! : glisse un widget, la molette change sa taille, double-clic pour le remettre en place.</p>
-      </div>
-      <div class="ed-frame" id="edFrame">
-        <img class="ed-bg" src="assets/layer-replay.webp" width="1600" height="900" alt="Image de jeu sur laquelle déplacer les widgets">
-        <i class="ed-guide v"></i><i class="ed-guide h"></i>
-        <img class="ed-w" src="assets/widget-pp.png" data-x="78" data-y="30" data-w="216" alt="Widget pp" draggable="false">
-        <img class="ed-w" src="assets/widget-accuracy.png" data-x="76" data-y="42" data-w="236" alt="Widget précision" draggable="false">
-        <img class="ed-w" src="assets/widget-combo.png" data-x="6" data-y="82" data-w="176" alt="Widget combo" draggable="false">
-        <img class="ed-w" src="assets/widget-timing.png" data-x="42" data-y="84" data-w="190" alt="Widget stabilité" draggable="false">
-        <div class="ed-bar mono"><span id="edInfo">Glisse un widget</span><button type="button" id="edReset">Réinitialiser</button></div>
-      </div>
-    </section>
+<section class="cta">
+  <h2>Ton prochain replay mérite mieux qu'un enregistrement d'écran.</h2>
+  <a class="pill big" href="https://github.com/Underspace1/Dancing/releases/latest"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger Dancing!</a>
+</section>
+</main>
 
-    <!-- Encodeurs : où se fait l'encodage, à titre indicatif -->
-    <section class="engines" id="encodeurs">
-      <div class="section-head" data-num="06">
-        <p class="mono label">Encodeurs</p>
-        <h2 class="title">Ta carte encode, <em class="hl">ou ton processeur.</em></h2>
-        <p class="lead">Dancing! prend l’encodeur de ta carte graphique quand il existe. Les barres sont indicatives : la vitesse réelle dépend de ton matériel.</p>
-      </div>
-      <div class="eng-list">
-        <div class="eng"><b>NVIDIA NVENC</b><span class="tag t-gpu">carte graphique</span><p>H.264 et H.265, le plus rapide sur une carte NVIDIA.</p><span class="meter"><i style="--v:.95"></i></span><span class="mono">très rapide</span></div>
-        <div class="eng"><b>AMD AMF</b><span class="tag t-gpu">carte graphique</span><p>L’équivalent chez AMD, sans charger le processeur.</p><span class="meter"><i style="--v:.85"></i></span><span class="mono">rapide</span></div>
-        <div class="eng"><b>Intel QSV</b><span class="tag t-gpu">puce Intel</span><p>Sur les processeurs Intel avec graphique intégré et les cartes Arc.</p><span class="meter"><i style="--v:.8"></i></span><span class="mono">rapide</span></div>
-        <div class="eng"><b>x264</b><span class="tag t-cpu">processeur</span><p>Le choix sûr, partout. Rendu en tranches sur tous les cœurs.</p><span class="meter"><i style="--v:.55"></i></span><span class="mono">moyen</span></div>
-        <div class="eng"><b>x265</b><span class="tag t-cpu">processeur</span><p>Fichiers plus légers à qualité égale, mais plus lent.</p><span class="meter"><i style="--v:.3"></i></span><span class="mono">lent</span></div>
-      </div>
-    </section>
-
-    <!-- Démarrer en 3 étapes : la ligne se remplit au défilement -->
-    <section class="steps3" id="demarrer">
-      <div class="section-head" data-num="07">
-        <p class="mono label">Démarrer</p>
-        <h2 class="title">Ta première vidéo <em class="hl">en 3 étapes.</em></h2>
-      </div>
-      <div class="s3">
-        <span class="s3-line"><i id="s3Fill"></i></span>
-        <div class="s3c"><i>1</i><h3>Installe</h3><p>Télécharge <span class="mono">Dancing-Setup.exe</span> (ou la version Quaver) et lance-le. Il trouve tout seul ton dossier de jeu.</p></div>
-        <div class="s3c"><i>2</i><h3>Choisis</h3><p>Un replay dans la liste ou un .osr déposé, puis un preset. Vérifie avec l’aperçu de 12 s.</p></div>
-        <div class="s3c"><i>3</i><h3>Exporte</h3><p>La vidéo arrive dans le dossier <span class="mono">videos/</span>, prête à poster.</p></div>
-      </div>
-    </section>
-
-    <!-- Fiche technique -->
-    <section class="spec paper" id="fiche">
-      <div class="section-head" data-num="08">
-        <p class="mono label">Fiche technique</p>
-        <h2 class="title">Dans <em class="hl">le détail.</em></h2>
-      </div>
-      <dl class="spec-list">
-        <div><dt>Rendu</dt><dd>danser-go, jusqu’en 4K et 240 i/s, flou de mouvement sur GPU</dd></div>
-        <div><dt>Encodeurs</dt><dd>x264, x265, NVIDIA NVENC, AMD AMF, Intel QSV</dd></div>
-        <div><dt>Overlay</dt><dd>10 presets, couleurs et disposition à la souris, aperçu de 12 s avant le rendu</dd></div>
-        <div><dt>Classement</dt><dd>Top 50 de la map : osu!, Akatsuki ou Gatari, sans clé à configurer</dd></div>
-        <div><dt>Widgets</dt><dd>9 widgets en verre, catalogue tosu, créateur de widgets sans code</dd></div>
-        <div><dt>Modes</dt><dd>osu!standard et osu!mania (trois overlays dédiés)</dd></div>
-        <div><dt>Clips</dt><dd>Moments forts détectés, export vertical 1080 × 1920 pour TikTok</dd></div>
-        <div><dt>En direct</dt><dd>Le même overlay dans OBS pendant que tu joues, via tosu</dd></div>
-        <div><dt>Système</dt><dd>Windows 10 / 11, tout fonctionne en local</dd></div>
-        <div><dt>Prix</dt><dd>Gratuit, code source sur GitHub</dd></div>
-      </dl>
-    </section>
-
-    <!-- Questions -->
-    <section class="faq paper" id="faq">
-      <div class="section-head" data-num="09">
-        <p class="mono label">Questions</p>
-        <h2 class="title">Avant de <em class="hl">télécharger.</em></h2>
-      </div>
-      <div class="faq-list">
-        <details><summary>Dancing!, c’est quoi exactement ?</summary><p>Un logiciel Windows qui prend un replay osu! (.osr) et en fait une vidéo prête à poster : le jeu rendu par danser, un overlay animé par-dessus, une intro et un écran de résultats.</p></details>
-        <details><summary>Je dois installer danser ou tosu à part ?</summary><p>Non. danser, tosu, ffmpeg et le moteur des widgets sont fournis avec Dancing!. Il te faut juste osu! et tes maps.</p></details>
-        <details><summary>Ça marche avec l’osu!mania ?</summary><p>Oui, avec trois overlays exclusifs. Seules les maps standard jouées en mode mania (maps converties) ne sont pas encore prises en charge.</p></details>
-        <details><summary>Comment je mets à jour ? Je perds mes réglages ?</summary><p>Quand une nouvelle version sort, Dancing! te la propose au démarrage : clique sur « Mettre à jour », il se ferme, s’installe et redémarre tout seul. Tes réglages, presets, replays importés, widgets et vidéos sont gardés.</p></details>
-        <details><summary>Le classement de la map, il faut une clé osu! ?</summary><p>Non, le classement global s’affiche tout seul pour les maps classées et loved. Tu peux quand même mettre ta propre clé dans les réglages.</p></details>
-        <details><summary>Windows affiche un avertissement à l’installation, c’est normal ?</summary><p>Oui, Windows prévient pour les programmes peu connus. Clique sur « Informations complémentaires », puis « Exécuter quand même ».</p></details>
-        <details><summary>Dancing! est-il lié à osu! ?</summary><p>Non, c’est un projet indépendant, sans lien avec ppy. Il s’appuie sur danser et tosu, chacun sous sa propre licence.</p></details>
-      </div>
-    </section>
-
-    <!-- Export : mini logiciel de montage ; la tête de lecture avance au défilement, puis l'export se lance -->
-    <section class="studio" id="export" aria-label="Exporter ta vidéo">
-      <div class="studio-pin">
-        <div class="studio-head">
-          <p class="mono label">Windows 10 / 11 · gratuit</p>
-          <h2 class="title">Ton prochain replay, <em class="hl">prêt à poster.</em></h2>
-        </div>
-        <div class="studio-app">
-          <div class="monitor">
-            <div class="mon-bar mono"><span>Aperçu</span><span id="tcMon">00:00:00:00</span><span>1920 × 1080 · 60 i/s</span></div>
-            <div class="mon-view">
-              <img src="assets/intro.jpg" width="1600" height="900" loading="lazy" alt="" data-scene="intro">
-              <img src="assets/overlay.jpg" width="1600" height="900" loading="lazy" alt="" data-scene="jeu">
-              <img src="assets/fin-loupe.jpg" width="1600" height="900" loading="lazy" alt="" data-scene="fin">
-            </div>
-          </div>
-          <div class="timeline" aria-hidden="true">
-            <div class="ruler"></div>
-            <div class="track"><span class="mono">V3</span><div class="lane"><i class="clip c-wid" style="left:15%;width:70%">Widgets</i></div></div>
-            <div class="track"><span class="mono">V2</span><div class="lane"><i class="clip c-ov" style="left:15%;width:70%">Overlay · Référence</i></div></div>
-            <div class="track"><span class="mono">V1</span><div class="lane"><i class="clip c-rep" style="left:15%;width:70%">Replay · danser</i></div></div>
-            <div class="track"><span class="mono">SC</span><div class="lane"><i class="clip c-sc" style="left:0;width:15%">Intro</i><i class="clip c-sc" style="left:85%;width:15%">Fin · Loupe</i></div></div>
-            <div class="track"><span class="mono">A1</span><div class="lane"><i class="clip c-au" style="left:0;width:100%"></i></div></div>
-            <div class="playhead" id="playhead"></div>
-          </div>
-          <a class="export" id="exportBtn" href="https://github.com/Underspace1/Dancing/releases/latest" data-dl>
-            <span class="export-fill" aria-hidden="true"></span>
-            <span class="export-txt" id="exportTxt">Télécharger Dancing!</span>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="foot">
-    <span>Dancing! — projet indépendant, sans lien avec osu! ni ppy.</span>
-    <span>Rendu par <a href="https://github.com/Wieku/danser-go">danser</a> · données par <a href="https://github.com/tosuapp/tosu">tosu</a> · polices Inter Tight &amp; JetBrains Mono (OFL) · <a href="https://github.com/Underspace1/Dancing">code source</a></span>
-  </footer>
-
-  <script src="main.js"></script>
+<footer class="foot">
+  <span>Dancing! · pas affilié à osu! ni à ppy</span>
+  <span><a href="https://github.com/Underspace1/Dancing">GitHub</a> · <a href="https://github.com/Underspace1/Dancing/releases">Versions</a></span>
+</footer>
+<script src="main.js" defer></script>
 </body>
 </html>
