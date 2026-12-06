@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
-import { FORMATS, layout, duration, drawText, drawImage, clipLen } from './web/studio-draw.js';
+import { FORMATS, layout, duration, drawText, drawImage, clipLen, hasColor, eqColor } from './web/studio-draw.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 for (const w of [600, 700, 800]) { try { GlobalFonts.registerFromPath(path.join(here, 'node_modules', '@fontsource', 'nunito', 'files', `nunito-latin-${w}-normal.woff2`), 'Nunito'); } catch { } }
@@ -34,7 +34,7 @@ export function buildExport(p, { sources, audioIn, overlays = [], music = [], ou
       frame = `scale=w='if(gt(iw/ih,${W}/${H}),-2,${Math.round(W * zs)})':h='if(gt(iw/ih,${W}/${H}),${Math.round(H * zs)},-2)',crop=${W}:${H}:(iw-${W})*${fx}:(ih-${H})*${fy}`;
       if (c.kb && z > 1) frame += `,zoompan=z='1+${(z - 1).toFixed(3)}*on/${Math.max(1, Math.round(len * fps))}':x='(iw-iw/zoom)*${fx}':y='(ih-ih/zoom)*${fy}':d=1:s=${W}x${H}:fps=${fps}`;
     }
-    fl.push(`[${k}:v]setpts=(PTS-STARTPTS)/${s},fps=${fps},${frame},trim=duration=${f3(len)},setpts=PTS-STARTPTS,format=yuv420p,setsar=1,settb=AVTB[v${k}]`);
+    fl.push(`[${k}:v]setpts=(PTS-STARTPTS)/${s},fps=${fps},${frame}${hasColor(c) ? ',' + eqColor(c) : ''},trim=duration=${f3(len)},setpts=PTS-STARTPTS,format=yuv420p,setsar=1,settb=AVTB[v${k}]`);
     const vol = c.mute ? 0 : (c.vol ?? 1), fi = Math.min(c.fadeIn || 0, len / 2), fo = Math.min(c.fadeOut || 0, len / 2);
     fl.push(audioIn[k]
       ? `[${k}:a]asetpts=PTS-STARTPTS,${atempo(s)},volume=${vol.toFixed(3)}${fi ? `,afade=t=in:d=${f3(fi)}` : ''}${fo ? `,afade=t=out:st=${f3(len - fo)}:d=${f3(fo)}` : ''},aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=duration=${f3(len)},apad=whole_dur=${f3(len)}[a${k}]`
@@ -108,6 +108,9 @@ export function createStudio({ root, outputDir, ffmpeg, encoder, send, body, tok
 
   async function exportProject(p) {
     if (job?.running) throw Error('Un export est déjà en cours.');
+    // pistes coupées, masquées : appliquées ici pour que l'export suive l'aperçu
+    const ln = p.lanes || {};
+    p = { ...p, video: ln.video?.mute ? p.video.map(c => ({ ...c, mute: true })) : p.video, text: ln.text?.hide ? [] : p.text, image: ln.image?.hide ? [] : p.image, audio: ln.audio?.mute ? [] : p.audio };
     const [W, H] = FORMATS[p.format] || FORMATS['16:9'], T = duration(p);
     if (!(T > 0)) throw Error('La piste vidéo est vide.');
     const sources = p.video.map(c => resolve(c.src));

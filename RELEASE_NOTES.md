@@ -1,5 +1,15 @@
 ## Nouveautés
 
+**3.8.0 : studio de montage plein écran**
+- Le studio s'ouvre en plein écran : la fenêtre s'agrandit toute seule, avec ses boutons Réduire / Agrandir dans la barre du studio, et un vrai plein écran (F11).
+- Timeline repensée : la molette zoome autour du pointeur, Maj+molette fait défiler, curseur de zoom, bouton « Ajuster à la fenêtre » (Maj+Z), règle graduée qui s'adapte au zoom.
+- Vignettes de la vidéo dans les clips et forme d'onde des musiques, directement sur la timeline.
+- Pistes : couper le son, masquer, verrouiller (l'export suit ces réglages).
+- Nouveaux outils : supprimer à gauche / à droite du curseur (Q / W), dupliquer (Ctrl+D), copier-coller (Ctrl+C / Ctrl+V), magnétisme activable (N) qui aimante aussi les fins de clips et les musiques.
+- Inspecteur en sections repliables : filtres de couleur (Noir et blanc, Vif, Doux, Contrasté, Sombre), luminosité, contraste, saturation ; vitesses rapides 0,5× à 2× ; rotation, opacité et position précises pour les textes et les images ; graisse et ombre des textes.
+- Aperçu : repères (tiers et zone sûre, touche G), molette sur un texte ou une image sélectionné pour le redimensionner, centrage magnétique.
+- Liste des raccourcis clavier (touche ?).
+
 **3.7.4 : démarrage plus rapide**
 - Dancing! s'ouvre beaucoup plus vite : l'écran de démarrage se connecte immédiatement, et les parties lourdes (moteur de dessin, composition vidéo, studio) ne sont chargées qu'au moment où tu t'en sers.
 - Le message « Le serveur met du temps à démarrer… (Node.js est-il installé ?) » ne devrait plus apparaître : Node.js est fourni avec Dancing!, rien à installer.

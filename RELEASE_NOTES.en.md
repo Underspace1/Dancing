@@ -1,5 +1,15 @@
 ## What's new
 
+**3.8.0: full-screen video editor**
+- The editor opens full screen: the window maximizes by itself, with Minimize / Maximize buttons in the editor bar, and true full screen (F11).
+- Reworked timeline: the mouse wheel zooms around the pointer, Shift+wheel scrolls, zoom slider, "Fit to window" button (Shift+Z), a ruler that adapts to the zoom level.
+- Video thumbnails inside clips and music waveforms, right on the timeline.
+- Tracks: mute, hide, lock (the export follows these settings).
+- New tools: delete left / right of the playhead (Q / W), duplicate (Ctrl+D), copy and paste (Ctrl+C / Ctrl+V), toggleable snapping (N) that also snaps clip ends and music.
+- Inspector in collapsible sections: color filters (Black and white, Vivid, Soft, Punchy, Dark), brightness, contrast, saturation; quick speeds 0.5× to 2×; precise rotation, opacity and position for texts and images; text weight and shadow.
+- Preview: guides (thirds and safe area, G key), mouse wheel on a selected text or image to resize it, center snapping.
+- Keyboard shortcut list (? key).
+
 **3.7.4: faster start-up**
 - Dancing! opens much faster: the splash screen connects immediately, and the heavy parts (drawing engine, video composition, studio) are only loaded when you use them.
 - The "The server is taking a while to start… (is Node.js installed?)" message should no longer appear: Node.js ships with Dancing!, nothing to install.

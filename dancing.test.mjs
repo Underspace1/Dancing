@@ -407,3 +407,16 @@ test('analyzer : replay Relax sans clics, jugé sur la position du curseur', asy
   assert.equal(rx.errors.length, 0);
   assert.equal(analyzeStd(map, frames, []).misses.length, 3);
 });
+
+test('studio : réglages de couleur dans l’export et rotation des textes', async () => {
+  const { buildExport } = await import('./studio.mjs');
+  const { drawText, hasColor } = await import('./web/studio-draw.js');
+  const p = { format: '16:9', video: [{ in: 0, out: 5, bri: 0.1, sat: 0 }, { in: 0, out: 3 }], text: [], image: [], audio: [] };
+  const fc = buildExport(p, { sources: ['a', 'b'], audioIn: [true, true], output: 'o.mp4' }).find(a => a.includes('[v0]'));
+  assert.match(fc, /eq=brightness=0\.100:contrast=1\.000:saturation=0\.000/);
+  assert.equal((fc.match(/eq=/g) || []).length, 1);
+  assert.ok(!hasColor({}) && hasColor({ con: 1.2 }));
+  const g = { save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, measureText: () => ({ width: 200 }), fillText() {}, strokeText() {}, set font(v) {}, set textAlign(v) {}, set textBaseline(v) {} };
+  const flat = drawText(g, { text: 'x', size: 100 }, 1920, 1080), turned = drawText(g, { text: 'x', size: 100, rot: 90 }, 1920, 1080);
+  assert.ok(Math.abs(turned.w - flat.h) < 1e-6 && Math.abs(turned.h - flat.w) < 1e-6);
+});
