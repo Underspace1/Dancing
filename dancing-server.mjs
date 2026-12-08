@@ -6,6 +6,7 @@ import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
 import { createExtras, unzip } from './extras.mjs';
+import { createFfmpegResolver } from './ffmpeg-tool.mjs';
 import { createIngame } from './ingame.mjs';
 import { demoData } from './web/demo-data.js';
 import { BUILTIN, dancingPresets } from './web/presets.js';
@@ -55,6 +56,8 @@ const defaultsApp = {
   vs: { mode: 'auto', sortBy: 'Score', liveSort: true, hideOnBreaks: false, revive: true, minCursor: 3, maxCursor: 7, hideMods: '' },
 };
 let app = deepMerge(structuredClone(defaultsApp), readJSON(settingsFile) || {});
+// ffmpeg complet (celui de danser s'il sait tout faire, sinon un ffmpeg téléchargé une fois dans data/tools)
+const FF = createFfmpegResolver({ candidates: () => [path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe')], installDir: path.join(root, 'data', 'tools') });
 const toolsDir = () => fs.existsSync(path.join(runtime, 'danser-hud', 'danser-cli.exe')) ? runtime : app.paths.tools;
 const danserDir = () => path.join(toolsDir(), 'danser-hud');
 const tosuDir = () => path.join(toolsDir(), 'tosu');
@@ -238,8 +241,8 @@ function ensureProxy(src) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const tmp = out.replace(/\.mp4$/, '.part.mp4'), nv = /nvenc/.test(app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || '');
   const enc = nv ? ['-c:v', 'h264_nvenc', '-preset', 'p2', '-cq', '24', '-b:v', '0'] : ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '24'];
-  const p = new Promise((ok, ko) => execFile(path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'), ['-hide_banner', '-y', '-i', src, '-vf', 'fps=60,scale=-2:720', ...enc, '-c:a', 'copy', '-movflags', '+faststart', tmp],
-    { windowsHide: true, timeout: 1800000, maxBuffer: 1 << 24 }, e => { proxies.delete(out); if (e) { fs.rmSync(tmp, { force: true }); return ko(Error('Aperçu impossible à préparer.')); } fs.renameSync(tmp, out); ok(out); }));
+  const p = FF.resolve().then(bin => new Promise((ok, ko) => execFile(bin, ['-hide_banner', '-y', '-i', src, '-vf', 'fps=60,scale=-2:720', ...enc, '-c:a', 'copy', '-movflags', '+faststart', tmp],
+    { windowsHide: true, timeout: 1800000, maxBuffer: 1 << 24 }, e => { proxies.delete(out); if (e) { fs.rmSync(tmp, { force: true }); return ko(Error('Aperçu impossible à préparer.')); } fs.renameSync(tmp, out); ok(out); })));
   proxies.set(out, p); return p;
 }
 // Clip vertical, rendu dédié : danser rejoue le passage en 1080x1920, avec le fond de la map moins assombri (opacity =
@@ -373,7 +376,7 @@ async function startManiaRender(file, info, mode) {
   const jobFile = path.join(work, `rh-${stamp}.mania.json`);
   await fsp.writeFile(jobFile, JSON.stringify({
     replay: file, songs: songsFor(file), cache: path.join(root, 'cache'), out,
-    ffmpeg: path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'), size: [rec.FrameWidth, rec.FrameHeight], fps: Math.min(rec.FPS, 120),
+    ffmpeg: await FF.resolve(logLine), size: [rec.FrameWidth, rec.FrameHeight], fps: Math.min(rec.FPS, 120),
     encoder: app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', crf: r.finalQuality, mania: app.mania || {}, ruleset: app.ruleset || {}, clip, volume: Math.min(1.5, vol),
     scenes: mode === 'preview' ? {} : { intro: app.scenes.intro ? Math.min(4, app.scenes.introDur) : 0, outro: app.scenes.outro ? app.scenes.outroDur : 0 },
     tosu: (app.tosu || []).map(w => ({ ...w, glass: w.glass ?? extras.metadata(w.folder).glass, glassBlur: w.glassBlur || extras.metadata(w.folder).glassBlur })), stageUrl: `http://127.0.0.1:${PORT}/stage.html`,
@@ -476,7 +479,7 @@ async function startRender({ replay, mode }) {
       const finalEnc = app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264';
       const jobFile = path.join(work, name + '.job.json');
       await fsp.writeFile(jobFile, JSON.stringify({
-        export: exportFile, replay: file, video: master, out, audio: audioFile, pcm: pcmFile, ffmpeg: path.join(dd, 'ffmpeg', 'ffmpeg.exe'), cache: path.join(root, 'cache'), hud,
+        export: exportFile, replay: file, video: master, out, audio: audioFile, pcm: pcmFile, ffmpeg: await FF.resolve(logLine), cache: path.join(root, 'cache'), hud,
         size: [rec.FrameWidth, rec.FrameHeight], fps: rec.FPS, overlayFps: Math.min(rec.FPS, r.overlayFps || 60),
         oversample: rec.MotionBlur?.Enabled ? rec.MotionBlur.OversampleMultiplier : 1, encoder: finalEnc, crf: r.finalQuality,
         tosu: (app.tosu || []).map(w => ({ ...w, glass: w.glass ?? extras.metadata(w.folder).glass, glassBlur: w.glassBlur || extras.metadata(w.folder).glassBlur })), stageUrl: `http://127.0.0.1:${PORT}/stage.html`, board: app.board, playedIso: info.date, playedAt: new Date(info.date).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
@@ -496,7 +499,7 @@ async function startRender({ replay, mode }) {
         try {
           const data = readJSON(exportFile);
           const { captureGameFrames } = await composeMod();
-          const frames = await captureGameFrames(master, path.join(dd,'ffmpeg','ffmpeg.exe'), data?.frames || [], rec.FPS, rec.MotionBlur?.Enabled ? rec.MotionBlur.OversampleMultiplier : 1);
+          const frames = await captureGameFrames(master, await FF.resolve(logLine), data?.frames || [], rec.FPS, rec.MotionBlur?.Enabled ? rec.MotionBlur.OversampleMultiplier : 1);
           gamePreview = { exportFile, frames };
           job.hasGamePreview = frames.length > 0;
         } catch (error) { logLine('Aperçu du jeu : ' + error.message); }
@@ -614,7 +617,7 @@ extras = createExtras({ root, token, danserDir, tosuDir, osuDir, getJob: () => j
 const share = createShare({ root, tosuDir, outputDir: () => app.paths.output, token, send, body, isNative: f => !!dancingWidget(f) });
 setTimeout(() => { try { registerProtocol(root, process.execPath); } catch { } }, 4000);
 const publisher = createPublisher({ root, port: PORT, outputDir: () => app.paths.output, send, body, token, metaFor });
-const studioOpts = { root, outputDir: () => app.paths.output, ffmpeg: () => { const f = path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'); return fs.existsSync(f) ? f : 'ffmpeg'; },
+const studioOpts = { root, outputDir: () => app.paths.output, ffmpeg: () => FF.resolve(),
   encoder: () => app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', send, body, token, serveFile };
 let studioP = null;
 const studio = { handle: async (...a) => (await (studioP ||= studioMod().then(m => m.createStudio(studioOpts)))).handle(...a) };
@@ -707,8 +710,9 @@ export const handle = async (req, res) => {
             let input0 = src, s0 = start, e0 = end;
             if (dedicated) { const rv = await renderVertical({ info, vt, start, end, tmp, opacity: +input.opacity || 0.45, before: cards ? CARD_IN : 0, after: cards ? CARD_OUT : 0, onProgress: p => { clipJob.progress = p * share; } }); input0 = rv.file; s0 = rv.lead; e0 = rv.lead + (end - start); clipJob.phase = 'ffmpeg'; }
             const args = clipArgs({ input: input0, output: path.join(app.paths.output, outName), start: s0, end: e0, layout: input.layout, encoder: enc, cards, background, frame, caption, overlay: input.overlay !== false, native: dedicated });
+            const ffBin = await FF.resolve();
             await new Promise((ok, ko) => {
-              const pr = spawn(path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe'), args, { windowsHide: true }); let err = '';
+              const pr = spawn(ffBin, args, { windowsHide: true }); let err = '';
               pr.stderr.on('data', d => {
                 err = (err + d).slice(-4000);
                 // images encodées / images attendues (60 i/s) : « time= » reste bloqué tant que le son décalé n'arrive pas

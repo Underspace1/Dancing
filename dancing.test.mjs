@@ -439,3 +439,13 @@ test('rendu en tranches : format choisi selon ce que sait le ffmpeg de danser', 
   assert.deepEqual(pickSegmentFormat(mux(false), demux(false)), { fmt: 'matroska', ext: 'mkv' });
   assert.deepEqual(pickSegmentFormat('  E mp4  MP4\n', ' D  mov,mp4,m4a  MOV\n'), { fmt: 'mp4', ext: 'mp4' });
 });
+
+test('ffmpeg : un ffmpeg réduit (sans concat ni mpegts) est refusé, un complet accepté', async () => {
+  const { missingFeatures } = await import('./ffmpeg-tool.mjs');
+  const mux = ' File formats:\n  E mp4             MP4\n  E matroska        Matroska\n  E mpegts          MPEG-TS\n';
+  const dem = ' D  concat          Virtual concatenation script\n D  f32le           PCM 32-bit\n D  rawvideo        raw video\n D  matroska,webm   Matroska\n D  mov,mp4,m4a     QuickTime / MOV\n D  mpegts          MPEG-TS\n';
+  const enc = ' V....D libx264   H.264\n A....D aac       AAC (Advanced Audio Coding)\n';
+  assert.deepEqual(missingFeatures(mux, dem, enc), []);
+  const reduit = missingFeatures(mux.replace(/.*mpegts.*\n/, ''), dem.replace(/.*(concat|mpegts).*\n/g, ''), enc.replace(/.*aac.*\n/, ''));
+  assert.ok(reduit.includes('lecture concat') && reduit.includes('encodeur aac') && !reduit.includes('format des tranches'));
+});

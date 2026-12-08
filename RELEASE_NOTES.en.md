@@ -1,5 +1,9 @@
 ## What's new
 
+**3.9.2: rendering fixed with reduced ffmpeg builds**
+- Fixes the "Unrecognized option 'safe'" failure at the end of a render. Some danser installs ship a very reduced ffmpeg that cannot join the video pieces or encode AAC audio.
+- Dancing! now checks that ffmpeg before each render. If it is incomplete, it uses a full ffmpeg already installed on the PC, or downloads one once (100 to 200 MB, kept in the Dancing! folder). This also applies to clips, previews and the video editor.
+
 **3.9.1: render fix**
 - Fixes the "Requested output format 'mpegts' is not known" render failure: with some danser versions, the bundled ffmpeg cannot write .ts slices. Dancing! now checks what that ffmpeg supports and picks another format (MKV, NUT or MP4) when needed.
 

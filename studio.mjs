@@ -105,7 +105,7 @@ export function createStudio({ root, outputDir, ffmpeg, encoder, send, body, tok
     else { const base = path.resolve(outputDir()), f = path.resolve(base, String(src?.name || '')); if (f.startsWith(base + path.sep) && fs.existsSync(f)) return f; }
     throw Error(`Média introuvable : ${src?.name || src?.file || '?'}`);
   };
-  const hasAudio = file => new Promise(ok => { const pr = spawn(ffmpeg(), ['-hide_banner', '-i', file], { windowsHide: true }); let e = ''; pr.stderr.on('data', d => { e += d; }); pr.on('close', () => ok(/Stream #.*Audio:/.test(e))); pr.on('error', () => ok(true)); });
+  const hasAudio = (ff, file) => new Promise(ok => { const pr = spawn(ff, ['-hide_banner', '-i', file], { windowsHide: true }); let e = ''; pr.stderr.on('data', d => { e += d; }); pr.on('close', () => ok(/Stream #.*Audio:/.test(e))); pr.on('error', () => ok(true)); });
 
   async function exportProject(p) {
     if (job?.running) throw Error('Un export est déjà en cours.');
@@ -120,7 +120,7 @@ export function createStudio({ root, outputDir, ffmpeg, encoder, send, body, tok
     (async () => {
       const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'dancing-studio-')), out = path.join(outputDir(), name);
       try {
-        const audioIn = await Promise.all(sources.map(hasAudio)), overlays = [];
+        const ff = await ffmpeg(), audioIn = await Promise.all(sources.map(f => hasAudio(ff, f))), overlays = [];
         for (const [kind, list] of [['image', p.image || []], ['text', p.text || []]]) for (const o of list) {
           if (!(o.dur > 0) || o.start >= T) continue;
           const r = await renderOverlay(o, W, H, kind, media); if (!r) continue;
@@ -131,7 +131,7 @@ export function createStudio({ root, outputDir, ffmpeg, encoder, send, body, tok
         const ex = p.export || {}, args = buildExport(p, { sources, audioIn, overlays, music, output: out, encoder: encoder(), fps: ex.fps === 30 ? 30 : 60, res: ex.res === '720' ? '720' : '1080', quality: ex.q });
         job.phase = 'export';
         await new Promise((ok, ko) => {
-          proc = spawn(ffmpeg(), args, { windowsHide: true }); let err = '';
+          proc = spawn(ff, args, { windowsHide: true }); let err = '';
           proc.stderr.on('data', d => { err = (err + d).slice(-6000); const m = String(d).match(/time=(\d+):(\d+):([\d.]+)/); if (m) job.progress = Math.min(0.99, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / T); });
           proc.on('error', ko);
           proc.on('close', code => { proc = null; code === 0 ? ok() : ko(Error(job.cancel ? 'Export annulé.' : 'ffmpeg : ' + (err.split(/\r?\n/).filter(l => l.trim() && !/^\s*(frame|size)=/.test(l)).slice(-3).join(' ') || `code ${code}`))); });

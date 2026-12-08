@@ -1,5 +1,9 @@
 ## Nouveautés
 
+**3.9.2 : rendu réparé avec les ffmpeg réduits**
+- Corrige l'échec « Unrecognized option 'safe' » à la fin du rendu. Certaines installations de danser fournissent un ffmpeg très réduit, incapable de recoller les morceaux de la vidéo ou d'encoder le son AAC.
+- Dancing! vérifie maintenant ce ffmpeg avant chaque rendu. S'il est incomplet, il utilise un ffmpeg complet déjà installé sur le PC, ou en télécharge un une seule fois (100 à 200 Mo, rangé dans le dossier de Dancing!). Ça vaut aussi pour les clips, les aperçus et le studio de montage.
+
 **3.9.1 : correctif de rendu**
 - Corrige l'échec du rendu « Requested output format 'mpegts' is not known » : avec certaines versions de danser, le ffmpeg fourni ne sait pas écrire les tranches au format .ts. Dancing! détecte maintenant ce que ce ffmpeg sait faire et choisit un autre format (MKV, NUT ou MP4) si besoin.
 
