@@ -14,7 +14,7 @@ import { engineFor } from './web/engines.js';
 import { tosuMessages } from './web/tosu-emu.js';
 import { dancingWidget, drawDancingWidgets } from './web/dancing-widgets.js';
 import { chromium, openStage, encoderArgsBase } from './compose.mjs';
-import { workerCount, splitRange, runSegments, writeConcatList, pipeFrames, runFfmpeg } from './segments.mjs';
+import { workerCount, splitRange, runSegments, writeConcatList, pipeFrames, runFfmpeg, segmentFormat } from './segments.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 for (const w of [600, 700, 800]) GlobalFonts.registerFromPath(path.join(here, 'node_modules', '@fontsource', 'nunito', 'files', `nunito-latin-${w}-normal.woff2`), 'Nunito');
@@ -107,7 +107,7 @@ async function segmentMain(jobFile, index) {
   };
   const n = seg.ob - seg.oa;
   const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${vw}x${vh}`, '-r', String(fps), '-i', 'pipe:0',
-    '-filter_complex', '[0:v]format=yuv420p[v]', '-map', '[v]', '-an', ...encoderArgsBase(job), '-frames:v', String(n), '-f', 'mpegts', seg.file];
+    '-filter_complex', '[0:v]format=yuv420p[v]', '-map', '[v]', '-an', ...encoderArgsBase(job), '-frames:v', String(n), '-f', job.segFmt || 'mpegts', seg.file];
   try { await pipeFrames(job.ffmpeg, args, n, k => draw(seg.oa + k), k => { if (k % 15 === 0 || k === n) log({ frame: k }); }); }
   finally { stage?.close(); }
 }
@@ -129,9 +129,10 @@ async function main() {
   if (nI > 0) segments.push({ oa: 0, ob: nI });
   for (const [oa, ob] of splitRange(nI, nI + nG, workers * 2, { min: Math.round(L.fps * 5) })) segments.push({ oa, ob });
   if (all > nI + nG) segments.push({ oa: nI + nG, ob: all });
-  segments.forEach((sg, k) => { sg.file = `${base}.part${k}.ts`; });
+  const sf = await segmentFormat(job.ffmpeg);
+  segments.forEach((sg, k) => { sg.file = `${base}.part${k}.${sf.ext}`; });
   const segJob = base + '.segments.json', list = base + '.parts.txt';
-  fs.writeFileSync(segJob, JSON.stringify({ ...job, segments }));
+  fs.writeFileSync(segJob, JSON.stringify({ ...job, segments, segFmt: sf.fmt }));
   const clean = () => { for (const f of [segJob, list, pcm, ...segments.map(sg => sg.file)]) fs.rmSync(f, { force: true }); };
   try {
     log({ info: `Rendu en ${segments.length} tranches, ${Math.min(workers, segments.length)} en parallèle` });

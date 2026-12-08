@@ -15,7 +15,7 @@ import { drawIntro, drawOutro, prepareBackdrop } from './web/scenes.js';
 import { tosuMessages } from './web/tosu-emu.js';
 import { findMoments, toVideoTime } from './clips.mjs';
 import { dancingWidget, drawDancingWidgets } from './web/dancing-widgets.js';
-import { workerCount, splitRange, alignStep, runSegments, writeConcatList, pipeFrames, runFfmpeg, probeColor, setparams } from './segments.mjs';
+import { workerCount, splitRange, alignStep, runSegments, writeConcatList, pipeFrames, runFfmpeg, probeColor, setparams, segmentFormat } from './segments.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fontDir = path.join(here, 'node_modules', '@fontsource', 'nunito', 'files');
@@ -304,7 +304,7 @@ async function segmentMain(jobFile, index) {
     fc = `[0:v]setpts=PTS-STARTPTS[g0];${glass.chain}${glass.out}${ov}overlay=0:0:format=auto:eof_action=repeat,format=yuv420p${color}[v]`;
     cleanup = glass.cleanup;
   } else fc = `color=c=black:s=${vw}x${vh}:r=${job.fps},format=yuv420p[bk];[bk]${ov}overlay=0:0:format=auto:eof_action=repeat,format=yuv420p${color}[v]`;
-  const args = ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', fc, '-map', '[v]', '-an', ...encoderArgsBase(job), '-frames:v', String(seg.count), '-f', 'mpegts', seg.file];
+  const args = ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', fc, '-map', '[v]', '-an', ...encoderArgsBase(job), '-frames:v', String(seg.count), '-f', job.segFmt || 'mpegts', seg.file];
   try {
     await pipeFrames(job.ffmpeg, args, seg.ob - seg.oa, k => draw(seg.oa + k), k => { if (k % 15 === 0 || k === seg.ob - seg.oa) log({ frame: k }); });
   } finally { stage?.close(); cleanup?.(); }
@@ -331,10 +331,10 @@ async function main() {
   // Rendu en tranches parallèles (segments.mjs), recollées sans réencodage ; le son est ajouté au recollage.
   // tranches à côté du fichier de tâche (data/work), pas dans le dossier des vidéos
   const workers = workerCount(job), base = path.join(path.dirname(path.resolve(process.argv[2])), path.basename(job.out).replace(/\.[^.]+$/, ''));
-  const segments = planSegments(job, L, workers).map((sg, k) => ({ ...sg, file: `${base}.part${k}.ts` }));
+  const sf = await segmentFormat(job.ffmpeg), segments = planSegments(job, L, workers).map((sg, k) => ({ ...sg, file: `${base}.part${k}.${sf.ext}` }));
   const color = await probeColor(job.ffmpeg, job.video);
   const segJob = process.argv[2].replace(/\.json$/, '') + '.segments.json', list = base + '.parts.txt';
-  fs.writeFileSync(segJob, JSON.stringify({ ...job, segments, color }));
+  fs.writeFileSync(segJob, JSON.stringify({ ...job, segments, color, segFmt: sf.fmt }));
   const clean = () => { for (const f of [segJob, list, ...segments.map(sg => sg.file)]) fs.rmSync(f, { force: true }); };
   try {
     log({ info: `Rendu en ${segments.length} tranches, ${Math.min(workers, segments.length)} en parallèle` });

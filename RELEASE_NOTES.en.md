@@ -1,5 +1,8 @@
 ## What's new
 
+**3.9.1: render fix**
+- Fixes the "Requested output format 'mpegts' is not known" render failure: with some danser versions, the bundled ffmpeg cannot write .ts slices. Dancing! now checks what that ffmpeg supports and picks another format (MKV, NUT or MP4) when needed.
+
 **3.9.0: smoother editing**
 - Drag and drop: drop your videos, images and music straight into the editor, or drag a video or a text from the library to the right spot on the timeline.
 - Right-click a clip, a track or the ruler: split, duplicate, copy and paste, extend to the end, normal speed, delete.

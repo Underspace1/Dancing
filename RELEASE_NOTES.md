@@ -1,5 +1,8 @@
 ## Nouveautés
 
+**3.9.1 : correctif de rendu**
+- Corrige l'échec du rendu « Requested output format 'mpegts' is not known » : avec certaines versions de danser, le ffmpeg fourni ne sait pas écrire les tranches au format .ts. Dancing! détecte maintenant ce que ce ffmpeg sait faire et choisit un autre format (MKV, NUT ou MP4) si besoin.
+
 **3.9.0 : montage plus confortable**
 - Glisser-déposer : dépose tes vidéos, images et musiques directement dans le studio, ou glisse une vidéo ou un texte de la bibliothèque à l'endroit voulu de la timeline.
 - Clic droit sur un clip, une piste ou la règle : couper, dupliquer, copier-coller, étendre jusqu'à la fin, vitesse normale, supprimer.

@@ -91,6 +91,24 @@ export function writeConcatList(file, parts) {
   fs.writeFileSync(file, 'ffconcat version 1.0\n' + parts.map(p => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n') + '\n');
 }
 
+// Format des tranches : MPEG-TS si le ffmpeg de danser le sait, sinon un autre conteneur qu'il sait écrire ET relire
+// (certaines versions de danser fournissent un ffmpeg réduit, sans mpegts). Résultat mis en cache par exécutable.
+const SEG_FORMATS = [['mpegts', 'ts'], ['matroska', 'mkv'], ['nut', 'nut'], ['mp4', 'mp4', 'mov']];
+const fmtCache = new Map();
+export function pickSegmentFormat(muxersOut, demuxersOut) {
+  const names = (out, flag) => new Set(String(out).split(/\r?\n/).flatMap(l => { const m = l.match(/^\s*([DE]+)\s+(\S+)/); return m && m[1].includes(flag) ? m[2].split(',') : []; }));
+  const mux = names(muxersOut, 'E'), demux = names(demuxersOut, 'D');
+  const f = SEG_FORMATS.find(([fmt, , dm]) => mux.has(fmt) && demux.has(dm || fmt));
+  return f ? { fmt: f[0], ext: f[1] } : { fmt: 'mpegts', ext: 'ts' };
+}
+export function segmentFormat(ffmpeg) {
+  if (!fmtCache.has(ffmpeg)) {
+    const list = flag => new Promise(ok => { let out = ''; const p = spawn(ffmpeg, ['-hide_banner', flag], { windowsHide: true }); p.stdout.on('data', d => { out += d; }); p.on('close', () => ok(out)); p.on('error', () => ok('')); });
+    fmtCache.set(ffmpeg, Promise.all([list('-muxers'), list('-demuxers')]).then(([m, d]) => (m && d ? pickSegmentFormat(m, d) : { fmt: 'mpegts', ext: 'ts' })));
+  }
+  return fmtCache.get(ffmpeg);
+}
+
 // Envoie `count` images RGBA produites par produce(k) dans un ffmpeg ; renvoie quand ffmpeg a fini.
 export async function pipeFrames(ffmpeg, args, count, produce, onFrame) {
   const ff = spawn(ffmpeg, args, { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });

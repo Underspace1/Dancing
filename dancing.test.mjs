@@ -430,3 +430,12 @@ test('studio : réglages d’export (résolution, images par seconde, qualité)'
   const d = buildExport(p, { sources: ['a'], audioIn: [true], output: 'o.mp4' });
   assert.doesNotMatch(d[d.indexOf('-filter_complex') + 1], /lanczos/); assert.equal(d[d.indexOf('-crf') + 1], '18');
 });
+
+test('rendu en tranches : format choisi selon ce que sait le ffmpeg de danser', async () => {
+  const { pickSegmentFormat } = await import('./segments.mjs');
+  const mux = full => ` Muxers:\n ---\n  E mov             QuickTime / MOV\n  E mp4             MP4 (MPEG-4 Part 14)\n${full ? '  E mpegts          MPEG-TS\n' : ''}  E matroska        Matroska\n`;
+  const demux = full => ` Demuxers:\n ---\n D  mov,mp4,m4a,3gp,3g2,mj2 QuickTime / MOV\n${full ? ' D  mpegts          MPEG-TS\n' : ''} D  matroska,webm   Matroska / WebM\n`;
+  assert.deepEqual(pickSegmentFormat(mux(true), demux(true)), { fmt: 'mpegts', ext: 'ts' });
+  assert.deepEqual(pickSegmentFormat(mux(false), demux(false)), { fmt: 'matroska', ext: 'mkv' });
+  assert.deepEqual(pickSegmentFormat('  E mp4  MP4\n', ' D  mov,mp4,m4a  MOV\n'), { fmt: 'mp4', ext: 'mp4' });
+});
