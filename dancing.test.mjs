@@ -448,4 +448,7 @@ test('ffmpeg : un ffmpeg réduit (sans concat ni mpegts) est refusé, un complet
   assert.deepEqual(missingFeatures(mux, dem, enc), []);
   const reduit = missingFeatures(mux.replace(/.*mpegts.*\n/, ''), dem.replace(/.*(concat|mpegts).*\n/g, ''), enc.replace(/.*aac.*\n/, ''));
   assert.ok(reduit.includes('lecture concat') && reduit.includes('encodeur aac') && !reduit.includes('format des tranches'));
+  const dec = ' A....D aac   AAC\n A....D mp3   MP3\n A....D vorbis  Vorbis\n VFS..D h264  H.264\n VFS..D hevc  HEVC\n';
+  assert.deepEqual(missingFeatures(mux, dem, enc, dec), []);
+  assert.deepEqual(missingFeatures(mux, dem, enc, dec.replace(/.*aac.*\n/, '')), ['décodeur aac']);
 });

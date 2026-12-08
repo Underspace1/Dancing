@@ -15,8 +15,10 @@ const BUILDS = [
 
 const names = (out, flag) => new Set(String(out).split(/\r?\n/).flatMap(l => { const m = l.match(/^\s*([A-Z.]{1,6})\s+(\S+)/); return m && m[1].includes(flag) ? m[2].split(',') : []; }));
 // Ce dont Dancing! a besoin : lire des images brutes et du PCM, recoller les tranches, écrire du MP4 avec du son AAC.
-export function missingFeatures(muxers, demuxers, encoders) {
+// decoders : vidéos de danser et importées (H.264 / H.265), son des vidéos (AAC) et des maps (MP3, Vorbis).
+export function missingFeatures(muxers, demuxers, encoders, decoders) {
   const mux = names(muxers, 'E'), dem = names(demuxers, 'D'), enc = names(encoders, 'A'), miss = [];
+  if (decoders !== undefined) { const dec = new Set([...names(decoders, 'A'), ...names(decoders, 'V')]); for (const c of ['aac', 'mp3', 'vorbis', 'h264', 'hevc']) if (!dec.has(c)) miss.push('décodeur ' + c); }
   for (const d of ['concat', 'rawvideo', 'f32le']) if (!dem.has(d)) miss.push('lecture ' + d);
   if (!mux.has('mp4')) miss.push('écriture mp4');
   if (!enc.has('aac')) miss.push('encodeur aac');
@@ -28,9 +30,9 @@ export function missingFeatures(muxers, demuxers, encoders) {
 const run = (bin, args) => new Promise(ok => { let out = ''; const p = spawn(bin, args, { windowsHide: true }); p.stdout.on('data', d => { out += d; }); p.on('close', () => ok(out)); p.on('error', () => ok(null)); });
 async function check(bin) {
   if (bin.includes(path.sep) && !fs.existsSync(bin)) return { ok: false, miss: ['absent'] };
-  const [m, d, e] = await Promise.all([run(bin, ['-hide_banner', '-muxers']), run(bin, ['-hide_banner', '-demuxers']), run(bin, ['-hide_banner', '-encoders'])]);
+  const [m, d, e, dc] = await Promise.all(['-muxers', '-demuxers', '-encoders', '-decoders'].map(f => run(bin, ['-hide_banner', f])));
   if (m == null || !m) return { ok: false, miss: ['absent'] };
-  const miss = missingFeatures(m, d, e); return { ok: !miss.length, miss };
+  const miss = missingFeatures(m, d, e, dc || ''); return { ok: !miss.length, miss };
 }
 
 async function download(url, file, log) {

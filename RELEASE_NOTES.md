@@ -1,5 +1,8 @@
 ## Nouveautés
 
+**3.9.3 : export du studio et clips réparés**
+- Corrige « no decoder found for: aac » à l'export du studio de montage et des clips : un ffmpeg qui ne sait pas lire le son AAC, le MP3, le Vorbis, le H.264 ou le H.265 n'est plus jamais utilisé. Dancing! prend à la place un ffmpeg complet (déjà installé sur le PC, ou téléchargé une seule fois).
+
 **3.9.2 : rendu réparé avec les ffmpeg réduits**
 - Corrige l'échec « Unrecognized option 'safe' » à la fin du rendu. Certaines installations de danser fournissent un ffmpeg très réduit, incapable de recoller les morceaux de la vidéo ou d'encoder le son AAC.
 - Dancing! vérifie maintenant ce ffmpeg avant chaque rendu. S'il est incomplet, il utilise un ffmpeg complet déjà installé sur le PC, ou en télécharge un une seule fois (100 à 200 Mo, rangé dans le dossier de Dancing!). Ça vaut aussi pour les clips, les aperçus et le studio de montage.
