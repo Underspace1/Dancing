@@ -59,7 +59,7 @@ function fromName(name) {
   const i = base.indexOf(' - '); return i > 0 ? { player: base.slice(0, i), song: base.slice(i + 3) } : { song: base };
 }
 
-export function createPublisher({ root, port, outputDir, send, body, token, metaFor }) {
+export function createPublisher({ root, port, outputDir, send, body, token, metaFor, onPublished }) {
   const file = path.join(root, 'data', 'publish.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return {}; } };
   const write = async d => { await fsp.mkdir(path.dirname(file), { recursive: true }); await fsp.writeFile(file, JSON.stringify(d, null, 2)); };
@@ -200,7 +200,7 @@ export function createPublisher({ root, port, outputDir, send, body, token, meta
     job = { running: true, platform: o.platform, name: o.name, progress: 0, started: Date.now() };
     const progress = v => { job.progress = v; };
     (o.platform === 'youtube' ? uploadYoutube(f, o, progress) : uploadTiktok(f, o, progress))
-      .then(r => Object.assign(job, { running: false, done: true, progress: 1, result: r }))
+      .then(r => { Object.assign(job, { running: false, done: true, progress: 1, result: r }); if (o.platform === 'youtube') onPublished?.(o.name, r); })
       .catch(e => Object.assign(job, { running: false, error: e.message }));
   }
 

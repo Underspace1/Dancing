@@ -1,5 +1,11 @@
 ## Nouveautés
 
+**3.12.0 : ton compte osu! et le partage de scores**
+- **Se connecter avec osu!** (onglet Plus → Mon compte osu!) : connexion officielle, sans jamais donner ton mot de passe à Dancing!.
+- **Mes scores** : tes derniers et meilleurs scores avec la map, les mods, la précision et les pp ; un clic récupère le replay quand osu! l'a gardé, et il est prêt à être rendu.
+- **Partager** une vidéo : un lien dancing.click/s/… affiche la carte du score (map, joueur, rang, pp, précision, combo) et la vidéo YouTube. Le lien YouTube est repris tout seul quand tu as publié depuis Dancing!. Rien n'est stocké sur un serveur : tout est dans le lien.
+- L'URL de rappel de l'application osu! devient http://127.0.0.1:24070/api/osu/callback (le classement continue de fonctionner).
+
 **3.11.0 : trois nouveaux styles d'overlay**
 - Trois nouveaux presets avec leur propre dessin (pas seulement d'autres couleurs), du bandeau au classement : **Diffusion** (habillage de retransmission, plaques en biais bleu nuit et or, scorebug au centre), **Épure** (minimal : aucun panneau, filets fins, grands chiffres) et **Capsule** (capsules de verre arrondies, vie en anneau autour du portrait).
 - Choix du style de dessin et de sa couleur d'accent dans « Personnaliser », valable aussi pour l'overlay tournoi en jeu, qui reprend le preset choisi.

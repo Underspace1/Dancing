@@ -1064,3 +1064,18 @@ html:not([data-theme]) .modal-panel { border-radius: 10px; }
 .wi-prompt { width: 100%; font: 12px/1.45 ui-monospace, Consolas, monospace; resize: vertical; color: var(--tx2); }
 .wi-ai .btn.primary { align-self: flex-start; }
 .wi-ai .field .link { display: block; margin-top: 6px; text-align: left; }
+
+/* compte osu! : connexion, scores, partage */
+.osu-acc { display: flex; flex-direction: column; gap: 10px; } .osu-acc code { font-size: 12px; word-break: break-all; }
+.osu-me { display: flex; align-items: center; gap: 12px; } .osu-me b { display: block; font-size: 15px; }
+.osu-av { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--panel); }
+.osu-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.osu-modal { display: flex; flex-direction: column; gap: 12px; min-width: min(760px, 86vw); } .osu-modal > .seg { align-self: flex-start; }
+.osu-scores { display: flex; flex-direction: column; gap: 6px; max-height: 62vh; overflow: auto; }
+.osu-score { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto 40px auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.osu-cover { width: 88px; height: 50px; border-radius: 7px; background: var(--panel) center / cover; }
+.osu-info, .osu-num { display: flex; flex-direction: column; min-width: 0; } .osu-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .osu-num { text-align: right; }
+.osu-num b { font-variant-numeric: tabular-nums; }
+.osu-rank { font-weight: 800; font-size: 18px; text-align: center; } .osu-rank.r-X, .osu-rank.r-SS { color: #ffe8a8; } .osu-rank.r-S { color: #ffd866; } .osu-rank.r-A { color: #86e57f; } .osu-rank.r-B { color: #5aa8f0; } .osu-rank.r-C { color: #c77be0; } .osu-rank.r-D, .osu-rank.r-F { color: #f26464; }
+.share-score { display: flex; flex-direction: column; gap: 12px; min-width: min(560px, 86vw); } .score-link { font: 12px ui-monospace, Consolas, monospace; } .share-score a.btn { text-decoration: none; }
+@media (max-width: 700px) { .osu-score { grid-template-columns: 64px minmax(0, 1fr) auto; } .osu-rank { display: none; } .osu-score .btn { grid-column: 1 / -1; } }

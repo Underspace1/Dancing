@@ -1,5 +1,11 @@
 ## What's new
 
+**3.12.0: your osu! account and score sharing**
+- **Sign in with osu!** (More tab → My osu! account): official sign-in, Dancing! never sees your password.
+- **My scores**: your recent and best scores with map, mods, accuracy and pp; one click downloads the replay when osu! kept it, ready to render.
+- **Share** a video: a dancing.click/s/… link shows the score card (map, player, grade, pp, accuracy, combo) and the YouTube video. The YouTube link is filled in automatically when you published from Dancing!. Nothing is stored on a server: everything is in the link.
+- The osu! application callback URL is now http://127.0.0.1:24070/api/osu/callback (the leaderboard keeps working).
+
 **3.11.0: three new overlay styles**
 - Three new presets with their own drawing (not just other colors), from the top bar to the leaderboard: **Broadcast** (slanted navy and gold plates, scorebug in the middle), **Clean** (minimal: no panels, hairlines, big numbers) and **Capsule** (rounded glass capsules, health as a ring around the portrait).
 - Pick the drawing style and its accent color under "Customize"; the in-game tournament overlay follows the selected preset too.

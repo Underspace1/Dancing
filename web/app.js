@@ -109,7 +109,7 @@ function text(label, get, set, ph = '') { return el('div', { class: 'field' }, e
 function num(label, get, set, hint) { return el('div', { class: 'field' }, el('div', { class: 'lab' }, label), el('input', { type: 'number', min: 0, value: get(), onchange: e => set(+e.target.value) }), hint ? el('small', {}, hint) : null); }
 function swatch(get, set, title) { const i = el('input', { type: 'color', value: get(), oninput: e => set(e.target.value) }); return el('label', { class: 'swatch', title }, i); }
 function colorRow(label, get, set) { return el('div', { class: 'field row' }, el('div', { class: 'lab', style: 'color:var(--tx)' }, label), swatch(get, set, label)); }
-const GRP_OPEN = ['Replay Analyzer', 'Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Overlay osu!taiko', 'Overlay osu!catch', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
+const GRP_OPEN = ['Mon compte osu!', 'Replay Analyzer', 'Montage', 'Mes clips', 'Presets', 'Personnaliser', 'Widgets', 'Overlay osu!mania', 'Overlay osu!taiko', 'Overlay osu!catch', 'Réglages mania', 'Image', 'Intro', 'Fin', 'Compte osu!', 'Apparence', 'Overlay en jeu (tosu)'];
 let grpState = {}; try { grpState = JSON.parse(localStorage.getItem('rh.grp') || '{}'); } catch { }
 const grp = (title, ...kids) => {
   const key = String(title).replace(/s*«.*$/, '').trim(), open = grpState[key] ?? GRP_OPEN.includes(key);
@@ -498,7 +498,7 @@ function paneMore() {
   applyTheme();
   const mods = JSON.stringify(S.app.danser).match(/:/g)?.length || 0;
   $('#t-more').replaceChildren(
-    themeBlock(), accountBlock(), boardBlock(),
+    themeBlock(), osuBlock(), accountBlock(), boardBlock(),
     grp('Replay Analyzer', el('p', {}, 'Analyse des miss, de la précision et du placement du curseur.'),
       el('button', { class: 'btn primary', onclick: () => AZ.open(S.selected) }, icon('target'), 'Analyser le replay sélectionné')),
     grp('Mode VS', el('p', {}, 'Compare plusieurs replays d’une même map et exporte la vidéo.'),
@@ -586,7 +586,7 @@ const size = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' Go' : (b / 1e6).toFixed(0) 
 function videoList() {
   paneMontage();
   $('#videoCount').textContent = S.videos.length || '';
-  $('#videoList').replaceChildren(...(S.videos.length ? S.videos.map((v, i) => el('div', { class: 'vid', style: `--i:${i}` }, listPlayer(v), el('div', {}, el('b', { title: v.name }, v.name), el('small', {}, size(v.size)), el('button', { class: 'link', onclick: () => api('/api/reveal', { name: v.name }) }, 'Afficher'), el('button', { class: 'link', onclick: () => PUB.open(v.name) }, 'Publier'), el('button', { class: 'link', onclick: () => STUDIO.open(v.name) }, 'Studio'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openEditor(v.name) }, 'Montage')))) : [el('div', { class: 'empty' }, 'Tes vidéos rendues apparaîtront ici.')]));
+  $('#videoList').replaceChildren(...(S.videos.length ? S.videos.map((v, i) => el('div', { class: 'vid', style: `--i:${i}` }, listPlayer(v), el('div', {}, el('b', { title: v.name }, v.name), el('small', {}, size(v.size)), el('button', { class: 'link', onclick: () => api('/api/reveal', { name: v.name }) }, 'Afficher'), el('button', { class: 'link', onclick: () => PUB.open(v.name) }, 'Publier'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openScoreShare(v.name) }, 'Partager'), el('button', { class: 'link', onclick: () => STUDIO.open(v.name) }, 'Studio'), v.name.includes('(TikTok ') ? null : el('button', { class: 'link', onclick: () => openEditor(v.name) }, 'Montage')))) : [el('div', { class: 'empty' }, 'Tes vidéos rendues apparaîtront ici.')]));
 }
 // Lecteur de la liste : direct si le format est lisible ; sinon un bouton qui prépare l'aperçu H.264 au premier clic.
 function listPlayer(v) {
@@ -1029,7 +1029,7 @@ function openShare(base) {
   const name = el('input', { value: base?.name && base.id?.startsWith('u') ? base.name : tr('Mon preset'), maxlength: 60 });
   const author = el('input', { value: S.app.ui?.shareAuthor || '', placeholder: 'Ton pseudo (facultatif)', maxlength: 40 });
   const desc = el('input', { value: base?.id?.startsWith('u') ? base.desc || '' : '', placeholder: 'Une phrase pour le décrire (facultatif)', maxlength: 200 });
-  const out = el('div', { class: 'share-out' });
+  const out = el('div', { class: 'score-link' });
   const own = S.app.tosu.filter(w => !dancingWidget(w.folder)).map(w => w.folder);
   const preset = () => { setUi({ shareAuthor: author.value.trim() }); return { ...sharedPreset(name.value.trim() || 'Mon preset', base), author: author.value.trim(), desc: desc.value.trim() }; };
   const linkBtn = el('button', { class: 'btn primary', onclick: async () => {
@@ -1440,7 +1440,67 @@ function accountBlock() {
     el('div', { class: 'muted', style: 'font-size:12px;line-height:1.6' }, 'Comment obtenir ces clés : ',
       el('a', { class: 'ext', href: 'https://osu.ppy.sh/docs/index.html#registering-an-oauth-application', target: '_blank' }, 'tutoriel officiel osu! (enregistrer une application OAuth)'), ' · ',
       el('a', { class: 'ext', href: 'https://osu.ppy.sh/home/account/edit#oauth', target: '_blank' }, 'mes paramètres osu! → OAuth'),
-      el('div', {}, 'Dans « Nouvelle application OAuth », donne un nom (ex. Replay HUD) et l’URL de rappel http://localhost:8294, puis copie l’ID client et la clé secrète.')));
+      el('div', {}, 'Dans « Nouvelle application OAuth », donne un nom (ex. Dancing!) et l’URL de rappel http://127.0.0.1:24070/api/osu/callback (elle sert aussi à « Se connecter avec osu! »), puis copie l’ID client et la clé secrète.')));
+}
+// ---- compte osu! du joueur : connexion, scores, replays, liens de partage
+const osuAv = u => el('img', { class: 'osu-av', src: u?.avatar || '', alt: '' });
+function osuBlock() {
+  const box = el('div', { class: 'osu-acc' }, el('div', { class: 'muted' }, 'Chargement…'));
+  const draw = st => {
+    if (!st.configured) return box.replaceChildren(el('p', { class: 'hint' }, icon('info'), el('span', {}, 'Ajoute d’abord l’ID client et la clé secrète de ton application osu! (bloc « Compte osu! » plus bas), avec comme URL de rappel : ', el('code', {}, st.redirect))));
+    if (!st.connected) {
+      const go = el('button', { class: 'btn primary', onclick: async () => {
+        go.disabled = true; try { await api('/api/osu/login', {}); toast('Connecte-toi dans la page osu! qui vient de s’ouvrir'); } catch (e) { toast(e.message, true); go.disabled = false; return; }
+        for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 2000)); const s2 = await api('/api/osu/me').catch(() => null); if (s2?.connected) { toast('Compte osu! connecté : ' + s2.user?.username); return draw(s2); } }
+        go.disabled = false;
+      } }, icon('power'), 'Se connecter avec osu!');
+      return box.replaceChildren(el('p', {}, 'Retrouve tes derniers et meilleurs scores, récupère leurs replays et partage-les en vidéo.'), go,
+        el('p', { class: 'muted small' }, 'L’URL de rappel de ton application osu! doit être ', el('code', {}, st.redirect), '.'));
+    }
+    const u = st.user || {};
+    box.replaceChildren(el('div', { class: 'osu-me' }, osuAv(u), el('div', {}, el('b', {}, u.username || ''), el('small', { class: 'muted' }, [u.rank ? `#${u.rank.toLocaleString('fr-FR')}` : '', u.country, u.pp ? `${Math.round(u.pp)}pp` : ''].filter(Boolean).join(' · ')))),
+      el('div', { class: 'osu-actions' }, el('button', { class: 'btn primary', onclick: () => openOsuScores('recent') }, icon('film'), 'Mes scores'),
+        el('button', { class: 'btn ghost sm', onclick: async () => { draw(await api('/api/osu/logout', {})); } }, 'Se déconnecter')));
+  };
+  api('/api/osu/me').then(draw).catch(e => box.replaceChildren(el('p', { class: 'muted' }, e.message)));
+  return grp('Mon compte osu!', box);
+}
+async function openOsuScores(type = 'recent') {
+  const list = el('div', { class: 'osu-scores' }, el('div', { class: 'az-loading' }, el('div', { class: 'spinner' }), 'Chargement des scores…'));
+  const tabs = el('div', { class: 'seg' }, [['recent', 'Récents'], ['best', 'Meilleurs']].map(([k, l]) => el('button', { class: k === type ? 'on' : '', onclick: () => openOsuScores(k) }, l)));
+  modal('Mes scores osu!', el('div', { class: 'osu-modal' }, tabs, list));
+  let scores; try { scores = await api('/api/osu/scores?type=' + type); } catch (e) { list.replaceChildren(el('p', { class: 'muted' }, e.message)); return; }
+  if (!scores.length) return list.replaceChildren(el('p', { class: 'muted' }, type === 'recent' ? 'Aucun score dans les dernières 24 h (osu! ne garde les scores récents qu’un jour).' : 'Aucun score classé.'));
+  list.replaceChildren(...scores.map(sc => {
+    const get = el('button', { class: 'btn primary sm', disabled: !sc.replay, title: sc.replay ? '' : 'osu! n’a pas gardé le replay de ce score', onclick: async () => {
+      get.disabled = true; get.textContent = 'Téléchargement…';
+      try { const r = await api('/api/osu/replay', { score: sc }); await refresh(); const rep = S.replays.find(x => x.id === r.id); if (rep) select_(rep); $('#modal').hidden = true; toast('Replay récupéré : prêt à être rendu'); }
+      catch (e) { toast(e.message, true); get.disabled = false; get.textContent = 'Récupérer le replay'; }
+    } }, sc.replay ? 'Récupérer le replay' : 'Pas de replay');
+    return el('div', { class: 'osu-score' }, el('div', { class: 'osu-cover', style: sc.cover ? `background-image:url("${sc.cover}")` : '' }),
+      el('div', { class: 'osu-info' }, el('b', {}, `${sc.artist} - ${sc.title}`), el('small', { class: 'muted' }, `[${sc.version}] · ${(+sc.stars).toFixed(2)}★${sc.mods.length ? ' · +' + sc.mods.join('') : ''} · ${sc.date ? new Date(sc.date).toLocaleDateString('fr-FR') : ''}`)),
+      el('div', { class: 'osu-num' }, el('b', {}, sc.pp ? Math.round(sc.pp) + 'pp' : '—'), el('small', { class: 'muted' }, `${sc.acc.toFixed(2)}% · ${sc.miss} miss`)),
+      el('span', { class: 'osu-rank r-' + String(sc.rank).replace(/H$/, '') }, sc.rank === 'X' || sc.rank === 'XH' ? 'SS' : String(sc.rank).replace(/H$/, '')), get);
+  }));
+}
+// Lien de partage d'une vidéo : carte du score + vidéo YouTube, tout est dans l'adresse (aucun serveur)
+async function openScoreShare(name) {
+  let d; try { d = await api('/api/score-link?name=' + encodeURIComponent(name)); } catch (e) { return toast(e.message, true); }
+  const yt = el('input', { placeholder: 'https://youtu.be/… (facultatif)', value: d.y ? 'https://youtu.be/' + d.y : '' });
+  const out = el('input', { readonly: true, class: 'score-link' });
+  const make = () => {
+    const m = yt.value.trim().match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || yt.value.trim().match(/^([\w-]{11})$/), data = { ...d, y: m ? m[1] : undefined };
+    const bytes = new TextEncoder().encode(JSON.stringify(data)); let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+    out.value = 'https://dancing.click/s/#' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  yt.addEventListener('input', make); make();
+  modal('Partager le score', el('div', { class: 'share-score' },
+    el('p', {}, el('b', {}, `${d.p || ''} — ${d.a ? d.a + ' - ' : ''}${d.t || ''} [${d.d || ''}]`), el('br'), el('span', { class: 'muted' }, `${(+d.ac || 0).toFixed(2)}%${d.pp ? ` · ${d.pp}pp` : ''} · ${d.c ?? '?'}× · ${d.m ?? 0} miss`)),
+    el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Vidéo YouTube'), yt, el('small', { class: 'muted' }, d.y ? 'Lien de ta publication YouTube depuis Dancing!.' : 'Publie la vidéo (bouton Publier) ou colle un lien YouTube : elle s’affichera sur la page.')),
+    el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Lien à partager'), out),
+    el('div', { class: 'osu-actions' }, el('button', { class: 'btn primary', onclick: async () => { try { await navigator.clipboard.writeText(out.value); } catch { out.select(); document.execCommand('copy'); } toast('Lien copié'); } }, icon('copy'), 'Copier le lien'),
+      el('a', { class: 'btn ghost ext', href: out.value, target: '_blank', onclick: e => { e.currentTarget.href = out.value; } }, 'Ouvrir la page')),
+    el('p', { class: 'muted small' }, 'La carte du score et la vidéo s’affichent sur dancing.click. Rien n’est envoyé sur un serveur : tout est dans le lien.')));
 }
 function boardBlock() {
   const b = S.app.board, rows = el('div', { class: 'wlist' });

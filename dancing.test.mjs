@@ -484,3 +484,13 @@ test('styles de HUD : Diffusion, Épure et Capsule se dessinent sans erreur', as
     assert.ok(lit > 100, style + ' : rien de dessiné');
   }
 });
+
+test('compte osu! : scores de l’API (nouveau et ancien format) normalisés', async () => {
+  const { normScore } = await import('./osu-account.mjs');
+  const neu = normScore({ id: 7, legacy_score_id: 99, ruleset_id: 1, has_replay: true, pp: 101.4, accuracy: 0.9812, max_combo: 400, rank: 'SH', mods: [{ acronym: 'HD' }, { acronym: 'CL' }], legacy_total_score: 5e6, total_score: 9e5,
+    statistics: { great: 300, ok: 4, miss: 1 }, beatmap: { id: 5, version: 'Oni', difficulty_rating: 5.5 }, beatmapset: { id: 3, title: 'T', artist: 'A' }, ended_at: '2026-01-01T00:00:00Z' });
+  assert.deepEqual([neu.mode, neu.legacyId, neu.replay, neu.mods, neu.score, neu.n300, neu.n100, neu.miss, neu.setId, neu.beatmapId], [1, 99, true, ['HD'], 5e6, 300, 4, 1, 3, 5]);
+  assert.equal(neu.acc.toFixed(2), '98.12');
+  const old = normScore({ id: 8, mode: 'mania', mode_int: 3, replay: false, accuracy: 0.9, mods: ['DT'], score: 123, statistics: { count_300: 10, count_100: 2, count_50: 1, count_miss: 3 } });
+  assert.deepEqual([old.mode, old.replay, old.mods, old.score, old.n300, old.n50, old.miss], [3, false, ['DT'], 123, 10, 1, 3]);
+});

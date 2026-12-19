@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Score osu! — Dancing!</title>
+  <meta name="description" content="Un score osu! partagé avec Dancing! : la carte du score et sa vidéo.">
+  <meta property="og:title" content="Score osu! partagé avec Dancing!">
+  <meta property="og:description" content="La carte du score et la vidéo du replay, rendue avec Dancing!.">
+  <meta property="og:image" content="https://dancing.click/assets/s-overlay.webp">
+  <meta name="theme-color" content="#0a0a0c">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: Geist; font-weight: 100 900; src: url("../fonts/Geist-Variable.woff2") format("woff2"); font-display: swap; }
+    :root { --bg: #0a0a0c; --card: #141417; --line: #24242a; --ink: #f2f2ef; --soft: #b9b9b4; --mute: #7c7c78; --accent: #ff66ab; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 400 16px/1.5 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    .wrap { width: min(880px, 100%); margin: 0 auto; padding: 28px 16px 56px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; color: var(--soft); }
+    .brand svg { width: 22px; height: 22px; }
+    .hero { position: relative; margin-top: 22px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--card); }
+    .cover { position: absolute; inset: 0; background: center / cover no-repeat; opacity: .35; filter: saturate(1.1); }
+    .cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,12,.2), var(--card) 92%); }
+    .head { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 26px 24px 18px; }
+    .av { width: 72px; height: 72px; border-radius: 14px; background: #26262c center / cover; border: 1px solid rgba(255,255,255,.12); }
+    .who b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+    .who span { color: var(--soft); font-size: 14px; }
+    .rank { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; font-size: 34px; font-weight: 800; letter-spacing: -.03em; border: 2px solid currentColor; }
+    .map { position: relative; padding: 0 24px 20px; }
+    .map h1 { margin: 0; font-size: clamp(22px, 4.6vw, 32px); line-height: 1.15; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .map p { margin: 4px 0 0; color: var(--soft); }
+    .mods { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .mods i { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.08); }
+    .stats { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); border-top: 1px solid var(--line); }
+    .stats div { padding: 16px 24px; border-right: 1px solid var(--line); }
+    .stats div:last-child { border-right: 0; }
+    .stats small { display: block; color: var(--mute); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .stats b { font-size: 26px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .stats .pp b { color: var(--accent); }
+    .stats em { font-style: normal; font-size: 15px; font-weight: 500; color: var(--mute); }
+    .video { margin-top: 18px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+    .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font-weight: 500; font-size: 14px; }
+    .btn.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn:hover { border-color: var(--soft); }
+    .foot { margin-top: 34px; color: var(--mute); font-size: 13px; }
+    .empty { margin-top: 60px; text-align: center; color: var(--soft); }
+    @media (max-width: 560px) { .head { grid-template-columns: auto 1fr; } .rank { grid-column: 1 / -1; width: 56px; height: 56px; font-size: 26px; } .stats div { border-right: 0; border-bottom: 1px solid var(--line); } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <a class="brand" href="https://dancing.click/"><svg viewBox="0 0 24 24" fill="none" stroke="#ff66ab" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="#ff66ab"/></svg>Dancing!</a>
+  <main id="app"></main>
+  <p class="foot">Vidéo rendue avec Dancing!, le logiciel gratuit qui transforme les replays osu! en vidéos. Les infos du score sont contenues dans ce lien : rien n'est stocké sur un serveur.</p>
+</div>
+<script>
+// Le score est dans l'adresse (#<données>) : JSON compressé en base64url, produit par l'appli Dancing!.
+(() => {
+  const app = document.getElementById('app');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let d = null;
+  try {
+    const b64 = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'), bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    d = JSON.parse(new TextDecoder().decode(u));
+  } catch { }
+  if (!d || typeof d !== 'object') { app.append(el('p', 'empty', 'Ce lien de score est incomplet. Demande à la personne de le copier à nouveau depuis Dancing!.')); return; }
+  const num = n => Math.round(+n || 0).toLocaleString('fr-FR'), id = v => /^\d+$/.test(String(v)) ? String(v) : '';
+  const yt = /^[\w-]{11}$/.test(String(d.y || '')) ? d.y : '';
+  const GR = { X: '#ffe8a8', XH: '#e6edf5', SS: '#ffe8a8', SSH: '#e6edf5', S: '#ffd866', SH: '#d9e2ec', A: '#86e57f', B: '#5aa8f0', C: '#c77be0', D: '#f26464', F: '#f26464' };
+  const rank = String(d.r || '').toUpperCase(), shown = rank === 'X' || rank === 'XH' ? 'SS' : rank.replace(/H$/, '');
+  document.title = `${d.p || 'Score'} — ${d.t || 'osu!'} [${d.d || ''}] — Dancing!`;
+
+  const hero = el('section', 'hero');
+  const cover = el('div', 'cover'); if (id(d.b)) cover.style.backgroundImage = `url("https://assets.ppy.sh/beatmaps/${id(d.b)}/covers/cover@2x.jpg")`; hero.append(cover);
+  const head = el('div', 'head'), av = el('div', 'av'); if (id(d.u)) av.style.backgroundImage = `url("https://a.ppy.sh/${id(d.u)}")`;
+  const who = el('div', 'who'); who.append(el('b', '', d.p || 'Joueur'), el('span', '', [['osu!', 'osu!taiko', 'osu!catch', 'osu!mania'][d.g] || 'osu!', d.dt ? new Date(d.dt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''].filter(Boolean).join(' · ')));
+  const rk = el('div', 'rank', shown || '—'); rk.style.color = GR[rank] || '#fff';
+  head.append(av, who, rk);
+  const map = el('div', 'map'); map.append(el('h1', '', `${d.a ? d.a + ' — ' : ''}${d.t || ''}`), el('p', '', `[${d.d || ''}]${d.s ? ` · ${(+d.s).toFixed(2)}★` : ''}`));
+  if (d.md) { const mods = el('div', 'mods'); for (const m of String(d.md).match(/[A-Z0-9]{2}/g) || []) mods.append(el('i', '', m)); map.append(mods); }
+  const stats = el('div', 'stats');
+  const stat = (lab, val, cls, sub) => { const s = el('div', cls), b = el('b', '', val); if (sub) b.append(el('em', '', sub)); s.append(el('small', '', lab), b); stats.append(s); };
+  if (d.pp) stat('Performance', num(d.pp) + 'pp', 'pp');
+  stat('Précision', (+d.ac || 0).toFixed(2) + '%');
+  stat('Combo', num(d.c) + '×', '', d.mc ? ` / ${num(d.mc)}` : '');
+  stat('Miss', String(+d.m || 0));
+  if (d.sc) stat('Score', num(d.sc));
+  hero.append(head, map, stats);
+  app.append(hero);
+
+  if (yt) { const v = el('div', 'video'), f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${yt}`; f.title = 'Vidéo du replay'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; v.append(f); app.append(v); }
+  const links = el('div', 'links'), a = (href, text, cls = 'btn') => { const x = el('a', cls, text); x.href = href; x.target = '_blank'; x.rel = 'noopener'; links.append(x); };
+  if (yt) a(`https://youtu.be/${yt}`, 'Voir sur YouTube', 'btn main');
+  if (id(d.u)) a(`https://osu.ppy.sh/users/${id(d.u)}`, 'Profil osu!');
+  if (id(d.bm)) a(`https://osu.ppy.sh/b/${id(d.bm)}`, 'La map sur osu!'); else if (id(d.b)) a(`https://osu.ppy.sh/beatmapsets/${id(d.b)}`, 'La map sur osu!');
+  a('https://dancing.click/', 'Faire mes vidéos avec Dancing!');
+  app.append(links);
+})();
+</script>
+</body>
+</html>
