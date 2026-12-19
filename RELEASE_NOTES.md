@@ -1,5 +1,8 @@
 ## Nouveautés
 
+**3.10.2 : widgets générés par IA compatibles**
+- Les données de Dancing! sont maintenant chargées avant les scripts d'un widget importé : les widgets générés par une IA, qui utilisent window.dancing dès leur chargement, s'affichent et s'animent correctement.
+
 **3.10.1 : widgets par IA plus travaillés**
 - Le prompt « Créer des widgets avec une IA » impose maintenant une vraie direction artistique : motifs signature, au moins trois couches visuelles, animations d'entrée, d'attente et de réaction au jeu, et une liste de choses à éviter pour ne plus obtenir de simples rectangles.
 - 8 directions artistiques détaillées : osu!lazer Pulse, Cyber HUD, néo-brutaliste, Y2K chrome, manga, broadcast esport, verre aurore, arcade CRT.

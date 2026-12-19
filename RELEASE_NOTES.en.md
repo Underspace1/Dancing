@@ -1,5 +1,8 @@
 ## What's new
 
+**3.10.2: AI-made widgets work**
+- Dancing! data now loads before an imported widget's own scripts: AI-made widgets that use window.dancing as soon as they load now show up and animate correctly.
+
 **3.10.1: richer AI widgets**
 - The "Create widgets with an AI" prompt now asks for a real art direction: signature motifs, at least three visual layers, entry, idle and gameplay reaction animations, and a list of things to avoid so you no longer get plain rectangles.
 - 8 detailed art directions: osu!lazer Pulse, Cyber HUD, neo-brutalist, Y2K chrome, manga, esports broadcast, aurora glass, arcade CRT.

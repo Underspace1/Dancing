@@ -28,7 +28,9 @@ export function withRuntime(html) {
   // un widget qui parle déjà à tosu garde son propre texte : seuls {{…}} et data-live sont remplis
   if (/websocket|\/ws\b|tosu/i.test(out.replace(/<style[\s\S]*?<\/style>/gi, ''))) out = /<html[^>]*>/i.test(out) ? out.replace(/<html/i, '<html data-live-off') : `<div data-live-off>${out}</div>`;
   if (!/<html/i.test(out)) out = `<!doctype html><html><head><meta charset="utf-8"></head><body>${out}</body></html>`;
-  return /<\/body>/i.test(out) ? out.replace(/<\/body>(?![\s\S]*<\/body>)/i, RUNTIME + '</body>') : out + RUNTIME;
+  // chargé en premier (dans <head>) : les scripts du widget peuvent appeler window.dancing.on tout de suite
+  if (/<head[^>]*>/i.test(out)) return out.replace(/<head[^>]*>/i, m => m + RUNTIME);
+  return out.replace(/<html[^>]*>/i, m => m + '<head>' + RUNTIME + '</head>');
 }
 
 const BASE_CSS = 'html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Nunito,system-ui,sans-serif;color:#fff}';

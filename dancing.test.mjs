@@ -249,7 +249,10 @@ test('widgets importés : PHP converti, Dancing! Live injecté, image avec valeu
   const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
   const { phpToHtml, withRuntime, imageHtml, importWidget } = await import('./widget-import.mjs');
   assert.equal(phpToHtml('<b><?php echo $pp; ?></b><i><?= $stats["acc"] ?></i><?php $x = 1; ?>!'), '<b>{{pp}}</b><i>{{acc}}</i>!');
-  assert.match(withRuntime('<div>{{combo}}</div>'), /^<!doctype html><html><head><meta charset="utf-8"><\/head><body><div>\{\{combo\}\}<\/div><script src="dancing-live.js"><\/script><\/body><\/html>$/);
+  assert.match(withRuntime('<div>{{combo}}</div>'), /^<!doctype html><html><head><script src="dancing-live.js"><\/script><meta charset="utf-8"><\/head><body><div>\{\{combo\}\}<\/div><\/body><\/html>$/);
+  // le script de données passe avant ceux du widget (un widget fait par une IA appelle window.dancing.on tout de suite)
+  const ai = withRuntime('<!doctype html><html><head><style>b{}</style></head><body><b id=v></b><script>window.dancing.on(d => {})</script></body></html>');
+  assert.ok(ai.indexOf('dancing-live.js') < ai.indexOf('window.dancing.on'));
   assert.match(withRuntime('<html><body><script>new WebSocket("ws://x/websocket/v2")</script></body></html>'), /<html data-live-off>/);
   const img = imageHtml('a b.gif', { stat: 'pp', react: ['dl-pulse', 'evil"'], color: 'red;}' });
   assert.match(img, /src="a%20b\.gif"/); assert.match(img, /class="w dl-pulse"/); assert.match(img, /data-live="pp"/); assert(!img.includes('evil') && !img.includes('red;}'));
