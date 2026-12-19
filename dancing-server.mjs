@@ -17,6 +17,7 @@ import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
 import { createShare, registerProtocol } from './share.mjs';
 import { createPublisher } from './publish.mjs';
 import { createOsuAccount } from './osu-account.mjs';
+import { detectOsuFolders, stableFrom } from './osu-detect.mjs';
 import { dancingWidget } from './web/dancing-widgets.js';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
@@ -698,8 +699,14 @@ export const handle = async (req, res) => {
       if (p === '/api/setup/browse') {
         const script = `[Console]::OutputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; $d = New-Object Windows.Forms.FolderBrowserDialog; $d.Description = 'Choisir un dossier osu!'; $d.ShowNewFolderButton = $false; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }; $d.Dispose()`;
         const folder = await new Promise((resolve, reject) => execFile('powershell.exe', ['-NoProfile', '-STA', '-Command', script], { windowsHide: true }, (error, stdout) => error ? reject(error) : resolve(stdout.trim())));
-        const dirs = Object.fromEntries(osuFolders.map(name => [name, directoryExists(path.join(folder, name)) ? path.join(folder, name) : '']));
+        const st = folder && stableFrom(folder);   // dossier osu! choisi : Songs déplacé (osu!.cfg) compris
+        const dirs = st ? { Songs: st.Songs, Skins: st.Skins, Replays: st.Replays } : Object.fromEntries(osuFolders.map(name => [name, directoryExists(path.join(folder, name)) ? path.join(folder, name) : '']));
         return send(res, 200, { folder, dirs });
+      }
+      if (p === '/api/setup/auto') {   // détection automatique : osu! stable et lazer
+        const general = readJSON(path.join(danserDir(), 'settings', 'default.json'))?.General || {};
+        const known = ['Songs', 'Skins', 'Replays'].map(n => app.danser?.General?.['Osu' + n + 'Dir'] || general['Osu' + n + 'Dir']).filter(Boolean).map(d => path.dirname(d));
+        return send(res, 200, await detectOsuFolders({ known }));
       }
       if (p === '/api/setup') {
         if (job?.running) throw Error('Attends la fin du rendu.');

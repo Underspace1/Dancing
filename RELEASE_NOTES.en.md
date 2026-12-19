@@ -1,5 +1,10 @@
 ## What's new
 
+**3.13.0: automatic osu! folder detection**
+- New **Auto-detect** button in the setup (first launch and folder icon): finds osu! stable through Windows (installation, .osz file association) and on every drive, including a moved maps folder (osu!'s BeatmapDirectory setting).
+- **osu! lazer** is detected too (data folder, even moved): its exported replays show in the list. lazer keeps its maps and skins in a database danser cannot read: Dancing! uses the osu! stable ones when installed, and tells you otherwise.
+- When the setup opens, Dancing! shows what it found and fills in missing folders, without touching the ones you already picked.
+
 **3.12.0: your osu! account and score sharing**
 - **Sign in with osu!** (More tab → My osu! account): official sign-in, Dancing! never sees your password.
 - **My scores**: your recent and best scores with map, mods, accuracy and pp; one click downloads the replay when osu! kept it, ready to render.

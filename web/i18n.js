@@ -3,6 +3,14 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  // ---- détection automatique des dossiers (3.13)
+  'Détection automatique': 'Auto-detect',
+  'osu! stable trouvé : ': 'osu! stable found: ',
+  'osu! lazer trouvé : ': 'osu! lazer found: ',
+  ' — ses replays exportés s’affichent dans la liste.': ' — its exported replays show in the list.',
+  ' — exporte un replay depuis lazer pour qu’il apparaisse dans la liste.': ' — export a replay from lazer to see it in the list.',
+  'lazer range ses maps et ses skins dans une base où les fichiers sont renommés : danser ne peut pas les lire. Garde ou réinstalle osu! stable (ses dossiers Songs et Skins), ou choisis un dossier de maps à la main.': 'lazer stores its maps and skins in a database with renamed files: danser cannot read them. Keep or reinstall osu! stable (its Songs and Skins folders), or pick a maps folder by hand.',
+  'Aucune installation d’osu! trouvée. Choisis le dossier osu! à la main.': 'No osu! installation found. Pick the osu! folder by hand.',
   // ---- compte osu! et partage de scores (3.12)
   'Mon compte osu!': 'My osu! account',
   'Se connecter avec osu!': 'Sign in with osu!',

@@ -885,6 +885,22 @@ function openSetup() {
     finally { button.disabled = false; }
   }
   const pick = (label, key) => el('button', { type: 'button', class: 'btn ghost sm', onclick: e => browse(e.currentTarget, key) }, icon('folder'), label);
+  // mode automatique : osu! stable (registre, disques, dossier de maps déplacé) et osu! lazer
+  const found = el('div', { class: 'setup-found', role: 'status' });
+  async function auto(button, quiet, fill = true) {
+    if (button) button.disabled = true; error.textContent = '';
+    try {
+      const r = await api('/api/setup/auto', {}), lines = [];
+      for (const [key] of labels) if (r.dirs[key] && (fill || !fields[key].value)) fields[key].value = r.dirs[key];
+      if (r.stable) lines.push(el('div', {}, icon('check'), el('span', {}, 'osu! stable trouvé : ', el('b', {}, r.stable.root))));
+      if (r.lazer) lines.push(el('div', {}, icon('check'), el('span', {}, 'osu! lazer trouvé : ', el('b', {}, r.lazer.root), r.lazer.exports ? ' — ses replays exportés s’affichent dans la liste.' : ' — exporte un replay depuis lazer pour qu’il apparaisse dans la liste.')));
+      if (r.lazer && !r.stable) lines.push(el('div', { class: 'warn' }, icon('info'), el('span', {}, 'lazer range ses maps et ses skins dans une base où les fichiers sont renommés : danser ne peut pas les lire. Garde ou réinstalle osu! stable (ses dossiers Songs et Skins), ou choisis un dossier de maps à la main.')));
+      if (!r.stable && !r.lazer) lines.push(el('div', { class: 'warn' }, icon('info'), el('span', {}, 'Aucune installation d’osu! trouvée. Choisis le dossier osu! à la main.')));
+      if (!quiet || r.stable || r.lazer) found.replaceChildren(...lines);
+    } catch (e) { error.textContent = e.message; }
+    finally { if (button) button.disabled = false; }
+  }
+  const autoBtn = el('button', { type: 'button', class: 'btn primary sm', onclick: e => auto(e.currentTarget) }, icon('search'), 'Détection automatique');
   const resolution = el('select', { id: 'setup-resolution' }, el('option', { value: '' }, 'Conserver le réglage actuel'),
     ...RES.map(([value, label]) => el('option', { value }, label)));
   const finish = el('button', { class: 'btn primary', type: 'submit' }, 'Enregistrer');
@@ -912,7 +928,7 @@ function openSetup() {
   el('h2', { id: 'setupTitle' }, S.app.setupComplete ? 'Configuration' : 'Bienvenue dans Dancing!'),
   el('p', { class: 'muted' }, 'Choisis ton jeu, puis vérifie les dossiers détectés pour retrouver tes maps et tes replays.'),
   el('div', { class: 'setup-field' }, el('label', {}, 'Mon jeu'), gameSeg),
-  (osuPart.append(pick('Choisir le dossier osu!'),
+  (osuPart.append(el('div', { class: 'setup-auto' }, autoBtn, pick('Choisir le dossier osu!')), found,
     ...labels.map(([key, label]) => el('div', { class: 'setup-field' }, el('label', { for: fields[key].id }, label),
       el('span', { class: 'setup-path' }, fields[key], pick('Parcourir', key))))), osuPart),
   quaverPart,
@@ -920,6 +936,7 @@ function openSetup() {
   error,
   el('footer', {}, el('button', { class: 'btn ghost', type: 'button', onclick: () => dialog.close() }, 'Plus tard'), finish));
   syncGame(); dialog.replaceChildren(form); dialog.showModal();
+  if (game === 'osu') auto(null, true, false);   // à l'ouverture : ce qui est installé, et les dossiers manquants remplis (ceux déjà choisis sont gardés)
 }
 
 // tabs with sliding ink

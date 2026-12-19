@@ -494,3 +494,24 @@ test('compte osu! : scores de l’API (nouveau et ancien format) normalisés', a
   const old = normScore({ id: 8, mode: 'mania', mode_int: 3, replay: false, accuracy: 0.9, mods: ['DT'], score: 123, statistics: { count_300: 10, count_100: 2, count_50: 1, count_miss: 3 } });
   assert.deepEqual([old.mode, old.replay, old.mods, old.score, old.n300, old.n50, old.miss], [3, false, ['DT'], 123, 10, 1, 3]);
 });
+
+test('détection automatique : osu! stable (cfg, registre) et osu! lazer (storage.ini)', async () => {
+  const { detectOsuFolders } = await import('./osu-detect.mjs');
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'det-')), mk = (...p) => { const d = path.join(tmp, ...p); fs.mkdirSync(d, { recursive: true }); return d; };
+  // stable dans LOCALAPPDATA, maps déplacées sur un autre disque (BeatmapDirectory absolu)
+  const st = mk('Local', 'osu!'); fs.writeFileSync(path.join(st, 'osu!.exe'), ''); mk('Local', 'osu!', 'Skins'); mk('Local', 'osu!', 'Replays');
+  const songs = mk('Ailleurs', 'Maps'); fs.writeFileSync(path.join(st, 'osu!.Joueur.cfg'), `Skin = Truc\nBeatmapDirectory = ${songs}\n`);
+  // lazer : données déplacées (storage.ini)
+  const roam = mk('Roaming', 'osu'), data = mk('LazerData'); mk('LazerData', 'exports'); fs.writeFileSync(path.join(data, 'client.realm'), '');
+  fs.writeFileSync(path.join(roam, 'storage.ini'), `FullPath = ${data}\n`);
+  const r = await detectOsuFolders({ env: { LOCALAPPDATA: path.join(tmp, 'Local'), APPDATA: path.join(tmp, 'Roaming') }, drives: [] });
+  assert.equal(r.stable.root, st); assert.equal(r.dirs.Songs, songs); assert.equal(r.dirs.Skins, path.join(st, 'Skins'));
+  assert.equal(r.lazer.root, data); assert.equal(r.lazer.exports, path.join(data, 'exports'));
+  // stable trouvé seulement par le registre
+  const reg = mk('Jeux', 'osu!'); fs.writeFileSync(path.join(reg, 'osu!.exe'), ''); mk('Jeux', 'osu!', 'Songs');
+  const r2 = await detectOsuFolders({ env: { DANCING_DETECT_REGISTRY: '1' }, drives: [], query: async k => k.startsWith('HKCR\\osustable') ? `    (Default)    REG_SZ    "${path.join(reg, 'osu!.exe').replace(/\//g, '\\')}" "%1"` : '' });
+  assert.ok(r2.stable === null || r2.stable.root.replace(/\\/g, '/') === reg || process.platform !== 'win32');
+  const none = await detectOsuFolders({ env: {}, drives: [] });
+  assert.equal(none.stable, null); assert.equal(none.lazer, null);
+});

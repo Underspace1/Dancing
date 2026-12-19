@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.13.0 : détection automatique des dossiers osu!**
+- Nouveau bouton **Détection automatique** dans la configuration (premier lancement et icône dossier) : trouve osu! stable via Windows (installation, association des fichiers .osz) et sur tous les disques, y compris un dossier de maps déplacé (réglage BeatmapDirectory d'osu!).
+- **osu! lazer** est détecté aussi (dossier de données, même déplacé) : ses replays exportés apparaissent dans la liste. lazer range ses maps et ses skins dans une base que danser ne peut pas lire : Dancing! reprend ceux d'osu! stable quand il est installé, et te le dit sinon.
+- À l'ouverture de la configuration, Dancing! affiche ce qu'il a trouvé et remplit les dossiers manquants, sans toucher à ceux déjà choisis.
+
 **3.12.0 : ton compte osu! et le partage de scores**
 - **Se connecter avec osu!** (onglet Plus → Mon compte osu!) : connexion officielle, sans jamais donner ton mot de passe à Dancing!.
 - **Mes scores** : tes derniers et meilleurs scores avec la map, les mods, la précision et les pp ; un clic récupère le replay quand osu! l'a gardé, et il est prêt à être rendu.
