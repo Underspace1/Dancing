@@ -1,5 +1,13 @@
 ## Nouveautés
 
+**3.10.0 : skins pour mania, taiko et catch, démarrage plus rapide, widgets par IA**
+- Les modes osu!mania, osu!taiko et osu!catch utilisent maintenant le skin osu! choisi dans l'onglet Skin, dans l'aperçu comme dans la vidéo : notes, notes longues, touches, jugements et hauteur de frappe (skin.ini) en mania ; cercles don / kat en taiko ; fruits, gouttes, bananes et attrapeur en catch. Un interrupteur permet de revenir au style Dancing!.
+- Corrige les vidéos mania / taiko / catch sans musique quand le moteur des widgets tosu n'était pas installé : la musique est maintenant décodée par ffmpeg.
+- Corrige le rendu mania / taiko / catch qui échouait (« source width is 0 ») quand la résolution n'était pas définie dans le profil danser.
+- Démarrage plus rapide avec beaucoup de replays : la liste est mise en cache, seuls les nouveaux replays sont lus, et seulement leur en-tête.
+- Importer un widget : nouveau panneau « Créer des widgets avec une IA » : choisis un thème (osu!lazer, osu!stable, verre, néon, minimal, tournoi, pastel) et jusqu'à 20 widgets, copie le prompt pour ChatGPT ou Claude, puis importe les fichiers obtenus.
+- Les widgets importés reçoivent aussi les écarts de frappe (barres UR) et l'état des touches (key overlays).
+
 **3.9.3 : export du studio et clips réparés**
 - Corrige « no decoder found for: aac » à l'export du studio de montage et des clips : un ffmpeg qui ne sait pas lire le son AAC, le MP3, le Vorbis, le H.264 ou le H.265 n'est plus jamais utilisé. Dancing! prend à la place un ffmpeg complet (déjà installé sur le PC, ou téléchargé une seule fois).
 

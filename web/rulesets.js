@@ -6,6 +6,7 @@
 //   catch : objs [t, x (0..512), type (0 fruit, 1 goutte, 2 gouttelette, 3 banane), couleur, hyper, attrapé]
 //           judg [t, résultat 0 miss / 1 gouttelette ratée / 2 gouttelette / 3 goutte / 4 fruit, écart px, objet], cursor [t, x, dash]
 
+import { sprite } from './osu-skin.js';
 export const JUDGES = {
   taiko: [{ n: 'MISS', c: '#ff5d6a', w: 0 }, { n: 'OK', c: '#8fe3ff', w: 150 }, { n: 'GREAT', c: '#ffd45e', w: 300 }],
   catch: [{ n: 'MISS', c: '#ff5d6a', w: 0 }, { n: 'GOUTTELETTE RATÉE', c: '#ff9aa3', w: 0, soft: 1 }, { n: 'GOUTTELETTE', c: '#c7f0ff', w: 10, soft: 1 },
@@ -128,7 +129,9 @@ function hud(g, M, st, cfg, cw = 660) {
 
 // ---------------------------------------------------------------- osu!taiko
 const DON = '#eb452b', KAT = '#448ac8', ROLL = '#fcb806', SWELL = '#f08c1e';
+let TSK = null, CSK = null;   // skin osu! choisi (taiko, catch)
 function note(g, x, y, r, col, a = 1) {
+  if (TSK && (col === DON || col === KAT)) { sprite(g, r > 60 ? (col === DON ? TSK.bigDon : TSK.bigKat) : (col === DON ? TSK.don : TSK.kat), x, y, r * 2.15, a); return; }
   g.save(); g.globalAlpha *= a;
   g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
   const gr = g.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r * .9); gr.addColorStop(0, '#ffffff55'); gr.addColorStop(.25, col); gr.addColorStop(1, col);
@@ -154,7 +157,7 @@ function drum(g, x, y, r, keys, accent) {
 }
 
 export function drawTaiko(g, M, tl, t, cfg = {}, assets = {}) {
-  cfg = { ...rulesetDefaults, ...cfg };
+  cfg = { ...rulesetDefaults, ...cfg }; TSK = cfg.skin !== false ? assets.skin?.taiko || null : null;
   const st = tl.at(t), m = M.meta, N = M.notes, J = JUDGES.taiko;
   const LY = 380, LH = 250, cy = LY + LH / 2, TX = 480, sp = (W - TX + 120) / Math.max(400, cfg.scroll);
   backdrop(g, assets);
@@ -233,6 +236,8 @@ function errorBar(g, st, win, y) {
 // ---------------------------------------------------------------- osu!catch
 const FRUIT = ['#ff5d6a', '#ffcf4a', '#6be09a', '#5ab8ff'];
 function fruit(g, x, y, r, col, hyper, a = 1) {
+  const sf = CSK && CSK.fruits[Math.max(0, FRUIT.indexOf(col)) % CSK.fruits.length];
+  if (sf) { if (hyper) { g.save(); g.globalAlpha *= a; g.shadowColor = '#ff2d55'; g.shadowBlur = r; sprite(g, sf, x, y, r * 2.3); g.restore(); } else sprite(g, sf, x, y, r * 2.3, a); return; }
   g.save(); g.globalAlpha *= a;
   if (hyper) { g.shadowColor = '#ff2d55'; g.shadowBlur = r * .9; g.beginPath(); g.arc(x, y, r * 1.12, 0, Math.PI * 2); g.strokeStyle = '#ff2d55'; g.lineWidth = r * .14; g.stroke(); g.shadowBlur = 0; }
   const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.3, col); gr.addColorStop(1, col);
@@ -242,17 +247,19 @@ function fruit(g, x, y, r, col, hyper, a = 1) {
   g.restore();
 }
 function droplet(g, x, y, r, col, a = 1) {
+  if (CSK?.drops) { sprite(g, CSK.drops[Math.max(0, FRUIT.indexOf(col)) % CSK.drops.length], x, y, r * 2.6, a); return; }
   g.save(); g.globalAlpha *= a; g.beginPath(); g.moveTo(x, y - r * 1.5); g.bezierCurveTo(x + r * 1.1, y - r * .2, x + r, y + r, x, y + r); g.bezierCurveTo(x - r, y + r, x - r * 1.1, y - r * .2, x, y - r * 1.5);
   g.fillStyle = col; g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = Math.max(1.5, r * .14); g.stroke(); g.restore();
 }
 function banana(g, x, y, r, a = 1) {
+  if (CSK?.banana) { sprite(g, CSK.banana, x, y, r * 2.4, a); return; }
   g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(-.5);
   g.beginPath(); g.arc(0, -r * .4, r, Math.PI * .15, Math.PI * .85); g.arc(0, -r * 1.1, r * 1.25, Math.PI * .78, Math.PI * .22, true); g.closePath();
   g.fillStyle = '#ffe04a'; g.fill(); g.strokeStyle = '#8a6a00'; g.lineWidth = r * .1; g.stroke(); g.restore();
 }
 
 export function drawCatch(g, M, tl, t, cfg = {}, assets = {}) {
-  cfg = { ...rulesetDefaults, ...cfg };
+  cfg = { ...rulesetDefaults, ...cfg }; CSK = cfg.skin !== false ? assets.skin?.catch || null : null;
   const st = tl.at(t), m = M.meta, O = M.objs, S = 2, x0 = (W - 512 * S) / 2, plateY = 930, topY = 30, pre = m.preempt;
   const R = 32 * m.scale * S * .9, X = x => x0 + x * S, Y = dt => plateY - dt / pre * (plateY - topY);
   backdrop(g, assets);
@@ -286,10 +293,15 @@ export function drawCatch(g, M, tl, t, cfg = {}, assets = {}) {
     fruit(g, px + Math.max(-pw / 2, Math.min(pw / 2, off * S)) * .9, py - R * .55 - (n % 3) * R * .4, R * .62, FRUIT[col], 0, n === 0 ? Math.min(1, (t - ct) / 60) : 1); n++;
   }
   g.restore();
+  if (CSK?.catcher) {   // attrapeur du skin, plateau au niveau du nôtre
+    const cw = pw * 1.15, ch = cw * CSK.catcher.height / CSK.catcher.width;
+    g.save(); if (st.dash || st.hyper) { g.shadowColor = st.hyper ? '#ff2d55' : '#fff'; g.shadowBlur = 24; } g.drawImage(CSK.catcher, px - cw / 2, py - ch * .06, cw, ch); g.restore();
+  } else {
   g.save(); g.shadowColor = st.hyper ? '#ff2d55' : cfg.accent; g.shadowBlur = st.dash ? 28 : 14;
   const pg = g.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, '#ffffff'); pg.addColorStop(.35, st.hyper ? '#ff6b81' : cfg.accent); pg.addColorStop(1, '#3a3a48');
   rr(g, px - pw / 2, py, pw, ph, ph / 2); g.fillStyle = pg; g.fill(); g.restore();
   rr(g, px - pw / 2, py, pw, ph, ph / 2); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.stroke();
+  }
   g.beginPath(); g.ellipse(px, plateY + ph + 26, pw * .45, 8, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
   // ratés récents
   for (let k = idx(tl.missT, t); k >= 0 && t - tl.missT[k] < 600; k--) {

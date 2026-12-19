@@ -6,6 +6,7 @@
 //   judg  : [t, résultat 0..5, écart ms, colonne]   (0 miss, 1 meh, 2 ok, 3 good, 4 great, 5 perfect)
 //   press : [colonne, appui, relâche]
 
+import { sprite } from './osu-skin.js';
 export const JUDGE = [
   { n: 'MISS', c: '#ff5d6a', w: 0 }, { n: 'MEH', c: '#ffd84b', w: 50 }, { n: 'OK', c: '#c39bff', w: 100 },
   { n: 'GOOD', c: '#6fe39a', w: 200 }, { n: 'GREAT', c: '#5ab8ff', w: 300 }, { n: 'PERFECT', c: '#d8f4ff', w: 320 },
@@ -113,9 +114,10 @@ export function maniaBackdrop(img, dim, make) {
 export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
   JSET = judges(M);
   cfg = { ...maniaDefaults, ...cfg };
+  const SK = cfg.skin !== false && assets.skin?.mania?.cols.length === M.meta.keys ? assets.skin.mania : null;   // skin osu! choisi
   const th = cfg.theme in THEMES ? cfg.theme : 'colonne', k = M.meta.keys, st = tl.at(t);
   const lw = cfg.lane > 0 ? cfg.lane : Math.min(110, Math.round(640 / k)), sw = lw * k, x0 = Math.round((W - sw) / 2);
-  const hitY = th === 'epure' ? 960 : 920, speed = hitY / Math.max(200, cfg.scroll);
+  const hitY = SK?.hitPos > 200 && SK.hitPos < 480 ? Math.round(SK.hitPos / 480 * H) : th === 'epure' ? 960 : 920, speed = hitY / Math.max(200, cfg.scroll);
   if (assets.backdrop) g.drawImage(assets.backdrop, 0, 0, W, H); else { g.fillStyle = '#07070a'; g.fillRect(0, 0, W, H); }
 
   if (th === 'arcade' && st.combo >= 3) {
@@ -142,7 +144,7 @@ export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
     const [nt, col, end, hit, rel, hr] = n, last = end || nt;
     if (last < from) continue;
     if (nt > to) break;
-    const c = colColor(th, k, col, cfg.accent), x = x0 + col * lw + pad, w = lw - pad * 2;
+    const c = colColor(th, k, col, cfg.accent), x = x0 + col * lw + pad, w = lw - pad * 2, S = SK?.cols[col];
     let yHead = hitY - (nt - t) * speed;
     const held = end && hit !== null && hit <= t && t < Math.min(rel ?? Infinity, end);
     const missed = hr === 0;
@@ -152,11 +154,18 @@ export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
       if (held) yHead = hitY;
       const yTail = hitY - (end - t) * speed;
       const broken = missed || (rel !== null && rel <= t);
+      if (S?.note) {
+        g.save(); g.globalAlpha = broken ? .4 : 1; const cx = x0 + col * lw + lw / 2;
+        if (S.body) g.drawImage(S.body, x0 + col * lw, yTail, lw, Math.max(0, yHead - yTail));
+        sprite(g, S.tail || S.head || S.note, cx, yTail, lw); sprite(g, S.head || S.note, cx, yHead, lw); g.restore();
+        continue;
+      }
       g.globalAlpha = broken ? .28 : .62; g.fillStyle = c;
       rr(g, x + w * .14, yTail, w * .72, Math.max(0, yHead - yTail), w * .2); g.fill();
       if (held) { g.globalAlpha = .9; g.shadowColor = c; g.shadowBlur = 18; rr(g, x + w * .14, yTail, w * .72, Math.max(0, yHead - yTail), w * .2); g.fill(); g.shadowBlur = 0; }
       g.globalAlpha = broken ? .3 : 1; rr(g, x, yTail - nh * .25, w, nh * .5, nh * .25); g.fill();
     }
+    if (S?.note) { sprite(g, S.note, x0 + col * lw + lw / 2, yHead, lw, missed ? .35 : 1); continue; }
     g.globalAlpha = missed ? .3 : 1; g.fillStyle = c;
     rr(g, x, yHead - nh / 2, w, nh, th === 'epure' ? 3 : nh / 2.4); g.fill();
     if (!missed && th !== 'epure') { g.fillStyle = 'rgba(255,255,255,.55)'; rr(g, x + 4, yHead - nh / 2 + 3, w - 8, nh * .28, nh * .14); g.fill(); }
@@ -164,7 +173,8 @@ export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
   }
   // récepteurs + éclats
   st.keys.forEach((key, i) => {
-    const c = colColor(th, k, i, cfg.accent), x = x0 + i * lw + pad, w = lw - pad * 2;
+    const c = colColor(th, k, i, cfg.accent), x = x0 + i * lw + pad, w = lw - pad * 2, S = SK?.cols[i], ki = S && (key.down ? S.keyDown || S.key : S.key);
+    if (ki) { const h = lw * ki.height / ki.width; g.drawImage(ki, x0 + i * lw, H - h, lw, h); return; }   // touche du skin, posée en bas de l'écran
     g.lineWidth = 3; g.strokeStyle = key.down ? c : 'rgba(255,255,255,.28)';
     rr(g, x, hitY - nh / 2, w, nh, th === 'epure' ? 3 : nh / 2.4);
     if (key.down) { g.fillStyle = c; g.globalAlpha = .85; g.shadowColor = c; g.shadowBlur = 26; g.fill(); g.shadowBlur = 0; g.globalAlpha = 1; } else g.stroke();
@@ -189,8 +199,12 @@ export function drawMania(g, M, tl, t, cfg = {}, assets = {}) {
   if (last && t - last[0] < 450) {
     const age = (t - last[0]) / 450, J = JSET[last[1]], s = age < .12 ? .7 + age / .12 * .42 : 1.12 - Math.min(1, (age - .12) / .2) * .12;
     g.save(); g.translate(W / 2, hitY - 330); g.scale(s, s); g.globalAlpha = age > .7 ? (1 - age) / .3 : 1;
+    const ji = SK?.judge[last[1]];
+    if (ji) { const h = 80, w = Math.min(420, h * ji.width / ji.height); g.drawImage(ji, -w / 2, -h / 2, w, h); g.restore(); }
+    else {
     g.font = font(th === 'arcade' ? 54 : 46, 900); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = J.c; g.shadowBlur = 22; g.fillStyle = J.c; g.fillText(J.n, 0, 0); g.restore();
+    }
   }
   if (st.combo >= 3 && th !== 'arcade') {
     g.font = font(th === 'epure' ? 44 : 64, 900); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.92)';

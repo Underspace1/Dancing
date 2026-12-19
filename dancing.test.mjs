@@ -452,3 +452,18 @@ test('ffmpeg : un ffmpeg réduit (sans concat ni mpegts) est refusé, un complet
   assert.deepEqual(missingFeatures(mux, dem, enc, dec), []);
   assert.deepEqual(missingFeatures(mux, dem, enc, dec.replace(/.*aac.*\n/, '')), ['décodeur aac']);
 });
+
+test('skins osu! : skin.ini, notes mania par colonne, prompt des widgets IA', async () => {
+  const { parseSkinIni, maniaNoteType, buildSkin } = await import('./web/osu-skin.js');
+  const ini = parseSkinIni('[General]\nName: Test\n[Colours]\nCombo1: 255,0,0\n[Mania]\nKeys: 4\nNoteImage0: Notes\\\\blue\nHitPosition: 420\n[Mania]\nKeys: 7\n');
+  assert.equal(ini.general.Name, 'Test'); assert.equal(ini.mania.length, 2); assert.equal(ini.mania[0].NoteImage0, 'Notes\\\\blue');
+  assert.deepEqual([0, 1, 2, 3].map(i => maniaNoteType(i, 4)), ['1', '2', '2', '1']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(i => maniaNoteType(i, 7)), ['1', '2', '1', 'S', '1', '2', '1']);
+  const asked = [], sk = await buildSkin({ ini: '[Mania]\nKeys: 4\nNoteImage0: Notes\\blue\nHitPosition: 420', make: () => null, load: async n => { asked.push(n); return n === 'Notes/blue' || n === 'mania-note2' ? { width: 10, height: 4 } : null; } }, { mode: 'mania', keys: 4 });
+  assert.ok(asked.includes('Notes/blue')); assert.equal(sk.mania.hitPos, 420); assert.equal(sk.mania.cols[1].note.width, 10);
+  const none = await buildSkin({ ini: '', make: () => null, load: async () => null }, { mode: 'taiko' });
+  assert.equal(none.taiko, undefined);
+  const { buildPrompt, AI_WIDGETS } = await import('./web/widget-prompt.js');
+  const p = buildPrompt({ theme: 'neon', kinds: Object.keys(AI_WIDGETS) });
+  assert.equal(Object.keys(AI_WIDGETS).length, 20); assert.match(p, /Crée 20 widgets/); assert.match(p, /window\.dancing\.on/); assert.match(p, /Néon arcade/);
+});

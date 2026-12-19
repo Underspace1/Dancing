@@ -5,7 +5,8 @@
 //   id ou classe connus (pp, acc, combo, score, miss…)          -> rempli automatiquement (éléments sans enfants)
 //   variables CSS sur :root : --dl-progress, --dl-hp, --dl-acc (0..1), --dl-combo, --dl-pp
 //   classes sur <body> : dl-playing, dl-hit (à chaque note), dl-miss (à chaque miss), dl-fc (aucun miss)
-//   window.dancing.on(d => …) : tes propres scripts reçoivent les mêmes valeurs
+//   window.dancing.on(d => …) : tes propres scripts reçoivent les mêmes valeurs, plus d.errors (derniers écarts de frappe
+//   en ms, pour une barre UR) et d.keys ({ k1, k2, m1, m2 } : { down, count }) ; classes dl-k1 / dl-k2 sur <body> touche enfoncée
 (() => {
   const ALIAS = { pp: 'pp', fc: 'fc', acc: 'acc', accuracy: 'acc', combo: 'combo', maxcombo: 'maxcombo', score: 'score', miss: 'miss', misses: 'miss', x: 'miss',
     h300: 'h300', count300: 'h300', h100: 'h100', count100: 'h100', h50: 'h50', count50: 'h50', sb: 'sb', sliderbreaks: 'sb', ur: 'ur', grade: 'grade', rank: 'grade',
@@ -15,7 +16,7 @@
     bpm: v => Math.round(v), progress: v => Math.round(v * 100), hp: v => Math.round(v * 100) };
   const mmss = ms => { ms = Math.max(0, ms || 0) / 1000; return Math.floor(ms / 60) + ':' + String(Math.floor(ms % 60)).padStart(2, '0'); };
   const listeners = [];
-  let last = null;
+  let last = null, raw = null, pre = {};
 
   function pick(m) {
     const p = m.play || {}, b = m.beatmap || {}, h = p.hits || {}, t = b.time || {};
@@ -26,6 +27,7 @@
       title: b.title || '', artist: b.artist || '', diff: b.version || '', mapper: b.mapper || '', player: p.playerName || m.profile?.name || '',
       sr: b.stats?.stars?.live || b.stats?.stars?.total || 0, bpm: b.stats?.bpm?.realtime || 0, time: mmss((t.live || 0) - (t.firstObject || 0)), length: mmss(len),
       progress: Math.min(1, Math.max(0, ((t.live || 0) - (t.firstObject || 0)) / len)), hp: (p.healthBar?.normal ?? 200) / 200, mods: p.mods?.name || '', state: m.state?.name || '',
+      errors: (pre.errors || p.hitErrorArray || []).slice(-60), keys: pre.keys || {},
     };
   }
   const show = (k, d) => { const v = d[k]; return v === undefined ? '' : fmt[k] ? fmt[k](v) : String(v); };
@@ -56,6 +58,7 @@
     r.setProperty('--dl-combo', d.combo); r.setProperty('--dl-pp', Math.round(d.pp));
     const cl = document.body.classList;
     cl.toggle('dl-playing', d.state === 'play'); cl.toggle('dl-fc', d.miss === 0 && d.sb === 0);
+    for (const k of ['k1', 'k2', 'm1', 'm2']) cl.toggle('dl-' + k, !!d.keys[k]?.down);
     if (last) {
       if (d.miss > last.miss) flash('dl-miss', 420);
       if (d.combo > last.combo) flash('dl-hit', 160);
@@ -79,9 +82,16 @@
   let ws;
   function connect() {
     try { ws = new WebSocket(`ws://${location.host}/websocket/v2`); } catch { return setTimeout(connect, 2000); }
-    ws.onmessage = e => { try { render(pick(JSON.parse(e.data))); } catch (err) { console.error(err); } };
+    ws.onmessage = e => { try { raw = JSON.parse(e.data); render(pick(raw)); } catch (err) { console.error(err); } };
     ws.onclose = () => setTimeout(connect, 1500);
   }
+  // touches et écarts de frappe : socket « precise » de tosu
+  function connectPrecise() {
+    let w; try { w = new WebSocket(`ws://${location.host}/websocket/v2/precise`); } catch { return setTimeout(connectPrecise, 3000); }
+    w.onmessage = e => { try { const m = JSON.parse(e.data), k = m.keys || {}; pre = { errors: m.hitErrors, keys: Object.fromEntries(['k1', 'k2', 'm1', 'm2'].map(n => [n, { down: !!k[n]?.isPressed, count: k[n]?.count || 0 }])) }; if (raw) render(pick(raw)); } catch { } };
+    w.onclose = () => setTimeout(connectPrecise, 3000);
+  }
   window.dancing = { on: f => { listeners.push(f); if (last) f(last); }, rescan: () => { texts = null; } };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connect); else connect();
+  const go = () => { connect(); connectPrecise(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

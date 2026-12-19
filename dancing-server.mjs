@@ -202,6 +202,18 @@ async function listQuaver(dirs, seen) {
   }
   return out;
 }
+// Index des en-têtes de replays (chemin -> date, taille, infos) : au démarrage, seuls les replays nouveaux sont lus.
+const replayIndexFile = path.join(root, 'cache', 'replays-index.json');
+let replayIdx = null;
+async function replayIndex() { if (!replayIdx) { try { replayIdx = JSON.parse(await fsp.readFile(replayIndexFile, 'utf8')); } catch { replayIdx = {}; } } return replayIdx; }
+function saveReplayIndex(v) { replayIdx = v; fsp.mkdir(path.dirname(replayIndexFile), { recursive: true }).then(() => fsp.writeFile(replayIndexFile, JSON.stringify(v))).catch(() => {}); }
+// En-tête seulement : les 64 premiers Ko suffisent presque toujours (la courbe de vie peut être longue : sinon fichier entier)
+async function readOsrHead(file) {
+  const fd = await fsp.open(file, 'r');
+  try { const b = Buffer.alloc(65536), { bytesRead } = await fd.read(b, 0, b.length, 0); try { return readOsr(b.subarray(0, bytesRead)); } catch { return readOsr(await fsp.readFile(file)); } }
+  finally { await fd.close(); }
+}
+async function mapLimit(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) await fn(list[i++]); })); }
 async function listReplays() {
   const own = path.join(root, 'data', 'replays');
   if (game() === 'quaver') {
@@ -209,19 +221,37 @@ async function listReplays() {
     return (await listQuaver([own, ...(q?.replays || [])], seen)).sort((a, b) => b.mtime - a.mtime);
   }
   const dirs = [own, osuDir('Replays') || path.join(process.env.LOCALAPPDATA || '', 'osu!', 'Replays'), lazerExports()];
-  const seen = new Set(), out = [];
+  const seen = new Set(), out = [], todo = [], idx = await replayIndex(), fresh = {};
   for (const dir of dirs) {
-    let names = []; try { names = await fsp.readdir(dir); } catch { continue; }
-    for (const name of names.filter(n => n.toLowerCase().endsWith('.osr'))) {
-      const file = path.join(dir, name); if (seen.has(file)) continue; seen.add(file);
-      try { const st = await fsp.stat(file); const info = readOsr(await fsp.readFile(file)); if (info.mode > 3) continue; out.push({ id: Buffer.from(file).toString('base64url'), name, file, mtime: st.mtimeMs, uploaded: dir.startsWith(root), ...titleFromName(name), ...info }); } catch { }
+    let ents = []; try { ents = await fsp.readdir(dir, { withFileTypes: true }); } catch { continue; }
+    for (const e of ents) {
+      if (!e.isFile() || !e.name.toLowerCase().endsWith('.osr')) continue;
+      const file = path.join(dir, e.name); if (seen.has(file)) continue; seen.add(file);
+      todo.push({ file, name: e.name, dir });
     }
   }
+  // stat en parallèle ; l'en-tête n'est relu que pour les replays nouveaux ou modifiés (index dans cache/)
+  let changed = false;
+  await mapLimit(todo, 32, async r => {
+    let st; try { st = await fsp.stat(r.file); } catch { return; }
+    const k = r.file, c = idx[k];
+    let info = c && c.m === st.mtimeMs && c.s === st.size ? c.i : null;
+    if (!info) { try { info = await readOsrHead(r.file); } catch { return; } changed = true; }
+    fresh[k] = { m: st.mtimeMs, s: st.size, i: info };
+    if (info.mode > 3) return;
+    out.push({ id: Buffer.from(r.file).toString('base64url'), name: r.name, file: r.file, mtime: st.mtimeMs, uploaded: r.dir.startsWith(root), ...titleFromName(r.name), ...info });
+  });
+  if (changed || Object.keys(idx).length !== Object.keys(fresh).length) saveReplayIndex(fresh);
   out.push(...await listQuaver([own], seen));
   return out.sort((a, b) => b.mtime - a.mtime);
 }
 const replayPath = id => { const p = Buffer.from(String(id), 'base64url').toString(); if (!/\.(osr|qr)$/i.test(p) || !fs.existsSync(p)) throw Error('Replay introuvable.'); return p; };
 
+// Dossier du skin osu! choisi (null pour « default » : style intégré)
+function skinDir(name) {
+  const base = osuDir('Skins'); if (!name || name === 'default' || !base) return null;
+  const d = path.resolve(base, name); return d.startsWith(path.resolve(base) + path.sep) && directoryExists(d) ? d : null;
+}
 function listSkins() { try { return ['default', ...fs.readdirSync(osuDir('Skins'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)]; } catch { return ['default']; } }
 // Format vidéo lu dans l'en-tête MP4 (boîte stsd), au début ou à la fin du fichier : sert à savoir si l'appli peut l'afficher.
 function sniffCodec(file, size) {
@@ -375,8 +405,8 @@ async function startManiaRender(file, info, mode) {
   job = { running: true, stage: 'overlay', progress: 0, eta: null, log: [`> rendu ${({ 1: 'osu!taiko', 2: 'osu!catch' })[M.meta.mode] || 'osu!mania'} (moteur Dancing!)`], replay: path.basename(file), mode, started: Date.now(), out: outName };
   const jobFile = path.join(work, `rh-${stamp}.mania.json`);
   await fsp.writeFile(jobFile, JSON.stringify({
-    replay: file, songs: songsFor(file), cache: path.join(root, 'cache'), out,
-    ffmpeg: await FF.resolve(logLine), size: [rec.FrameWidth, rec.FrameHeight], fps: Math.min(rec.FPS, 120),
+    replay: file, songs: songsFor(file), cache: path.join(root, 'cache'), out, skinDir: isQr(file) ? null : skinDir(profile.Skin?.CurrentSkin),
+    ffmpeg: await FF.resolve(logLine), size: [rec.FrameWidth || 1920, rec.FrameHeight || 1080], fps: Math.min(rec.FPS || 60, 120),
     encoder: app.danser?.Recording?.Encoder || danserBase().Recording?.Encoder || 'libx264', crf: r.finalQuality, mania: app.mania || {}, ruleset: app.ruleset || {}, clip, volume: Math.min(1.5, vol),
     scenes: mode === 'preview' ? {} : { intro: app.scenes.intro ? Math.min(4, app.scenes.introDur) : 0, outro: app.scenes.outro ? app.scenes.outroDur : 0 },
     tosu: (app.tosu || []).map(w => ({ ...w, glass: w.glass ?? extras.metadata(w.folder).glass, glassBlur: w.glassBlur || extras.metadata(w.folder).glassBlur })), stageUrl: `http://127.0.0.1:${PORT}/stage.html`,
@@ -736,6 +766,12 @@ export const handle = async (req, res) => {
     // Nouveautés : notes de la version installée (RELEASE_NOTES.md livré avec l'appli), affichées une fois après une mise à jour.
     if (p === '/api/whatsnew') { let notes = ''; const en = url.searchParams.get('lang') === 'en'; for (const f of [...(en ? ['RELEASE_NOTES.en.md'] : []), 'RELEASE_NOTES.md']) { try { notes = await fsp.readFile(path.join(root, f), 'utf8'); break; } catch { } } return send(res, 200, { version: readJSON(path.join(root, 'package.json'))?.version || '', notes }); }
     if (p === '/api/mania') return send(res, 200, await maniaFor(url.searchParams.get('replay')));
+    if (p === '/api/skin-file') {   // fichiers du skin osu! choisi, pour l'aperçu des modes dessinés par Dancing!
+      const dir = skinDir(url.searchParams.get('skin')), f = String(url.searchParams.get('f') || '');
+      if (!dir || !/\.(png|jpg|ini)$/i.test(f)) return send(res, 404, {});
+      const full = path.resolve(dir, f); if (!full.startsWith(dir + path.sep) || !fs.existsSync(full)) return send(res, 404, {});
+      return serveFile(req, res, full);
+    }
     if (p === '/api/mania/bg') { const m = await maniaFor(url.searchParams.get('replay')); return m.meta.bg ? serveFile(req, res, path.join(m.meta.dir, m.meta.bg)) : send(res, 404, {}); }
     if (p === '/api/job') return send(res, 200, job ? { ...job, proc: undefined } : null);
     if (p === '/api/videos') return send(res, 200, await listVideos());

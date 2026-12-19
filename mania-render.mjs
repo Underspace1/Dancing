@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import { replayData as maniaData } from './quaver.mjs';
 import { maniaBackdrop } from './web/mania.js';
+import { buildSkin } from './web/osu-skin.js';
 import { engineFor } from './web/engines.js';
 import { tosuMessages } from './web/tosu-emu.js';
 import { dancingWidget, drawDancingWidgets } from './web/dancing-widgets.js';
@@ -20,8 +21,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 for (const w of [600, 700, 800]) GlobalFonts.registerFromPath(path.join(here, 'node_modules', '@fontsource', 'nunito', 'files', `nunito-latin-${w}-normal.woff2`), 'Nunito');
 const log = o => process.stdout.write(JSON.stringify(o) + '\n');
 
-// La ffmpeg de danser ne lit ni mp3 ni ogg : Chromium décode la musique en PCM flottant 48 kHz stéréo.
-export async function decodeAudio(file, outFile) {
+// Musique en PCM flottant 48 kHz stéréo : décodée par ffmpeg (Dancing! utilise un ffmpeg complet, qui lit mp3 et ogg),
+// sinon par le Chromium des widgets tosu s'il est installé.
+export async function decodeAudio(file, outFile, ffmpeg) {
+  if (ffmpeg) {
+    const ok = await new Promise(res => { const p = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-vn', '-f', 'f32le', '-ar', '48000', '-ac', '2', outFile], { windowsHide: true }); p.on('close', c => res(c === 0)); p.on('error', () => res(false)); });
+    if (ok && fs.statSync(outFile).size > 0) return fs.statSync(outFile).size / 8 / 48000;
+  }
+  return decodeAudioChromium(file, outFile);
+}
+async function decodeAudioChromium(file, outFile) {
   const { ev, close } = await chromium();
   try {
     await ev(`window.__parts = []; true`);
@@ -44,6 +53,17 @@ export async function decodeAudio(file, outFile) {
   } finally { close(); }
 }
 
+// Skin osu! choisi (dossier Skins) : images lues sur le disque, @2x préférées
+async function nodeSkin(dir, M) {
+  const files = new Map(); const walk = (d, rel = '') => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel + e.name; if (e.isDirectory()) { if (rel.split('/').length < 3) walk(path.join(d, e.name), r + '/'); } else files.set(r.toLowerCase(), path.join(d, e.name)); } };
+  walk(dir);
+  const iniFile = files.get('skin.ini'), ini = iniFile ? fs.readFileSync(iniFile, 'latin1') : '';
+  const load = async name => { if (!name) return null; const n = name.toLowerCase(); for (const f of [n + '@2x.png', n + '.png', n + '@2x.jpg', n + '.jpg']) { const p = files.get(f); if (p) try { return await loadImage(fs.readFileSync(p)); } catch { } } return null; };
+  const mode = M.meta.ruleset || 'mania', sk = await buildSkin({ ini, load, make: (w, h) => createCanvas(w, h) }, { mode, keys: M.meta.keys });
+  log({ info: sk.mania || sk.taiko || sk.catch ? `Skin : ${path.basename(dir)}` : `Le skin ${path.basename(dir)} n'a pas d'éléments ${mode} : style Dancing! utilisé.` });
+  return sk;
+}
+
 // Plage jouée et découpage en images, communs au chef d'orchestre et aux tranches.
 function maniaLayout(job, meta) {
   const fps = job.fps || 60, rate = meta.rate;
@@ -61,6 +81,7 @@ async function segmentMain(jobFile, index) {
   const [vw, vh] = job.size, s = vw / 1920, { fps, rate, a, nI, nG, nO } = maniaLayout(job, meta);
   const bgImg = meta.bg ? await loadImage(fs.readFileSync(path.join(meta.dir, meta.bg))).catch(() => null) : null;
   const assets = { backdrop: maniaBackdrop(bgImg, cfg.dim, (w, h) => createCanvas(w, h)), cover: bgImg };
+  if (job.skinDir) assets.skin = await nodeSkin(job.skinDir, M).catch(e => { log({ warn: 'Skin ignoré : ' + e.message }); return null; });
   const widgets = job.tosu || [], external = widgets.filter(w => !dancingWidget(w.folder)), bundled = widgets.filter(w => dancingWidget(w.folder));
   const game = seg.oa < nI + nG && seg.ob > nI;
   let stage = game && external.length ? await openStage({ ...job, tosu: external }, vw, vh, s).catch(e => { log({ warn: 'Widgets tosu ignorés : ' + e.message }); return null; }) : null;
@@ -121,7 +142,7 @@ async function main() {
   // Musique : décodée par Chromium pendant le rendu des tranches, recalée sur la plage, accélérée (DT/NC) ou ralentie (HT).
   const audioFile = meta.audio && path.join(meta.dir, meta.audio);
   const pcm = path.join(os.tmpdir(), `dancing-mania-${process.pid}.pcm`);
-  const audio = audioFile && fs.existsSync(audioFile) ? decodeAudio(audioFile, pcm).then(() => true, e => { log({ warn: 'Musique ignorée : ' + e.message }); return false; }) : Promise.resolve(false);
+  const audio = audioFile && fs.existsSync(audioFile) ? decodeAudio(audioFile, pcm, job.ffmpeg).then(() => true, e => { log({ warn: 'Musique ignorée : ' + e.message }); return false; }) : Promise.resolve(false);
 
   // Rendu en tranches parallèles (segments.mjs), recollées sans réencodage.
   const workers = workerCount(job), base = jobFile.replace(/\.json$/, '');

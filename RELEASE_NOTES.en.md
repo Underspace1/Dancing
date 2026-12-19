@@ -1,5 +1,13 @@
 ## What's new
 
+**3.10.0: skins for mania, taiko and catch, faster start-up, AI widgets**
+- osu!mania, osu!taiko and osu!catch now use the osu! skin selected in the Skin tab, in the preview and in the video: notes, long notes, keys, judgements and hit position (skin.ini) in mania; don / kat circles in taiko; fruits, droplets, bananas and catcher in catch. A switch brings back the Dancing! style.
+- Fixes mania / taiko / catch videos with no music when the tosu widget engine was not installed: music is now decoded by ffmpeg.
+- Fixes mania / taiko / catch renders failing ("source width is 0") when the danser profile had no resolution.
+- Faster start-up with many replays: the list is cached, only new replays are read, and only their header.
+- Import a widget: new "Create widgets with an AI" panel: pick a theme (osu!lazer, osu!stable, glass, neon, minimal, tournament, pastel) and up to 20 widgets, copy the prompt for ChatGPT or Claude, then import the files you get.
+- Imported widgets now also receive hit errors (UR bars) and key states (key overlays).
+
 **3.9.3: editor export and clips fixed**
 - Fixes "no decoder found for: aac" when exporting from the video editor and clips: an ffmpeg that cannot read AAC, MP3, Vorbis, H.264 or H.265 is never used anymore. Dancing! uses a full ffmpeg instead (already installed on the PC, or downloaded once).
 

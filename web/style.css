@@ -1056,3 +1056,11 @@ html:not([data-theme]) .chip { border-radius: 4px; font-weight: 600; letter-spac
 html:not([data-theme]) .stat b { font-weight: 600; }
 html:not([data-theme]) .rp { border-radius: 6px; }
 html:not([data-theme]) .modal-panel { border-radius: 10px; }
+
+/* créer des widgets avec une IA : prompt à copier */
+.wi-ai { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.wi-ai[open] { padding-bottom: 12px; } .wi-ai > summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; list-style: none; }
+.wi-ai > summary::-webkit-details-marker { display: none; } .wi-ai > summary .ic { width: 16px; height: 16px; color: var(--acc); }
+.wi-prompt { width: 100%; font: 12px/1.45 ui-monospace, Consolas, monospace; resize: vertical; color: var(--tx2); }
+.wi-ai .btn.primary { align-self: flex-start; }
+.wi-ai .field .link { display: block; margin-top: 6px; text-align: left; }

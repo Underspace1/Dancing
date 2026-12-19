@@ -7,6 +7,8 @@ import { FIELDS, STYLES, FONTS, LAYOUTS, TEMPLATES, defaultSpec, normalizeSpec, 
 import { maniaBackdrop, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js';
 import { rulesetDefaults } from './rulesets.js';
 import { engineFor, gameLabel } from './engines.js';
+import { buildSkin } from './osu-skin.js';
+import { buildPrompt, AI_THEMES, AI_WIDGETS, AI_LABELS } from './widget-prompt.js';
 import { initI18n, defaultLang, getLang, tr } from './i18n.js';
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
 import { createAnalyzerView } from './analyzer.js';
@@ -172,11 +174,22 @@ async function loadMania(r) {
     const img = await new Promise(res => { if (!M.meta.bg) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/api/mania/bg?replay=' + encodeURIComponent(r.id); });
     if (my !== maniaLoad) return;
     S.mania = { M, tl: new (engineFor(M).Timeline)(M), img };
-    maniaAssets();
+    maniaAssets(); previewSkin(S.mania);
   } catch (e) { if (my === maniaLoad) { S.mania = { error: e.message }; toast(e.message, true); } }
   if (my === maniaLoad) paneOverlay();
 }
-function maniaAssets() { const m = S.mania; if (!m?.M) return; m.assets = { backdrop: maniaBackdrop(m.img, engineCfg(m.M).dim, (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h })), cover: m.img }; }
+const mkCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+function maniaAssets() { const m = S.mania; if (!m?.M) return; m.assets = { backdrop: maniaBackdrop(m.img, engineCfg(m.M).dim, mkCanvas), cover: m.img, skin: m.skin }; }
+// Skin osu! choisi, appliqué à l'aperçu mania / taiko / catch (pas pour Quaver)
+async function previewSkin(m) {
+  const name = dGet(P('Skin.CurrentSkin')); m.skin = null; if (m.assets) m.assets.skin = null;
+  if (!name || name === 'default' || m.M.meta.game === 'quaver') return;
+  const url = f => '/api/skin-file?skin=' + encodeURIComponent(name) + '&f=' + encodeURIComponent(f);
+  const img = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const ini = await fetch(url('skin.ini')).then(r => (r.ok ? r.text() : '')).catch(() => '');
+  const skin = await buildSkin({ ini, make: mkCanvas, load: async n => (n ? (await img(url(n + '@2x.png'))) || img(url(n + '.png')) : null) }, { mode: m.M.meta.ruleset || 'mania', keys: m.M.meta.keys });
+  if (S.mania !== m) return; m.skin = skin; if (m.assets) m.assets.skin = skin;
+}
 function drawManiaPreview(dt) {
   const g = P_.g, m = S.mania;
   if (!m.M) {
@@ -209,7 +222,8 @@ function rulesetBlock() {
     colorRow('Couleur d’accent', () => c.accent, set('accent')),
     taiko ? range('Vitesse de défilement', { min: 500, max: 2500, step: 10, fmt: v => `${v} ms à l’écran` }, () => c.scroll, set('scroll'), 'Plus la valeur est basse, plus les notes arrivent vite.') : null,
     range('Fond assombri', { min: 0, max: 1, step: 0.01, fmt: pct }, () => c.dim, set('dim')),
-    taiko ? sw('Barre d’erreur', () => c.errorBar, set('errorBar')) : null)];
+    taiko ? sw('Barre d’erreur', () => c.errorBar, set('errorBar')) : null,
+    sw('Utiliser le skin osu! choisi', () => c.skin !== false, set('skin'), 'Notes, fruits et attrapeur du skin (onglet Skin). Désactivé : style Dancing!.'))];
 }
 function maniaBlock() {
   const c = maniaCfg(), m = S.app.mania ||= {};
@@ -224,7 +238,8 @@ function maniaBlock() {
       range('Largeur des colonnes', { min: 0, max: 140, step: 2, fmt: v => v ? v + ' px' : 'auto' }, () => c.lane, set('lane')),
       range('Fond assombri', { min: 0, max: 1, step: 0.01, fmt: pct }, () => c.dim, set('dim')),
       sw('Barre d’erreur', () => c.errorBar, set('errorBar')),
-      sw('Compteurs de touches', () => c.keyCounts, set('keyCounts'))),
+      sw('Compteurs de touches', () => c.keyCounts, set('keyCounts')),
+      S.selected?.game === 'quaver' ? null : sw('Utiliser le skin osu! choisi', () => c.skin !== false, set('skin'), 'Notes, touches et jugements du skin (onglet Skin). Désactivé : style Dancing!.')),
   ];
 }
 function makeGameBackdrop() {
@@ -296,7 +311,7 @@ function paneSkin() {
     grid.replaceChildren(...S.skins.filter(s => !f || s.toLowerCase().includes(f)).slice(0, 120).map((s, i) => {
       const src = n => `/api/skin?name=${encodeURIComponent(s)}&f=${n}`;
       const art = s === 'default' ? [el('div', { class: 'ph' })] : [el('img', { class: 'hc', src: src('hitcircle'), loading: 'lazy', onerror: e => e.target.remove() }), el('img', { class: 'hc', src: src('hitcircleoverlay'), loading: 'lazy', onerror: e => e.target.remove() }), el('img', { class: 'cur', src: src('cursor'), loading: 'lazy', onerror: e => e.target.remove() })];
-      return el('button', { class: 'skin' + (s === cur ? ' on' : ''), style: `--i:${i}`, onclick: () => { dSet(P('Skin.CurrentSkin'), s); toast('Skin : ' + s); paneSkin(); } }, el('div', { class: 'art' }, art), el('span', { class: 'nm', title: s }, s));
+      return el('button', { class: 'skin' + (s === cur ? ' on' : ''), style: `--i:${i}`, onclick: () => { dSet(P('Skin.CurrentSkin'), s); toast('Skin : ' + s); paneSkin(); if (S.mania?.M) previewSkin(S.mania); } }, el('div', { class: 'art' }, art), el('span', { class: 'nm', title: s }, s));
     }));
   };
   q.addEventListener('input', draw); draw();
@@ -1677,6 +1692,21 @@ const VS = createVsView({ el, icon, api, toast, modal, state: () => S, upload: u
   onRender: () => { $('#modal').hidden = true; $('#result').hidden = true; poll(); } });
 $('#btnVs')?.addEventListener('click', () => VS.open(S.selected));
 const PUB = createPublishView({ el, icon, api, toast, modal });
+// Prompt à copier pour faire créer des widgets par une IA (ChatGPT, Claude…), avec un thème et les widgets voulus
+function aiPromptBox() {
+  const st = { theme: 'lazer', kinds: new Set(['pp', 'acc', 'combo', 'hits', 'ur', 'keys']), extra: '' };
+  const out = el('textarea', { class: 'wi-prompt', readonly: true, rows: 9 });
+  const upd = () => { out.value = buildPrompt({ theme: st.theme, kinds: [...st.kinds], extra: st.extra }); };
+  const chips = el('div', { class: 'wi-chips' }, Object.entries(AI_WIDGETS).map(([k, d]) => { const b = el('button', { type: 'button', class: 'chip-btn' + (st.kinds.has(k) ? ' on' : ''), title: d, onclick: () => { st.kinds.has(k) ? st.kinds.delete(k) : st.kinds.add(k); b.classList.toggle('on'); upd(); } }, AI_LABELS[k]); return b; }));
+  const all = el('button', { type: 'button', class: 'link', onclick: () => { st.kinds = new Set(Object.keys(AI_WIDGETS)); chips.querySelectorAll('.chip-btn').forEach(b => b.classList.add('on')); upd(); } }, 'Tout sélectionner (20 widgets)');
+  const box = el('details', { class: 'wi-ai' }, el('summary', {}, icon('sparkles'), ' Créer des widgets avec une IA (ChatGPT, Claude…)'),
+    el('p', { class: 'muted' }, 'Choisis un thème et les widgets, copie le prompt, colle-le dans l’IA, puis importe ici chaque fichier HTML qu’elle te donne.'),
+    select('Thème', Object.entries(AI_THEMES).map(([k, t]) => [k, t.name]), () => st.theme, v => { st.theme = v; upd(); }),
+    el('div', { class: 'field' }, el('div', { class: 'lab' }, 'Widgets'), chips, all),
+    el('label', { class: 'field' }, el('div', { class: 'lab' }, 'Consignes en plus (facultatif)'), el('input', { placeholder: 'ex. couleurs de ma chaîne : violet et jaune', oninput: e => { st.extra = e.target.value.trim(); upd(); } })),
+    out, el('button', { type: 'button', class: 'btn primary', onclick: async () => { try { await navigator.clipboard.writeText(out.value); toast('Prompt copié'); } catch { out.select(); document.execCommand('copy'); toast('Prompt copié'); } } }, icon('copy'), 'Copier le prompt'));
+  upd(); return box;
+}
 const STUDIO = createStudio({ el, icon, api, toast, root: $('#studio'), win: tauriWin, videos: () => S.videos, bindPlayable, onExported: () => refresh().catch(() => {}) });
 $('#btnPublish')?.addEventListener('click', () => S.job?.out && PUB.open(S.job.out));
 $('#btnAnalyze')?.addEventListener('click', () => AZ.open(S.selected));
@@ -1759,6 +1789,6 @@ function openWidgetImport(onAdded) {
       el('div', { class: 'wi-size' }, n('Largeur', 'w', 8, 1920), n('Hauteur', 'h', 8, 1080)),
       ...imageOpts, el('div', { class: 'two' }, el('button', { class: 'btn ghost', onclick: () => { st.file = null; drawForm(); } }, 'Changer de fichier'), go));
   }
-  body.append(el('p', { class: 'muted' }, 'Importe un widget HTML, image ou ZIP. Il est animé automatiquement avec les données du replay.'), drop, form);
+  body.append(el('p', { class: 'muted' }, 'Importe un widget HTML, image ou ZIP. Il est animé automatiquement avec les données du replay.'), drop, form, aiPromptBox());
   modal('Importer un widget', body);
 }
