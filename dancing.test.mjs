@@ -464,6 +464,6 @@ test('skins osu! : skin.ini, notes mania par colonne, prompt des widgets IA', as
   const none = await buildSkin({ ini: '', make: () => null, load: async () => null }, { mode: 'taiko' });
   assert.equal(none.taiko, undefined);
   const { buildPrompt, AI_WIDGETS } = await import('./web/widget-prompt.js');
-  const p = buildPrompt({ theme: 'neon', kinds: Object.keys(AI_WIDGETS) });
-  assert.equal(Object.keys(AI_WIDGETS).length, 20); assert.match(p, /Crée 20 widgets/); assert.match(p, /window\.dancing\.on/); assert.match(p, /Néon arcade/);
+  const p = buildPrompt({ theme: 'manga', kinds: Object.keys(AI_WIDGETS) });
+  assert.equal(Object.keys(AI_WIDGETS).length, 20); assert.match(p, /Crée 20 widgets/); assert.match(p, /window\.dancing\.on/); assert.match(p, /Manga \/ anime/); assert.match(p, /3 couches visuelles/);
 });

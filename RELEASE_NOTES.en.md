@@ -1,5 +1,10 @@
 ## What's new
 
+**3.10.1: richer AI widgets**
+- The "Create widgets with an AI" prompt now asks for a real art direction: signature motifs, at least three visual layers, entry, idle and gameplay reaction animations, and a list of things to avoid so you no longer get plain rectangles.
+- 8 detailed art directions: osu!lazer Pulse, Cyber HUD, neo-brutalist, Y2K chrome, manga, esports broadcast, aurora glass, arcade CRT.
+- The 20 suggested widgets have richer descriptions (keys that press down, circular gauge, combo milestone banners…).
+
 **3.10.0: skins for mania, taiko and catch, faster start-up, AI widgets**
 - osu!mania, osu!taiko and osu!catch now use the osu! skin selected in the Skin tab, in the preview and in the video: notes, long notes, keys, judgements and hit position (skin.ini) in mania; don / kat circles in taiko; fruits, droplets, bananas and catcher in catch. A switch brings back the Dancing! style.
 - Fixes mania / taiko / catch videos with no music when the tosu widget engine was not installed: music is now decoded by ffmpeg.

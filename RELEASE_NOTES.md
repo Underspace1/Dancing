@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.10.1 : widgets par IA plus travaillés**
+- Le prompt « Créer des widgets avec une IA » impose maintenant une vraie direction artistique : motifs signature, au moins trois couches visuelles, animations d'entrée, d'attente et de réaction au jeu, et une liste de choses à éviter pour ne plus obtenir de simples rectangles.
+- 8 directions artistiques détaillées : osu!lazer Pulse, Cyber HUD, néo-brutaliste, Y2K chrome, manga, broadcast esport, verre aurore, arcade CRT.
+- Les 20 widgets proposés ont des descriptions plus riches (touches qui s'enfoncent, jauge circulaire, bandeaux de paliers…).
+
 **3.10.0 : skins pour mania, taiko et catch, démarrage plus rapide, widgets par IA**
 - Les modes osu!mania, osu!taiko et osu!catch utilisent maintenant le skin osu! choisi dans l'onglet Skin, dans l'aperçu comme dans la vidéo : notes, notes longues, touches, jugements et hauteur de frappe (skin.ini) en mania ; cercles don / kat en taiko ; fruits, gouttes, bananes et attrapeur en catch. Un interrupteur permet de revenir au style Dancing!.
 - Corrige les vidéos mania / taiko / catch sans musique quand le moteur des widgets tosu n'était pas installé : la musique est maintenant décodée par ffmpeg.

@@ -4,6 +4,14 @@
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
   // ---- skins des modes Dancing!, widgets par IA (3.10)
+  'osu!lazer · Pulse': 'osu!lazer · Pulse',
+  'Cyber HUD': 'Cyber HUD',
+  'Néo-brutaliste': 'Neo-brutalist',
+  'Y2K chrome': 'Y2K chrome',
+  'Manga / anime': 'Manga / anime',
+  'Broadcast esport': 'Esports broadcast',
+  'Verre aurore': 'Aurora glass',
+  'Arcade CRT': 'Arcade CRT',
   'Utiliser le skin osu! choisi': 'Use the selected osu! skin',
   'Notes, fruits et attrapeur du skin (onglet Skin). Désactivé : style Dancing!.': 'Notes, fruits and catcher from the skin (Skin tab). Off: Dancing! style.',
   'Notes, touches et jugements du skin (onglet Skin). Désactivé : style Dancing!.': 'Notes, keys and judgements from the skin (Skin tab). Off: Dancing! style.',
