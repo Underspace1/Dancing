@@ -15,6 +15,13 @@ export const BUILTIN = [
     hud: { tubeColor: '#ffb547', panelColor: '#4a3420', hpColor: '#ff9a3c', hpEmpty: '#160d05', textColor: '#fff6ea', glow: 1.2, c300: '#ffcf6b', c100: '#b8e07a', c50: '#ff8f5a', keyColor: '#e0a35c' } },
   { id: 'tournoi', name: 'Tournoi', desc: 'Formes droites et sobres, sans lueur, classement court.', tosu: [],
     hud: { tubeShape: 'straight', panelShape: 'round', glow: 0, panelColor: '#1d1f24', tubeColor: '#e9ecf1', hpColor: '#e9ecf1', hpEmpty: '#0c0d10', boardRows: 6, boardOpacity: 0.6 } },
+  // Styles de dessin différents (web/hud-styles.js), pas seulement d'autres couleurs
+  { id: 'diffusion', name: 'Diffusion', desc: 'Habillage de retransmission : plaques en biais bleu nuit et or, scorebug au centre.', tosu: [],
+    hud: { hudStyle: 'diffusion', boardRows: 7, boardOpacity: 0.7 } },
+  { id: 'epure', name: 'Épure', desc: 'Minimal : aucun panneau, filets fins, grands chiffres, une seule couleur.', tosu: [],
+    hud: { hudStyle: 'epure', showGraph: false, boardRows: 8 } },
+  { id: 'capsule', name: 'Capsule', desc: 'Capsules de verre arrondies, vie en anneau autour du portrait.', tosu: [],
+    hud: { hudStyle: 'capsule', boardRows: 7 } },
   { id: 'mono', name: 'Monochrome', desc: 'Noir et blanc, idéal pour les montages épurés.', tosu: [],
     hud: { tubeColor: '#d9d9de', panelColor: '#3a3a40', hpColor: '#f4f4f6', hpEmpty: '#0a0a0b', glow: 0.4, c300: '#ffffff', c100: '#bdbdc3', c50: '#7a7a80', keyColor: '#bdbdc3' } },
 ];

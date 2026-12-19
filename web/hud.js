@@ -1,3 +1,4 @@
+import { HUD_STYLES } from './hud-styles.js';
 // Replay HUD — overlay renderer (Canvas 2D).
 // The same file draws the overlay in three places: the offline video compositor
 // (Node + @napi-rs/canvas), the editor preview and the live tosu overlay (browser).
@@ -16,6 +17,7 @@ export const defaults = {
   hpColor: '#46464e', hpEmpty: '#0e0e10', hpLow: '#ff5a5a', hpLowWarn: true,
   c300: '#309bd0', c100: '#48fa7a', c50: '#ffd84b', keyColor: '#96969e',
   tubeShape: 'dip', panelShape: 'slant', glow: 1, layout: {},
+  hudStyle: 'reference', styleAccent: '',   // style de dessin (web/hud-styles.js) et sa couleur d'accent ('' = celle du style)
   hudIntro: 700,   // ms: HUD elements slide in when gameplay starts (0 = appear instantly)
 };
 const hex2rgb = h => { const n = parseInt(String(h).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -114,7 +116,7 @@ export class HUD {
       g.save(); g.globalAlpha = base * p * (lay.o ?? 1);
       g.translate((lay.dx || 0) + dx * (1 - p) * 120, (lay.dy || 0) + dy * (1 - p) * 90);
       if (sc !== 1) { g.translate(ox, oy); g.scale(sc, sc); g.translate(-ox, -oy); }
-      fn.call(this, g, st, dt, base * p); g.restore();
+      (HUD_STYLES[c.hudStyle]?.[key] || fn).call(this, g, st, dt, base * p); g.restore();
     }
     g.restore();
   }

@@ -470,3 +470,17 @@ test('skins osu! : skin.ini, notes mania par colonne, prompt des widgets IA', as
   const p = buildPrompt({ theme: 'manga', kinds: Object.keys(AI_WIDGETS) });
   assert.equal(Object.keys(AI_WIDGETS).length, 20); assert.match(p, /Crée 20 widgets/); assert.match(p, /window\.dancing\.on/); assert.match(p, /Manga \/ anime/); assert.match(p, /3 couches visuelles/);
 });
+
+test('styles de HUD : Diffusion, Épure et Capsule se dessinent sans erreur', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const { HUD, Timeline } = await import('./web/hud.js');
+  const { HUD_STYLES } = await import('./web/hud-styles.js');
+  const { demoData } = await import('./web/demo-data.js');
+  const d = demoData(), tl = new Timeline(d), m = d.meta;
+  for (const style of Object.keys(HUD_STYLES)) {
+    const g = createCanvas(1920, 1080).getContext('2d'), h = new HUD({ hudStyle: style, globalRank: '12' }, {});
+    for (let k = 0; k < 5; k++) { const st = tl.at(m.start + (m.end - m.start) * (k / 5)); h.draw(g, st, 1e6 + k * 16); }
+    const px = g.getImageData(0, 0, 1920, 1080).data; let lit = 0; for (let i = 3; i < px.length; i += 4 * 97) if (px[i]) lit++;
+    assert.ok(lit > 100, style + ' : rien de dessiné');
+  }
+});

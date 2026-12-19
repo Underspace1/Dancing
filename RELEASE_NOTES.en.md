@@ -1,5 +1,9 @@
 ## What's new
 
+**3.11.0: three new overlay styles**
+- Three new presets with their own drawing (not just other colors), from the top bar to the leaderboard: **Broadcast** (slanted navy and gold plates, scorebug in the middle), **Clean** (minimal: no panels, hairlines, big numbers) and **Capsule** (rounded glass capsules, health as a ring around the portrait).
+- Pick the drawing style and its accent color under "Customize"; the in-game tournament overlay follows the selected preset too.
+
 **3.10.2: AI-made widgets work**
 - Dancing! data now loads before an imported widget's own scripts: AI-made widgets that use window.dancing as soon as they load now show up and animate correctly.
 

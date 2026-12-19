@@ -1,5 +1,9 @@
 ## Nouveautés
 
+**3.11.0 : trois nouveaux styles d'overlay**
+- Trois nouveaux presets avec leur propre dessin (pas seulement d'autres couleurs), du bandeau au classement : **Diffusion** (habillage de retransmission, plaques en biais bleu nuit et or, scorebug au centre), **Épure** (minimal : aucun panneau, filets fins, grands chiffres) et **Capsule** (capsules de verre arrondies, vie en anneau autour du portrait).
+- Choix du style de dessin et de sa couleur d'accent dans « Personnaliser », valable aussi pour l'overlay tournoi en jeu, qui reprend le preset choisi.
+
 **3.10.2 : widgets générés par IA compatibles**
 - Les données de Dancing! sont maintenant chargées avant les scripts d'un widget importé : les widgets générés par une IA, qui utilisent window.dancing dès leur chargement, s'affichent et s'animent correctement.
 

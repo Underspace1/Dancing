@@ -8,6 +8,7 @@ import { maniaBackdrop, maniaDefaults, THEMES as MANIA_THEMES } from './mania.js
 import { rulesetDefaults } from './rulesets.js';
 import { engineFor, gameLabel } from './engines.js';
 import { buildSkin } from './osu-skin.js';
+import { HUD_STYLE_NAMES } from './hud-styles.js';
 import { buildPrompt, AI_THEMES, AI_WIDGETS, AI_LABELS } from './widget-prompt.js';
 import { initI18n, defaultLang, getLang, tr } from './i18n.js';
 import { drawIntro, drawOutro, prepareBackdrop } from './scenes.js';
@@ -1102,7 +1103,7 @@ setInterval(async () => {
 }, 2500);
 
 // ---- personnalisation du preset actif : appliquée par-dessus, le preset lui-même ne change jamais
-const STYLE_KEYS = ['tubeColor', 'panelColor', 'hpColor', 'hpEmpty', 'textColor', 'glow', 'tubeShape', 'panelShape', 'c300', 'c100', 'c50', 'keyColor'];
+const STYLE_KEYS = ['tubeColor', 'panelColor', 'hpColor', 'hpEmpty', 'textColor', 'glow', 'tubeShape', 'panelShape', 'c300', 'c100', 'c50', 'keyColor', 'hudStyle', 'styleAccent'];
 function customizeBlock() {
   const h = S.app.hud, c = hudCfg(), base = allPresets().find(p => p.id === S.app.preset) || BUILTIN[0], bh = base.hud || {};
   const refresh = () => { P_.hud && (P_.hud.cfg = hudCfg()); };
@@ -1115,13 +1116,18 @@ function customizeBlock() {
   };
   return grp('Personnaliser « ' + base.name + ' »',
     el('p', { class: 'muted small' }, 'Les modifications s’appliquent par-dessus le preset, qui reste inchangé.'),
+    segField('Style de dessin', Object.entries(HUD_STYLE_NAMES), () => c.hudStyle || 'reference', v => { h.hudStyle = v; refresh(); save(true); paneOverlay(); }),
+    ...(c.hudStyle && c.hudStyle !== 'reference' ? [
+      el('div', { class: 'two' }, colorRow('Couleur d’accent', () => c.styleAccent || { diffusion: '#f2c94c', epure: '#ff5d73', capsule: '#ff7ab8' }[c.hudStyle], set('styleAccent')), colorRow('Texte', () => c.textColor, set('textColor'))),
+      range('Ombres et lueurs', { min: 0, max: 2, step: 0.05, fmt: v => Math.round(v * 100) + ' %' }, () => c.glow, set('glow')),
+      changed ? el('button', { class: 'btn ghost sm reset-preset', onclick: () => assign(Object.fromEntries(STYLE_KEYS.map(k => [k, bh[k]]))) }, 'Revenir à « ' + base.name + ' » d’origine') : null] : [
     el('div', { class: 'themes' }, THEMES.map(theme)),
     el('div', { class: 'two' }, colorRow('Bandeau', () => c.tubeColor, set('tubeColor')), colorRow('Barre de vie', () => c.hpColor, set('hpColor'))),
     el('div', { class: 'two' }, colorRow('Panneaux', () => c.panelColor, set('panelColor')), colorRow('Texte', () => c.textColor, set('textColor'))),
     segField('Forme du bandeau', [['dip', 'Incurvé'], ['straight', 'Droit']], () => c.tubeShape, v => set('tubeShape')(v)),
     segField('Panneaux combo et pp', [['slant', 'Inclinés'], ['round', 'Arrondis']], () => c.panelShape, v => set('panelShape')(v)),
     range('Lueur', { min: 0, max: 2, step: 0.05, fmt: v => Math.round(v * 100) + ' %' }, () => c.glow, set('glow')),
-    changed ? el('button', { class: 'btn ghost sm reset-preset', onclick: () => assign(Object.fromEntries(STYLE_KEYS.map(k => [k, bh[k]]))) }, 'Revenir à « ' + base.name + ' » d’origine') : null);
+    changed ? el('button', { class: 'btn ghost sm reset-preset', onclick: () => assign(Object.fromEntries(STYLE_KEYS.map(k => [k, bh[k]]))) }, 'Revenir à « ' + base.name + ' » d’origine') : null]));
 }
 
 // ---- widgets list (native + tosu), selection, properties

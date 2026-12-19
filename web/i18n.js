@@ -3,6 +3,18 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  // ---- styles de HUD (3.11)
+  'Diffusion': 'Broadcast',
+  'Épure': 'Clean',
+  'Capsule': 'Capsule',
+  'Style de dessin': 'Drawing style',
+  'Ombres et lueurs': 'Shadows and glow',
+  'Habillage de retransmission : plaques en biais bleu nuit et or, scorebug au centre.': 'Broadcast look: slanted navy and gold plates, scorebug in the middle.',
+  'Minimal : aucun panneau, filets fins, grands chiffres, une seule couleur.': 'Minimal: no panels, hairlines, big numbers, a single color.',
+  'Capsules de verre arrondies, vie en anneau autour du portrait.': 'Rounded glass capsules, health as a ring around the portrait.',
+  'ÉTOILES': 'STARS',
+  'PRÉCISION': 'ACCURACY',
+  'PAYS': 'COUNTRY',
   // ---- skins des modes Dancing!, widgets par IA (3.10)
   'osu!lazer · Pulse': 'osu!lazer · Pulse',
   'Cyber HUD': 'Cyber HUD',
