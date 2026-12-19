@@ -892,13 +892,33 @@ function openSetup() {
     try {
       const r = await api('/api/setup/auto', {}), lines = [];
       for (const [key] of labels) if (r.dirs[key] && (fill || !fields[key].value)) fields[key].value = r.dirs[key];
+      if (!r.stable && r.lazer?.exports && (fill || !fields.Replays.value)) fields.Replays.value = r.lazer.exports;
       if (r.stable) lines.push(el('div', {}, icon('check'), el('span', {}, 'osu! stable trouvé : ', el('b', {}, r.stable.root))));
       if (r.lazer) lines.push(el('div', {}, icon('check'), el('span', {}, 'osu! lazer trouvé : ', el('b', {}, r.lazer.root), r.lazer.exports ? ' — ses replays exportés s’affichent dans la liste.' : ' — exporte un replay depuis lazer pour qu’il apparaisse dans la liste.')));
-      if (r.lazer && !r.stable) lines.push(el('div', { class: 'warn' }, icon('info'), el('span', {}, 'lazer range ses maps et ses skins dans une base où les fichiers sont renommés : danser ne peut pas les lire. Garde ou réinstalle osu! stable (ses dossiers Songs et Skins), ou choisis un dossier de maps à la main.')));
+      if (r.lazer) lines.push(lazerImportRow(!r.stable));
       if (!r.stable && !r.lazer) lines.push(el('div', { class: 'warn' }, icon('info'), el('span', {}, 'Aucune installation d’osu! trouvée. Choisis le dossier osu! à la main.')));
       if (!quiet || r.stable || r.lazer) found.replaceChildren(...lines);
     } catch (e) { error.textContent = e.message; }
     finally { if (button) button.disabled = false; }
+  }
+  // import des maps et skins de lazer : dossiers « à la stable » reconstruits dans data/lazer (sans place en plus sur le disque)
+  function lazerImportRow(useThem) {
+    const info = el('span', {}, useThem ? 'lazer range ses maps et ses skins dans une base où les fichiers sont renommés. Dancing! peut en refaire des dossiers Songs et Skins lisibles par danser, sans prendre de place en plus sur le disque.'
+      : 'Tu peux aussi importer les maps et skins de lazer (utile si tu joues surtout sur lazer).');
+    const go = el('button', { type: 'button', class: 'btn ' + (useThem ? 'primary' : 'ghost') + ' sm', onclick: async () => {
+      go.disabled = true; error.textContent = '';
+      try {
+        let j = await api('/api/lazer/import', {});
+        while (j.running) { go.textContent = j.total ? `Import… ${j.done} / ${j.total}` : 'Lecture de la base de lazer…'; await new Promise(r => setTimeout(r, 700)); j = await api('/api/lazer/import'); }
+        if (j.error) throw Error(j.error);
+        if (useThem || !fields.Songs.value) { fields.Songs.value = j.songs; fields.Skins.value = j.skinsDir; }
+        else if (confirm('Utiliser les maps et skins importés de lazer à la place de ceux d’osu! stable ?')) { fields.Songs.value = j.songs; fields.Skins.value = j.skinsDir; }
+        info.textContent = `Importé : ${j.maps} maps et ${j.skins} skins${j.missing ? ` (${j.missing} fichiers absents de lazer)` : ''}${j.copied ? ` — ${Math.round(j.bytesCopied / 1048576)} Mo copiés (autre disque)` : ''}. Relance l’import après avoir ajouté des maps dans lazer. Clique sur Enregistrer.`;
+        go.textContent = 'Réimporter';
+      } catch (e) { error.textContent = e.message; go.textContent = 'Réessayer'; }
+      finally { go.disabled = false; }
+    } }, icon('upload'), 'Importer les maps et skins de lazer');
+    return el('div', { class: useThem ? 'warn' : '' }, icon('info'), el('span', { class: 'lz-imp' }, info, go));
   }
   const autoBtn = el('button', { type: 'button', class: 'btn primary sm', onclick: e => auto(e.currentTarget) }, icon('search'), 'Détection automatique');
   const resolution = el('select', { id: 'setup-resolution' }, el('option', { value: '' }, 'Conserver le réglage actuel'),

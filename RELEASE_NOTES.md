@@ -1,5 +1,11 @@
 ## Nouveautés
 
+**3.14.0 : import des maps et skins d'osu! lazer**
+- Les joueurs lazer peuvent enfin rendre leurs replays : dans la configuration, **« Importer les maps et skins de lazer »** relit la base de lazer et reconstruit des dossiers Songs et Skins lisibles par danser.
+- Aucune place en plus sur le disque : les fichiers sont des liens vers ceux de lazer (copie seulement si Dancing! est sur un autre disque). Les maps en cours de suppression sont ignorées.
+- Relancer l'import n'ajoute que les nouvelles maps. lazer peut rester ouvert pendant l'import.
+- Sans osu! stable, le dossier des replays exportés de lazer est aussi rempli automatiquement.
+
 **3.13.0 : détection automatique des dossiers osu!**
 - Nouveau bouton **Détection automatique** dans la configuration (premier lancement et icône dossier) : trouve osu! stable via Windows (installation, association des fichiers .osz) et sur tous les disques, y compris un dossier de maps déplacé (réglage BeatmapDirectory d'osu!).
 - **osu! lazer** est détecté aussi (dossier de données, même déplacé) : ses replays exportés apparaissent dans la liste. lazer range ses maps et ses skins dans une base que danser ne peut pas lire : Dancing! reprend ceux d'osu! stable quand il est installé, et te le dit sinon.

@@ -17,7 +17,7 @@ import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
 import { createShare, registerProtocol } from './share.mjs';
 import { createPublisher } from './publish.mjs';
 import { createOsuAccount } from './osu-account.mjs';
-import { detectOsuFolders, stableFrom } from './osu-detect.mjs';
+import { detectOsuFolders, stableFrom, lazerFrom } from './osu-detect.mjs';
 import { dancingWidget } from './web/dancing-widgets.js';
 import { DatabaseSync } from 'node:sqlite';
 import { clipArgs, drawClipCard, drawClipBackground, drawClipFrame, drawClipCaption, gameRect, CARD_IN, CARD_OUT } from './clips.mjs';
@@ -654,6 +654,7 @@ const publisher = createPublisher({ root, port: PORT, outputDir: () => app.paths
 const osuAccount = createOsuAccount({ root, port: PORT, send, body, token, creds: () => { const c = readJSON(path.join(danserDir(), 'settings', 'credentials.json')) || {}; return { id: String(c.ClientId || ''), secret: String(c.ClientSecret || '') }; },
   onReplay: (f, sc) => { const all = readJSON(osuScoresFile) || {}; all[f] = sc; fs.writeFileSync(osuScoresFile, JSON.stringify(all)); } });
 const osuScoresFile = path.join(dataDir, 'osu-scores.json');
+let lazerJob = null;
 // Données du lien de partage d'une vidéo (dancing.click/s/#…) : infos du rendu, score osu! s'il vient du compte, lien YouTube
 function scoreLink(name) {
   const m = metaFor(name), sc = (readJSON(osuScoresFile) || {})[m.replay] || {}, user = osuAccount.state().user || {};
@@ -682,6 +683,7 @@ export const handle = async (req, res) => {
     if (p.startsWith('/api/share/') && await share.handle(req, res, p)) return;
     if (p.startsWith('/api/publish/') && await publisher.handle(req, res, p, url)) return;
     if (p.startsWith('/api/osu/') && await osuAccount.handle(req, res, p, url)) return;
+    if (p === '/api/lazer/import' && req.method === 'GET') return send(res, 200, lazerJob || {});
     if (p === '/api/score-link') return send(res, 200, scoreLink(url.searchParams.get('name') || ''));
     if (p.startsWith('/api/studio/') && await studio.handle(req, res, p, url)) return;
     if (req.method === 'POST') {
@@ -702,6 +704,14 @@ export const handle = async (req, res) => {
         const st = folder && stableFrom(folder);   // dossier osu! choisi : Songs déplacé (osu!.cfg) compris
         const dirs = st ? { Songs: st.Songs, Skins: st.Skins, Replays: st.Replays } : Object.fromEntries(osuFolders.map(name => [name, directoryExists(path.join(folder, name)) ? path.join(folder, name) : '']));
         return send(res, 200, { folder, dirs });
+      }
+      if (p === '/api/lazer/import') {   // maps et skins de lazer -> data/lazer/Songs et Skins (liens physiques)
+        if (lazerJob?.running) return send(res, 200, lazerJob);
+        const lz = lazerFrom(); if (!lz) throw Error('osu! lazer introuvable sur ce PC.');
+        lazerJob = { running: true, done: 0, total: 0, started: Date.now() };
+        import('./lazer-import.mjs').then(m => m.importLazer({ root: lz.root, out: path.join(dataDir, 'lazer'), onProgress: pr => Object.assign(lazerJob, pr) }))
+          .then(r => Object.assign(lazerJob, r, { running: false, finished: true }), e => Object.assign(lazerJob, { running: false, error: e.message }));
+        return send(res, 202, lazerJob);
       }
       if (p === '/api/setup/auto') {   // détection automatique : osu! stable et lazer
         const general = readJSON(path.join(danserDir(), 'settings', 'default.json'))?.General || {};

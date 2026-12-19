@@ -515,3 +515,19 @@ test('détection automatique : osu! stable (cfg, registre) et osu! lazer (storag
   const none = await detectOsuFolders({ env: {}, drives: [] });
   assert.equal(none.stable, null); assert.equal(none.lazer, null);
 });
+
+test('lazer : base Realm relue sans bibliothèque native (maps, fichiers, skins)', async () => {
+  const fs = await import('node:fs');
+  const { openRealm } = await import('./realm-lite.mjs');
+  const { lazerContent } = await import('./lazer-import.mjs');
+  // base créée par Realm (Core 14, format 24) au schéma de lazer ; 12 maps dont les multiples de 3 supprimés
+  const R = openRealm(fs.readFileSync('test/lazer-mini.realm'));
+  assert.equal(R.format, 24); assert.ok(R.tableNames.includes('BeatmapSet'));
+  const { sets, skins } = lazerContent(R);
+  assert.equal(sets.length, 7); assert.equal(skins.length, 3); assert.ok(!sets.some(s => s.id === 1007));   // 1007 : suppression en attente dans lazer
+  const s1 = sets.find(s => s.id === 1001), h = i => i.toString(16).padStart(64, '0');
+  assert.deepEqual(s1.files.map(f => f.name), ['audio.mp3', 'bg.jpg', 'Artiste 1 - Titre 1 (Moi) [Normal].osu', 'hitsound é.wav']);
+  assert.deepEqual(s1.files.map(f => f.hash), [h(11), h(12), h(13), h(14)]);
+  assert.match(skins[2].name, /très long nom/);
+  assert.throws(() => openRealm(Buffer.from('pas une base Realm du tout, non')), /Realm/);
+});

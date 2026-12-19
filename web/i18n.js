@@ -3,6 +3,13 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  // ---- import lazer (3.14)
+  'lazer range ses maps et ses skins dans une base où les fichiers sont renommés. Dancing! peut en refaire des dossiers Songs et Skins lisibles par danser, sans prendre de place en plus sur le disque.': 'lazer keeps its maps and skins in a database with renamed files. Dancing! can rebuild Songs and Skins folders danser can read, without using extra disk space.',
+  'Tu peux aussi importer les maps et skins de lazer (utile si tu joues surtout sur lazer).': 'You can also import lazer\'s maps and skins (handy if you mostly play on lazer).',
+  'Importer les maps et skins de lazer': 'Import lazer maps and skins',
+  'Lecture de la base de lazer…': 'Reading the lazer database…',
+  'Réimporter': 'Import again',
+  'Utiliser les maps et skins importés de lazer à la place de ceux d’osu! stable ?': 'Use the maps and skins imported from lazer instead of the osu! stable ones?',
   // ---- détection automatique des dossiers (3.13)
   'Détection automatique': 'Auto-detect',
   'osu! stable trouvé : ': 'osu! stable found: ',

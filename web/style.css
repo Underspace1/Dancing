@@ -1085,3 +1085,4 @@ html:not([data-theme]) .modal-panel { border-radius: 10px; }
 .setup-found { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; } .setup-found:empty { display: none; }
 .setup-found > div { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; } .setup-found .ic { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--good, #6fe39a); }
 .setup-found .warn .ic { color: var(--warn, #ffcf5c); } .setup-found b { font-weight: 600; word-break: break-all; }
+.setup-found .lz-imp { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
