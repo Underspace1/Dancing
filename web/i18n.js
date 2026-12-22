@@ -3,6 +3,9 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  'Complet, ou en éléments séparés : place et redimensionne chaque élément (classement, touches…) où tu veux.': 'Full, or as separate pieces: place and resize each piece (leaderboard, keys…) wherever you want.',
+  'Utiliser les éléments séparés': 'Use separate pieces',
+  'Éléments du tournoi placés : déplace-les et redimensionne-les à ta guise': 'Tournament pieces placed: move and resize them as you like',
   'osu! et l’overlay utilisent maintenant la même carte graphique : relance osu! si l’overlay ne s’affiche pas': 'osu! and the overlay now use the same graphics card: restart osu! if the overlay does not show',
   // ---- rendus demandés par Show You Osu (3.15)
   'Rendu demandé par Show You Osu': 'Render requested by Show You Osu',

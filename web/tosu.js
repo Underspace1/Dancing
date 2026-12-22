@@ -1,11 +1,26 @@
 // Live adapter: feeds the Replay HUD renderer from tosu's websocket API (v2 + precise).
-import { HUD, sortBoard, modList } from './hud.js';
+import { HUD, sortBoard, modList, BOX } from './hud.js';
 
 const cfg = await fetch('hud-config.json').then(r => r.json()).catch(() => ({}));
+// Un seul élément (overlays « Dancing! Tournoi - … ») : window.DANCING_PART = 'board', 'keys'… ; sinon l'overlay complet.
+export const PART_MARGIN = 14;
+const PART = typeof window !== 'undefined' && BOX[window.DANCING_PART] ? window.DANCING_PART : null;
+if (PART) {
+  for (const k of Object.keys(BOX)) cfg['show' + { top: 'Top', bottom: 'Bottom', hiterror: 'HitError', board: 'Board', graph: 'Graph', keys: 'Keys' }[k]] = k === PART;
+  cfg.layout = {}; cfg.scale = 1;   // position et taille : réglées par la fenêtre de l'overlay dans tosu
+}
 await Promise.all(['600', '700', '800'].map(w => document.fonts.load(`${w} 24px Nunito`))).catch(() => {});
 const canvas = document.getElementById('c'), g = canvas.getContext('2d');
 const host = location.host || '127.0.0.1:24050';
 const assets = {}, hud = new HUD(cfg, assets);
+// Canvas à la taille réelle de la fenêtre (nette sur les écrans à haute densité)
+let VW = 0, VH = 0, DPR = 1;
+function fit() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); VW = window.innerWidth || 1920; VH = window.innerHeight || 1080;
+  canvas.width = Math.round(VW * DPR); canvas.height = Math.round(VH * DPR);
+  if (!PART) hud.view = { W: VW, H: VH, dpr: DPR };
+}
+fit(); window.addEventListener('resize', fit);
 let d = null, precise = null, lastMap = '', lastPlayer = '';
 const errors = [], lanes = { k1: [], k2: [] }, counts = { k1: 0, k2: 0 }, down = { k1: false, k2: false };
 let seenErrors = 0;
@@ -32,11 +47,16 @@ function laneUpdate(t) {
   }
 }
 
+// Vie : tosu l'envoie sur 0-200, 0-100 ou 0-1 selon les versions. L'échelle est fixée par la plus grande valeur vue
+// sur la map (la vie commence pleine), pour que la barre ne saute pas d'une échelle à l'autre.
+let hpMax = 0;
+const hpOf = v => { if (v == null) return 1; hpMax = Math.max(hpMax, v); const k = hpMax > 100 ? 200 : hpMax > 1.5 ? 100 : 1; return Math.max(0, Math.min(1, v / k)); };
+
 function state(now) {
   const b = d.beatmap || {}, p = d.play || {}, perf = d.performance || {};
   const t = b.time?.live ?? 0;
   const mapKey = b.checksum || b.title;
-  if (mapKey !== lastMap) { lastMap = mapKey; errors.length = 0; seenErrors = 0; lanes.k1 = []; lanes.k2 = []; }
+  if (mapKey !== lastMap) { lastMap = mapKey; errors.length = 0; seenErrors = 0; lanes.k1 = []; lanes.k2 = []; hpMax = 0; }
   const he = precise?.hitErrors || p.hitErrorArray || [];
   if (he.length < seenErrors) seenErrors = 0;
   for (let i = seenErrors; i < he.length; i++) errors.push({ t, e: he[i] });
@@ -69,7 +89,7 @@ function state(now) {
     events: [], strains: { aim: pick('aim'), speed: pick('speed'), start: xa[0] || 0, section: xa.length > 1 ? xa[1] - xa[0] : 400 * rate },
     end: b.time?.lastObject || b.time?.mp3Length || 1, keys,
     countryRank: cfg.countryRank || d.profile?.countryRank, globalRank: cfg.globalRank || d.profile?.globalRank,
-    hp: (v => v == null ? 1 : v > 100 ? v / 200 : v > 1.5 ? v / 100 : v)(p.healthBar?.normal ?? p.healthBar?.smooth),
+    hp: hpOf(p.healthBar?.normal ?? p.healthBar?.smooth),
   };
   const lb = (d.leaderboard || []).map((e, i) => ({ key: e.isPlayer ? 'me' : 'l' + (e.name || i), name: e.name, player: !!e.isPlayer, score: e.score || 0, combo: e.maxCombo || e.combo?.max || 0, acc: e.accuracy || 0, pp: e.pp ?? null, grade: e.rank || 'A', misses: e.hits?.['0'] || 0, mods: modList(e.mods?.name), avatarImg: e.isPlayer ? assets.avatar : null }));
   if (lb.length && !lb.some(e => e.player)) lb.push({ key: 'me', name, player: true, score: st.score, combo: st.maxCombo, acc: st.acc, pp: st.pp, grade: st.grade, misses: st.nmiss, mods: modList(p.mods?.name), avatarImg: assets.avatar });
@@ -78,10 +98,21 @@ function state(now) {
   return st;
 }
 
+// Pas d'effacement brutal : un état « hors jeu » de quelques instants (chargement, données en retard) garde l'image,
+// l'overlay ne disparaît en fondu qu'après 1,5 s hors jeu.
+let last = null, lastAt = -1e9;
 function frame(now) {
-  g.clearRect(0, 0, 1920, 1080);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
   const playing = d && (d.state?.name === 'play' || d.state?.name === 'resultScreen' || d.state?.number === 2 || d.state?.number === 7);
-  if (playing) hud.draw(g, state(now), now);
+  if (playing) { try { last = state(now); lastAt = now; } catch (e) { console.error(e); } }
+  const fade = playing ? 1 : Math.max(0, 1 - (now - lastAt - 1500) / 400);
+  if (last && fade > 0) {
+    if (PART) {   // l'élément remplit la fenêtre de son overlay, sans se déformer
+      const [bx, by, bw, bh] = BOX[PART], m = PART_MARGIN, s = Math.min(VW / (bw + 2 * m), VH / (bh + 2 * m));
+      g.setTransform(DPR * s, 0, 0, DPR * s, DPR * ((VW - (bw + 2 * m) * s) / 2 - (bx - m) * s), DPR * ((VH - (bh + 2 * m) * s) / 2 - (by - m) * s));
+    }
+    hud.cfg.opacity = (cfg.opacity ?? 1) * fade; hud.draw(g, last, now);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

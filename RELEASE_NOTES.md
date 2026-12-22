@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.16.0 : overlay tournoi en jeu adapté à ton écran**
+- L'overlay tournoi suit la taille réelle de ton écran (1366×768, 1440p, 4K, ultra-large…) : chaque élément reste collé à son bord (classement à gauche, touches à droite, bandeau en haut, combo en bas), sans bandes vides ni déformation, et reste net sur les écrans haute densité.
+- Fini le clignotement : l'overlay ne s'efface plus lors des changements d'état passagers de tosu, et la barre de vie ne saute plus d'une échelle à l'autre.
+- **Éléments séparés** : bandeau, combo et pp, barre d'erreur, classement, graphe et touches existent aussi en petits overlays indépendants. Dans Overlay en jeu → « Utiliser les éléments séparés », puis déplace et redimensionne chacun où tu veux.
+
 **3.15.1 : overlay en jeu réparé**
 - Corrige l'overlay en jeu qui ne s'affichait pas sur les PC à deux cartes graphiques (erreur « opening NT shared texture ») : au lancement, Dancing! règle Windows pour qu'osu! et l'overlay de tosu utilisent la même carte, la plus performante. Relance osu! une fois après la mise à jour.
 - Corrige l'overlay tournoi en jeu resté vide depuis la 3.11 (un fichier des nouveaux styles n'était pas copié dans tosu).

@@ -569,3 +569,19 @@ test('rendu Show You Osu : lien, nom du replay, débit et encodeur', async () =>
   const mo = 100 * 1024 * 1024; for (const s of [60, 300, 900]) assert.ok((fitBitrate(mo, s) + 128) * 1000 / 8 * s < mo);
   assert.equal(webEncoder('hevc_nvenc'), 'h264_nvenc'); assert.equal(webEncoder('libx265'), 'libx264'); assert.equal(webEncoder('h264_qsv'), 'h264_qsv'); assert.equal(webEncoder(undefined), 'libx264');
 });
+
+test('overlay en jeu : éléments accrochés aux bords de l’écran, quel que soit son format', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const { HUD, Timeline } = await import('./web/hud.js'), { demoData } = await import('./web/demo-data.js');
+  const d = demoData(), tl = new Timeline(d), st = tl.at(d.meta.start + (d.meta.end - d.meta.start) * 0.5);
+  const lit = (g, x0, x1, y0, y1) => { const px = g.getImageData(x0, y0, x1 - x0, y1 - y0).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 20) n++; return n; };
+  // écran ultra-large 2560×1080 : touches collées au bord droit, classement au bord gauche
+  const cv = createCanvas(2560, 1080), g = cv.getContext('2d'), h = new HUD({ showTop: false, showBottom: false, showHitError: false, showGraph: false }, {});
+  h.view = { W: 2560, H: 1080, dpr: 1 }; h.draw(g, st, 1e6);
+  assert.ok(lit(g, 2200, 2560, 385, 485) > 200, 'touches au bord droit');
+  assert.equal(lit(g, 1560, 2150, 385, 485), 0, 'rien à la place d’origine des touches');
+  assert.ok(lit(g, 0, 420, 425, 850) > 200, 'classement au bord gauche');
+  // petit écran 1366×768 : tout tient dans l'écran (échelle 768/1080)
+  const c2 = createCanvas(1366, 768), g2 = c2.getContext('2d'), h2 = new HUD({}, {}); h2.view = { W: 1366, H: 768, dpr: 1 }; h2.draw(g2, st, 1e6);
+  assert.ok(lit(g2, 1366 - 260, 1366, 270, 350) > 100, 'touches visibles en 1366×768');
+});

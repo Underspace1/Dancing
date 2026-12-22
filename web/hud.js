@@ -104,7 +104,10 @@ export class HUD {
     const c = this.cfg;
     g.save();
     g.globalAlpha = c.opacity * (c.introFade > 0 ? clamp(wallMs / c.introFade, 0, 1) : 1);
-    if (c.scale !== 1) { g.translate(W / 2, H / 2); g.scale(c.scale, c.scale); g.translate(-W / 2, -H / 2); }
+    // this.view = { W, H, dpr } : écran réel (overlay en jeu). Chaque élément reste accroché à son bord (gauche, droite ou
+    // centre ; haut ou bas) et l'ensemble suit la hauteur de l'écran, quel que soit son format.
+    const V = this.view, vs = V ? Math.min(V.H / H, V.W / 1280) * (c.scale || 1) : 1;
+    if (!V && c.scale !== 1) { g.translate(W / 2, H / 2); g.scale(c.scale, c.scale); g.translate(-W / 2, -H / 2); }
     g.textBaseline = 'alphabetic';
     const base = g.globalAlpha;
     // Each block is a widget: entrance animation + user layout (offset/scale around its own centre).
@@ -114,6 +117,11 @@ export class HUD {
       const p = intro === Infinity ? 1 : ease((intro - delay) / c.hudIntro); if (p <= 0) continue;
       const [bx, by, bw, bh] = BOX[key], ox = bx + bw / 2, oy = by + bh / 2, sc = lay.s || 1;
       g.save(); g.globalAlpha = base * p * (lay.o ?? 1);
+      if (V) {
+        const cx = ox + (lay.dx || 0), cy = oy + (lay.dy || 0), r = V.dpr || 1;
+        const ax = cx < 640 ? 0 : cx > 1280 ? V.W - W * vs : (V.W - W * vs) / 2, ay = cy < H / 2 ? 0 : V.H - H * vs;
+        g.setTransform(r * vs, 0, 0, r * vs, r * ax, r * ay);
+      }
       g.translate((lay.dx || 0) + dx * (1 - p) * 120, (lay.dy || 0) + dy * (1 - p) * 90);
       if (sc !== 1) { g.translate(ox, oy); g.scale(sc, sc); g.translate(-ox, -oy); }
       (HUD_STYLES[c.hudStyle]?.[key] || fn).call(this, g, st, dt, base * p); g.restore();

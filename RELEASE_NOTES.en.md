@@ -1,5 +1,10 @@
 ## What's new
 
+**3.16.0: in-game tournament overlay fits your screen**
+- The tournament overlay follows your real screen size (1366×768, 1440p, 4K, ultrawide…): each piece sticks to its edge (leaderboard left, keys right, top bar up, combo down), with no empty bars or stretching, and stays sharp on high-density screens.
+- No more flickering: the overlay no longer clears during brief tosu state changes, and the health bar no longer jumps between scales.
+- **Separate pieces**: top bar, combo and pp, hit error bar, leaderboard, graph and keys also exist as small standalone overlays. In In-game overlay → "Use separate pieces", then move and resize each one wherever you want.
+
 **3.15.1: in-game overlay fixed**
 - Fixes the in-game overlay not showing on PCs with two graphics cards ("opening NT shared texture" error): on launch, Dancing! sets Windows so osu! and the tosu overlay use the same, high-performance card. Restart osu! once after updating.
 - Fixes the in-game tournament overlay staying empty since 3.11 (a file of the new styles was not copied into tosu).

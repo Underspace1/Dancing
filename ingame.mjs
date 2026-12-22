@@ -11,9 +11,15 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
+import { BOX } from './web/hud.js';
 
 const PROFILE = { id: 'dancing', name: 'Dancing!' };
 const TOURNEY = 'Replay HUD 2';                      // l'overlay tournoi de Dancing!, installé par installTosu()
+// L'overlay tournoi en éléments séparés, déplaçables et redimensionnables un par un dans le jeu
+export const PART_PREFIX = 'Dancing! Tournoi - ';
+export const TOURNEY_PARTS = { top: 'Bandeau', bottom: 'Combo et pp', hiterror: 'Erreurs', board: 'Classement', graph: 'Graphe', keys: 'Touches' };
+export const PART_MARGIN = 14;
+const partOf = folder => Object.keys(TOURNEY_PARTS).find(k => PART_PREFIX + TOURNEY_PARTS[k] === folder) || null;
 const TYPES = new Set(['text', 'color', 'number', 'checkbox', 'options', 'textarea', 'password', 'header']);
 
 // reg.exe de Windows : sortie texte, ou null en cas d'échec
@@ -77,7 +83,7 @@ export function createIngame(ctx) {
     let dirs = []; try { dirs = fs.readdirSync(staticDir(), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(staticDir(), d.name, 'index.html'))).map(d => d.name); } catch { }
     return dirs.map(folder => {
       const m = metadata(folder), s = schema(folder);
-      return { folder, name: m.name, author: m.author, version: m.version, w: m.w, h: m.h, tourney: folder === TOURNEY, settings: s, values: s.length ? values(folder) : {},
+      return { folder, name: m.name, author: m.author, version: m.version, w: m.w, h: m.h, tourney: folder === TOURNEY || !!partOf(folder), part: partOf(folder), pos: partOf(folder) ? [Math.max(0, BOX[partOf(folder)][0] - PART_MARGIN), Math.max(0, BOX[partOf(folder)][1] - PART_MARGIN)] : null, settings: s, values: s.length ? values(folder) : {},
         preview: `/tosu/${encodeURIComponent(folder)}/` };
     }).sort((a, b) => (b.tourney - a.tourney) || a.name.localeCompare(b.name, 'fr'));
   }
@@ -143,7 +149,11 @@ export function createIngame(ctx) {
     sameGpu,
     async handle(req, res, p) {
       if (!p.startsWith('/api/ingame')) return false;
-      if (req.method === 'GET' && p === '/api/ingame') { send(res, 200, state()); return true; }
+      if (req.method === 'GET' && p === '/api/ingame') {
+        // installation d'avant les éléments séparés : on les ajoute
+        if (fs.existsSync(path.join(staticDir(), TOURNEY)) && !fs.existsSync(path.join(staticDir(), PART_PREFIX + TOURNEY_PARTS.board))) try { installTosu(); } catch { }
+        send(res, 200, state()); return true;
+      }
       if (req.method !== 'POST') return false;
       if (req.headers['x-token'] !== token) { send(res, 403, { error: 'Jeton invalide' }); return true; }
       if (p === '/api/ingame/import') {

@@ -1676,7 +1676,7 @@ if (tauriWin) {
 
 // ---------- Overlay en jeu (tosu) : studio de disposition et de réglages, comme le tableau de bord de tosu ----------
 const IG = { st: null, layout: [], sel: -1, dirty: false };
-const igName = o => o?.tourney ? 'Overlay tournoi Dancing!' : (o?.name || o?.folder || '');
+const igName = o => o?.part ? 'Tournoi · ' + String(o.folder).replace(/^Dancing! Tournoi - /, '') : o?.tourney ? 'Overlay tournoi Dancing! (complet)' : (o?.name || o?.folder || '');
 const igOverlay = folder => IG.st?.overlays.find(o => o.folder === folder);
 async function openIngame() {
   const box = $('#ingame');
@@ -1691,7 +1691,7 @@ function closeIngame() {
 function igSave() { IG.dirty = true; clearTimeout(IG.t); IG.t = setTimeout(async () => { try { IG.st = await api('/api/ingame/layout', { layout: IG.layout }); IG.dirty = false; igStatus(); } catch (e) { toast(e.message, true); } }, 500); }
 function igAdd(o) {
   const n = IG.layout.length, w = Math.min(1920, o.w || 600), h = Math.min(1080, o.h || 200);
-  IG.layout.push({ folder: o.folder, left: o.tourney ? 0 : Math.max(0, Math.min(1920 - w, 60 + n * 40)), top: o.tourney ? 0 : Math.max(0, Math.min(1080 - h, 60 + n * 40)), width: w, height: h, scale: 1, z: n + 1, enabled: true });
+  IG.layout.push({ folder: o.folder, left: o.pos ? o.pos[0] : o.tourney ? 0 : Math.max(0, Math.min(1920 - w, 60 + n * 40)), top: o.pos ? o.pos[1] : o.tourney ? 0 : Math.max(0, Math.min(1080 - h, 60 + n * 40)), width: w, height: h, scale: 1, z: n + 1, enabled: true });
   IG.sel = IG.layout.length - 1; igSave(); renderIngame();
 }
 function igStatus() {
@@ -1714,6 +1714,12 @@ function renderIngame() {
   const tourney = s.overlays.filter(o => o.tourney), others = s.overlays.filter(o => !o.tourney);
   const list = el('aside', { class: 'ig-list' },
     el('h3', {}, 'Overlay tournoi'),
+    tourney.some(o => o.part) ? el('div', { class: 'ig-parts' }, el('p', { class: 'muted' }, 'Complet, ou en éléments séparés : place et redimensionne chaque élément (classement, touches…) où tu veux.'),
+      el('button', { class: 'btn ghost sm', onclick: () => {
+        IG.layout = IG.layout.filter(l => !tourney.some(o => o.folder === l.folder && !o.part));   // l'overlay complet laisse la place aux éléments
+        for (const o of tourney.filter(o => o.part && !IG.layout.some(l => l.folder === o.folder))) igAdd(o);
+        igSave(); renderIngame(); toast('Éléments du tournoi placés : déplace-les et redimensionne-les à ta guise');
+      } }, icon('layers'), 'Utiliser les éléments séparés')) : null,
     tourney.length ? tourney.map(item) : el('div', { class: 'ig-empty' }, el('p', {}, 'Overlay de tournoi Dancing!, avec le style actuel.'),
       el('button', { class: 'btn ghost sm', onclick: async () => { try { IG.st = await api('/api/ingame/tourney', {}); const o = IG.st.overlays.find(x => x.tourney); if (o) igAdd(o); else renderIngame(); } catch (e) { toast(e.message, true); } } }, icon('plus'), 'Installer l’overlay tournoi')),
     el('h3', {}, 'Mes overlays ', el('em', {}, String(others.length))),
