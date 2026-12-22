@@ -1136,8 +1136,37 @@ async function previewImport(r) {
 // Liens dancing:// cliqués et fichiers .dancing ouverts depuis Windows : déposés par open-link.mjs
 setInterval(async () => {
   if (!S.app || document.hidden) return;
-  try { for (const r of await api('/api/share/inbox')) await previewImport(r); } catch { }
+  try { for (const r of await api('/api/share/inbox')) { if (r.syo) await openSyo(r.syo); else await previewImport(r); } } catch { }
 }, 2500);
+// Rendu demandé depuis Show You Osu (osushow.online) : rien ne démarre sans l'accord du joueur (voir syo.mjs)
+async function openSyo(token) {
+  let info; try { info = await api('/api/syo/open', { token }); } catch (e) { return toast(e.message, true); }
+  const p = BUILTIN.find(b => b.id === info.overlay);
+  const go = el('button', { class: 'btn primary', onclick: async () => {
+    go.disabled = true;
+    try { await commitSettings(); await api('/api/syo/start', { token }); followSyo(); } catch (e) { toast(e.message, true); go.disabled = false; }
+  } }, icon('check'), 'Faire le rendu et l’envoyer');
+  modal('Rendu demandé par Show You Osu', el('div', { class: 'share' },
+    el('div', { class: 'share-top' }, presetThumb(p || { hud: S.app.hud, tosu: [] }), el('div', { class: 'share-fields' }, el('div', { class: 'vs-map' }, info.title), el('div', { class: 'muted' }, info.player),
+      el('div', { class: 'muted share-small' }, (p ? p.name : 'Mes réglages actuels') + ' · ' + info.height + 'p'))),
+    el('p', { class: 'hint' }, icon('info'), el('span', {}, 'La vidéo est faite sur ce PC puis envoyée à osushow.online. Tes réglages ne changent pas.')),
+    el('div', { class: 'vs-bar' }, go, el('button', { class: 'btn ghost', onclick: () => { api('/api/syo/refuse', { token }).catch(() => {}); $('#modal').hidden = true; } }, 'Refuser'))));
+}
+async function followSyo() {
+  const text = el('div', { class: 'muted', role: 'status' }), bar = el('span'), track = el('div', { class: 'bar' }, bar);
+  modal('Rendu pour Show You Osu', el('div', { class: 'share' }, text, track));
+  const names = { download: 'Récupération du replay…', danser: 'danser enregistre le replay', overlay: 'Composition de l’overlay et des scènes', compress: 'Réduction du poids de la vidéo…', upload: 'Envoi à Show You Osu…' };
+  for (let watching = false; ;) {
+    const s = await api('/api/syo/state').catch(() => null);
+    if (s && !s.running) {
+      const ok = s.stage === 'done'; track.hidden = true;
+      text.textContent = ok ? 'Vidéo envoyée : elle est sur ton profil Show You Osu.' : s.error;
+      toast(ok ? 'Vidéo envoyée à Show You Osu' : s.error, !ok); return;
+    }
+    if (s) { text.textContent = names[s.stage] || ''; bar.style.width = Math.round((s.progress || 0) * 100) + '%'; if (!watching && (s.stage === 'danser' || s.stage === 'overlay')) { watching = true; poll(); } }
+    await new Promise(r => setTimeout(r, 700));
+  }
+}
 
 // ---- personnalisation du preset actif : appliquée par-dessus, le preset lui-même ne change jamais
 const STYLE_KEYS = ['tubeColor', 'panelColor', 'hpColor', 'hpEmpty', 'textColor', 'glow', 'tubeShape', 'panelShape', 'c300', 'c100', 'c50', 'keyColor', 'hudStyle', 'styleAccent'];

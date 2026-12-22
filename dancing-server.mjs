@@ -16,6 +16,7 @@ import { createAnalyzer } from './analyzer.mjs';
 import { vsCompare, knockoutSettings, VS_MAX } from './vs.mjs';
 import { createShare, registerProtocol } from './share.mjs';
 import { createPublisher } from './publish.mjs';
+import { createSyo, webEncoder } from './syo.mjs';
 import { createOsuAccount } from './osu-account.mjs';
 import { detectOsuFolders, stableFrom, lazerFrom } from './osu-detect.mjs';
 import { dancingWidget } from './web/dancing-widgets.js';
@@ -58,6 +59,7 @@ const defaultsApp = {
   vs: { mode: 'auto', sortBy: 'Score', liveSort: true, hideOnBreaks: false, revive: true, minCursor: 3, maxCursor: 7, hideMods: '' },
 };
 let app = deepMerge(structuredClone(defaultsApp), readJSON(settingsFile) || {});
+let mine = null;   // réglages du joueur, mis de côté pendant un rendu demandé par Show You Osu (voir renderForSite)
 // ffmpeg complet (celui de danser s'il sait tout faire, sinon un ffmpeg téléchargé une fois dans data/tools)
 const FF = createFfmpegResolver({ candidates: () => [path.join(danserDir(), 'ffmpeg', 'ffmpeg.exe')], installDir: path.join(root, 'data', 'tools') });
 const toolsDir = () => fs.existsSync(path.join(runtime, 'danser-hud', 'danser-cli.exe')) ? runtime : app.paths.tools;
@@ -433,8 +435,8 @@ async function startManiaRender(file, info, mode) {
   })();
 }
 
-async function startRender({ replay, mode }) {
-  if (job?.running) throw Error('Un rendu est déjà en cours.');
+async function startRender({ replay, mode, site }) {
+  if (job?.running || (mine && !site)) throw Error('Un rendu est déjà en cours.');
   try { ensureOsuClient(); } catch { }
   const file = replayPath(replay);
   if (isQr(file)) { const q = readQr(await fsp.readFile(file), { frames: false }); return startManiaRender(file, { player: q.player }, mode); }
@@ -546,6 +548,28 @@ async function startRender({ replay, mode }) {
   })();
 }
 
+// ---------- rendu demandé par Show You Osu (syo.mjs) ----------
+// Mêmes réglages que d'habitude (skin, curseur, fond, scènes), mais en 720p, H.264, replay entier et avec l'overlay choisi sur le site.
+// Les réglages du joueur sont remis à la fin et jamais enregistrés avec ces valeurs.
+const SITE_KEEP = ['countryRank', 'globalRank', 'country', 'avatarPath', 'showFlag'];
+async function renderForSite(file, info, onTick) {
+  if (job?.running || mine) throw Error('Un rendu est déjà en cours.');
+  const o = structuredClone(app), rec = buildProfileBase().Recording || {}, enc = webEncoder(rec.Encoder);
+  o.danser.Recording = { ...o.danser.Recording, FrameWidth: info.width, FrameHeight: info.height, FPS: Math.min(rec.FPS || 60, 60), Encoder: rec[enc] ? enc : 'libx264' };
+  Object.assign(o.render, { clipStart: 0, clipEnd: 0, finalQuality: Math.max(27, o.render.finalQuality || 0) });
+  if (info.overlay !== 'perso') {
+    const p = BUILTIN.find(x => x.id === info.overlay); if (!p) throw Error('Overlay inconnu : mets Dancing! à jour.');
+    const keep = Object.fromEntries(SITE_KEEP.filter(k => o.hud[k] !== undefined).map(k => [k, o.hud[k]]));
+    o.preset = p.id; o.hud = { ...structuredClone(p.hud || {}), ...keep }; o.tosu = structuredClone(p.tosu || []);
+  }
+  mine = app; app = o;
+  try {
+    await startRender({ replay: Buffer.from(file).toString('base64url'), mode: 'full', site: true });
+    while (job.running) { await onTick(job); await new Promise(r => setTimeout(r, 500)); }
+    return job;
+  } finally { app = mine; mine = null; }
+}
+
 // ---------- mode VS (knockout danser) ----------
 function vsFiles(ids) {
   const files = [...new Set((Array.isArray(ids) ? ids : []).map(replayPath))];
@@ -555,7 +579,7 @@ function vsFiles(ids) {
   return files;
 }
 async function startVsRender({ replays, mode }) {
-  if (job?.running) throw Error('Un rendu est déjà en cours.');
+  if (job?.running || mine) throw Error('Un rendu est déjà en cours.');
   const files = vsFiles(replays), infos = await Promise.all(files.map(async f => readOsr(await fsp.readFile(f))));
   if (infos.some(i => i.mode !== 0)) throw Error('Le mode VS est réservé à osu!standard.');
   if (new Set(infos.map(i => i.md5)).size > 1) throw Error('Ces replays ne sont pas sur la même version de la map.');
@@ -654,6 +678,7 @@ const publisher = createPublisher({ root, port: PORT, outputDir: () => app.paths
 const osuAccount = createOsuAccount({ root, port: PORT, send, body, token, creds: () => { const c = readJSON(path.join(danserDir(), 'settings', 'credentials.json')) || {}; return { id: String(c.ClientId || ''), secret: String(c.ClientSecret || '') }; },
   onReplay: (f, sc) => { const all = readJSON(osuScoresFile) || {}; all[f] = sc; fs.writeFileSync(osuScoresFile, JSON.stringify(all)); } });
 const osuScoresFile = path.join(dataDir, 'osu-scores.json');
+const syo = createSyo({ root, send, body, token, readOsr, render: renderForSite, getJob: () => job, cancel: () => { if (job?.running) { job.cancelled = true; kill(job.proc); } }, ffmpeg: () => FF.resolve(), outputDir: () => app.paths.output });
 let lazerJob = null;
 // Données du lien de partage d'une vidéo (dancing.click/s/#…) : infos du rendu, score osu! s'il vient du compte, lien YouTube
 function scoreLink(name) {
@@ -681,6 +706,7 @@ export const handle = async (req, res) => {
     if (await ingame.handle(req, res, p)) return;
     if (req.method === 'GET' && await analyzer.handle(req, res, p, url)) return;
     if (p.startsWith('/api/share/') && await share.handle(req, res, p)) return;
+    if (p.startsWith('/api/syo/') && await syo.handle(req, res, p)) return;
     if (p.startsWith('/api/publish/') && await publisher.handle(req, res, p, url)) return;
     if (p.startsWith('/api/osu/') && await osuAccount.handle(req, res, p, url)) return;
     if (p === '/api/lazer/import' && req.method === 'GET') return send(res, 200, lazerJob || {});
@@ -719,7 +745,7 @@ export const handle = async (req, res) => {
         return send(res, 200, await detectOsuFolders({ known }));
       }
       if (p === '/api/setup') {
-        if (job?.running) throw Error('Attends la fin du rendu.');
+        if (job?.running || mine) throw Error('Attends la fin du rendu.');
         const general = { ...app.danser.General };
         for (const name of osuFolders) {
           if (!input.dirs) break;
@@ -740,7 +766,7 @@ export const handle = async (req, res) => {
         app = updated;
         return send(res, 200, { ok: true });
       }
-      if (p === '/api/settings') { if (job?.running) throw Error('Attends la fin du rendu.'); app = deepMerge(structuredClone(defaultsApp), input); await saveApp(); return send(res, 200, { ok: true }); }
+      if (p === '/api/settings') { if (job?.running || mine) throw Error('Attends la fin du rendu.'); app = deepMerge(structuredClone(defaultsApp), input); await saveApp(); return send(res, 200, { ok: true }); }
       if (p === '/api/render') { await startRender(input); return send(res, 202, { ok: true }); }
       if (p === '/api/vs/compare') { const files = vsFiles(input.replays); return send(res, 200, await vsCompare(files, await Promise.all(files.map(async f => readOsr(await fsp.readFile(f)))), { songs: songsFor(files[0]), dbFile: path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache') })); }
       if (p === '/api/vs/render') { await startVsRender(input); return send(res, 202, { ok: true }); }
@@ -796,7 +822,7 @@ export const handle = async (req, res) => {
       if (p === '/api/avatar') { const buf = Buffer.from(String(input.data || '').split(',')[1] || '', 'base64'); if (buf.length < 50 || buf.length > 3e6) throw Error('Image invalide.'); const f = path.join(dataDir, 'avatar' + (input.data.startsWith('data:image/png') ? '.png' : '.jpg')); await fsp.writeFile(f, buf); return send(res, 200, { path: f }); }
       return send(res, 404, { error: 'Route inconnue' });
     }
-    if (p === '/api/state') return send(res, 200, { token, app, defaultsApp, danserDefaults: danserBase(), osuDetected: detectOsu(), edition, game: game(), quaverDetected: quaver(), skins: listSkins(), replays: await listReplays(), videos: await listVideos(), ...extras.state(), job: job && { ...job, proc: undefined }, danserOk: fs.existsSync(path.join(danserDir(), 'danser-cli.exe')) });
+    if (p === '/api/state') return send(res, 200, { token, app: mine || app, defaultsApp, danserDefaults: danserBase(), osuDetected: detectOsu(), edition, game: game(), quaverDetected: quaver(), skins: listSkins(), replays: await listReplays(), videos: await listVideos(), ...extras.state(), job: job && { ...job, proc: undefined }, danserOk: fs.existsSync(path.join(danserDir(), 'danser-cli.exe')) });
     // Nouveautés : notes de la version installée (RELEASE_NOTES.md livré avec l'appli), affichées une fois après une mise à jour.
     if (p === '/api/whatsnew') { let notes = ''; const en = url.searchParams.get('lang') === 'en'; for (const f of [...(en ? ['RELEASE_NOTES.en.md'] : []), 'RELEASE_NOTES.md']) { try { notes = await fsp.readFile(path.join(root, f), 'utf8'); break; } catch { } } return send(res, 200, { version: readJSON(path.join(root, 'package.json'))?.version || '', notes }); }
     if (p === '/api/mania') return send(res, 200, await maniaFor(url.searchParams.get('replay')));

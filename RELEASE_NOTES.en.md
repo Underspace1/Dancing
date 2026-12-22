@@ -1,5 +1,9 @@
 ## What's new
 
+**3.15.0: renders for your Show You Osu profile**
+- From your profile setup on **osushow.online**, pick a replay and an overlay: Dancing! opens, you accept, and the video (720p) lands on your profile by itself.
+- Nothing starts without your approval, and your settings (quality, overlay, chosen section) stay the same.
+
 **3.14.0: import osu! lazer maps and skins**
 - lazer players can finally render their replays: in the setup, **"Import lazer maps and skins"** reads the lazer database and rebuilds Songs and Skins folders danser can read.
 - No extra disk space: files are links to lazer's own (copied only if Dancing! is on another drive). Maps pending deletion are skipped.
