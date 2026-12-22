@@ -1682,14 +1682,31 @@ async function openIngame() {
   const box = $('#ingame');
   try { IG.st = await api('/api/ingame'); } catch (e) { return toast(e.message, true); }
   IG.layout = structuredClone(IG.st.layout); IG.sel = IG.layout.length ? 0 : -1; IG.dirty = false;
-  box.hidden = false; renderIngame();
+  box.hidden = false; renderIngame(); igFeed();
+}
+// Aperçu vivant de l'éditeur d'overlay en jeu : les overlays placés reçoivent en continu les données du replay
+// sélectionné (ou de la démo), comme en jeu.
+function igFeed() {
+  clearInterval(IG.feed); const t0 = performance.now();
+  IG.feed = setInterval(() => {
+    if ($('#ingame').hidden || !timeline) return;
+    const m = timeline.d.meta, span = Math.max(1, m.end - m.start), t = m.start + ((performance.now() - t0) % span);
+    const st = timeline.at(t); st.since = null;
+    const msgs = tosuMessages(st, m, { board: st.board }); window.__tosuBus.last = msgs;
+    for (const f of document.querySelectorAll('#igScreen iframe')) { try { f.contentWindow.__tosuDeliver?.(msgs); } catch { } }
+  }, 100);
 }
 function closeIngame() {
+  clearInterval(IG.feed);
   if (IG.dirty) api('/api/ingame/layout', { layout: IG.layout }).catch(() => {});
   $('#ingame').hidden = true; $('#ingame').replaceChildren();
 }
 function igSave() { IG.dirty = true; clearTimeout(IG.t); IG.t = setTimeout(async () => { try { IG.st = await api('/api/ingame/layout', { layout: IG.layout }); IG.dirty = false; igStatus(); } catch (e) { toast(e.message, true); } }, 500); }
 function igAdd(o) {
+  if (IG.layout.some(l => l.folder === o.folder)) return;
+  // overlay tournoi : complet ou en éléments séparés, jamais les deux (sinon tout s'affiche en double)
+  const tour = IG.st.overlays.filter(x => x.tourney);
+  if (o.tourney) IG.layout = IG.layout.filter(l => !tour.some(t => t.folder === l.folder && !!t.part !== !!o.part));
   const n = IG.layout.length, w = Math.min(1920, o.w || 600), h = Math.min(1080, o.h || 200);
   IG.layout.push({ folder: o.folder, left: o.pos ? o.pos[0] : o.tourney ? 0 : Math.max(0, Math.min(1920 - w, 60 + n * 40)), top: o.pos ? o.pos[1] : o.tourney ? 0 : Math.max(0, Math.min(1080 - h, 60 + n * 40)), width: w, height: h, scale: 1, z: n + 1, enabled: true });
   IG.sel = IG.layout.length - 1; igSave(); renderIngame();

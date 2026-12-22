@@ -585,3 +585,19 @@ test('overlay en jeu : éléments accrochés aux bords de l’écran, quel que s
   const c2 = createCanvas(1366, 768), g2 = c2.getContext('2d'), h2 = new HUD({}, {}); h2.view = { W: 1366, H: 768, dpr: 1 }; h2.draw(g2, st, 1e6);
   assert.ok(lit(g2, 1366 - 260, 1366, 270, 350) > 100, 'touches visibles en 1366×768');
 });
+
+test('overlay en jeu : jamais en double, overlay complet en plein écran', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
+  const { createIngame, PART_PREFIX } = await import('./ingame.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ig-')), st = path.join(tmp, 'static');
+  for (const f of ['Replay HUD 2', PART_PREFIX + 'Classement', PART_PREFIX + 'Touches', 'Autre']) { fs.mkdirSync(path.join(st, f), { recursive: true }); fs.writeFileSync(path.join(st, f, 'index.html'), ''); }
+  const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const ig = createIngame({ tosuDir: () => tmp, readJSON, metadata: f => ({ name: f, w: 400, h: 200 }) });
+  const full = { folder: 'Replay HUD 2', left: 300, top: 200, width: 1000, height: 560, scale: 0.55 };
+  let L = ig.saveLayout([full, { ...full }, { folder: 'Autre', left: 5, top: 5, width: 300, height: 100 }]);
+  assert.equal(L.filter(o => o.folder === 'Replay HUD 2').length, 1, 'pas de doublon');
+  const written = readJSON(path.join(tmp, 'settings', '__ingame__.values.json')).profiles.find(p => p.id === 'dancing').overlays.find(o => o.folderName === 'Replay HUD 2');
+  assert.deepEqual([written.left, written.top, written.scale], [0, 0, 1]); assert.ok(written.width >= 3840 && written.height >= 2160, 'plein écran pour tosu');
+  L = ig.saveLayout([full, { folder: PART_PREFIX + 'Classement', left: 0, top: 400, width: 448, height: 453 }]);
+  assert.deepEqual(L.map(o => o.folder), [PART_PREFIX + 'Classement'], 'complet et éléments séparés ne s’affichent pas ensemble');
+});

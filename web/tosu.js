@@ -1,9 +1,8 @@
 // Live adapter: feeds the Replay HUD renderer from tosu's websocket API (v2 + precise).
-import { HUD, sortBoard, modList, BOX } from './hud.js';
+import { HUD, sortBoard, modList, BOX, PART_PAD } from './hud.js';
 
 const cfg = await fetch('hud-config.json').then(r => r.json()).catch(() => ({}));
 // Un seul élément (overlays « Dancing! Tournoi - … ») : window.DANCING_PART = 'board', 'keys'… ; sinon l'overlay complet.
-export const PART_MARGIN = 14;
 const PART = typeof window !== 'undefined' && BOX[window.DANCING_PART] ? window.DANCING_PART : null;
 if (PART) {
   for (const k of Object.keys(BOX)) cfg['show' + { top: 'Top', bottom: 'Bottom', hiterror: 'HitError', board: 'Board', graph: 'Graph', keys: 'Keys' }[k]] = k === PART;
@@ -17,6 +16,10 @@ const assets = {}, hud = new HUD(cfg, assets);
 let VW = 0, VH = 0, DPR = 1;
 function fit() {
   DPR = Math.min(2, window.devicePixelRatio || 1); VW = window.innerWidth || 1920; VH = window.innerHeight || 1080;
+  // overlay complet : tosu lui donne une fenêtre plus grande que l'écran ; on se cale sur l'écran réel (osu! en plein écran).
+  // Si tu réduis sa fenêtre dans l'éditeur de tosu (osu! en fenêtré), c'est cette taille qui compte.
+  if (!PART && screen.width && screen.height) { VW = Math.min(VW, screen.width); VH = Math.min(VH, screen.height); }
+  canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
   canvas.width = Math.round(VW * DPR); canvas.height = Math.round(VH * DPR);
   if (!PART) hud.view = { W: VW, H: VH, dpr: DPR };
 }
@@ -108,8 +111,8 @@ function frame(now) {
   const fade = playing ? 1 : Math.max(0, 1 - (now - lastAt - 1500) / 400);
   if (last && fade > 0) {
     if (PART) {   // l'élément remplit la fenêtre de son overlay, sans se déformer
-      const [bx, by, bw, bh] = BOX[PART], m = PART_MARGIN, s = Math.min(VW / (bw + 2 * m), VH / (bh + 2 * m));
-      g.setTransform(DPR * s, 0, 0, DPR * s, DPR * ((VW - (bw + 2 * m) * s) / 2 - (bx - m) * s), DPR * ((VH - (bh + 2 * m) * s) / 2 - (by - m) * s));
+      const [bx, by, bw, bh] = BOX[PART], [mx, my] = PART_PAD(PART), s = Math.min(VW / (bw + 2 * mx), VH / (bh + 2 * my));
+      g.setTransform(DPR * s, 0, 0, DPR * s, DPR * ((VW - (bw + 2 * mx) * s) / 2 - (bx - mx) * s), DPR * ((VH - (bh + 2 * my) * s) / 2 - (by - my) * s));
     }
     hud.cfg.opacity = (cfg.opacity ?? 1) * fade; hud.draw(g, last, now);
   }

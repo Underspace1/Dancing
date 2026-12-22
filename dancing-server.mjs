@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash } from 'node:crypto';
 import { createExtras, unzip } from './extras.mjs';
 import { createFfmpegResolver } from './ffmpeg-tool.mjs';
-import { createIngame, TOURNEY_PARTS, PART_PREFIX, PART_MARGIN } from './ingame.mjs';
-import { BOX as HUD_BOX } from './web/hud.js';
+import { createIngame, TOURNEY_PARTS, PART_PREFIX } from './ingame.mjs';
+import { BOX as HUD_BOX, PART_PAD } from './web/hud.js';
 import { demoData } from './web/demo-data.js';
 import { BUILTIN, dancingPresets } from './web/presets.js';
 import { replayData } from './quaver.mjs';
@@ -660,7 +660,7 @@ function installTosu() {
     for (const w of [600, 700, 800]) fs.copyFileSync(path.join(dest, 'fonts', `nunito-${w}.woff2`), path.join(pd, 'fonts', `nunito-${w}.woff2`));
     fs.writeFileSync(path.join(pd, 'index.html'), page.replace('<script type="module"', `<script>window.DANCING_PART = ${JSON.stringify(key)};</script>\n<script type="module"`).replace('<title>Replay HUD 2</title>', `<title>${PART_PREFIX + name}</title>`));
     fs.writeFileSync(path.join(pd, 'hud-config.json'), JSON.stringify(app.hud, null, 2));
-    fs.writeFileSync(path.join(pd, 'metadata.txt'), `Usecase: ingame, obs-overlay\nName: ${PART_PREFIX + name}\nVersion: 2.0\nAuthor: Dancing!\nCompatibleWith: tosu\nResolution: ${bw + 2 * PART_MARGIN}x${bh + 2 * PART_MARGIN}\n`);
+    fs.writeFileSync(path.join(pd, 'metadata.txt'), `Usecase: ingame, obs-overlay\nName: ${PART_PREFIX + name}\nVersion: 2.0\nAuthor: Dancing!\nCompatibleWith: tosu\nResolution: ${bw + 2 * PART_PAD(key)[0]}x${bh + 2 * PART_PAD(key)[1]}\n`);
   }
   return 'http://127.0.0.1:24050/Replay%20HUD%202/';
 }

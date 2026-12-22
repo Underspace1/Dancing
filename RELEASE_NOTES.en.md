@@ -1,5 +1,11 @@
 ## What's new
 
+**3.16.1: in-game tournament overlay, continued**
+- No more doubled overlay: the same overlay can no longer be placed twice, and the full tournament overlay and its separate pieces no longer show together. Existing layouts are cleaned up automatically.
+- The full tournament overlay now fills the whole osu! screen on its own, with no size or scale to set (in windowed mode, shrink its window in the tosu editor).
+- The In-game overlay editor shows placed overlays again, animated with the selected replay.
+- Combo and pp are no longer cut off in their separate piece when the combo is long.
+
 **3.16.0: in-game tournament overlay fits your screen**
 - The tournament overlay follows your real screen size (1366×768, 1440p, 4K, ultrawide…): each piece sticks to its edge (leaderboard left, keys right, top bar up, combo down), with no empty bars or stretching, and stays sharp on high-density screens.
 - No more flickering: the overlay no longer clears during brief tosu state changes, and the health bar no longer jumps between scales.

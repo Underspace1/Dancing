@@ -11,14 +11,15 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
-import { BOX } from './web/hud.js';
+import { BOX, PART_PAD } from './web/hud.js';
 
 const PROFILE = { id: 'dancing', name: 'Dancing!' };
 const TOURNEY = 'Replay HUD 2';                      // l'overlay tournoi de Dancing!, installé par installTosu()
 // L'overlay tournoi en éléments séparés, déplaçables et redimensionnables un par un dans le jeu
 export const PART_PREFIX = 'Dancing! Tournoi - ';
 export const TOURNEY_PARTS = { top: 'Bandeau', bottom: 'Combo et pp', hiterror: 'Erreurs', board: 'Classement', graph: 'Graphe', keys: 'Touches' };
-export const PART_MARGIN = 14;
+// overlay complet : fenêtre plus grande que tout écran, la page se cale sur la taille réelle de l'écran (screen)
+const FULL = [7680, 4320];
 const partOf = folder => Object.keys(TOURNEY_PARTS).find(k => PART_PREFIX + TOURNEY_PARTS[k] === folder) || null;
 const TYPES = new Set(['text', 'color', 'number', 'checkbox', 'options', 'textarea', 'password', 'header']);
 
@@ -83,7 +84,7 @@ export function createIngame(ctx) {
     let dirs = []; try { dirs = fs.readdirSync(staticDir(), { withFileTypes: true }).filter(d => d.isDirectory() && !d.name.startsWith('.') && fs.existsSync(path.join(staticDir(), d.name, 'index.html'))).map(d => d.name); } catch { }
     return dirs.map(folder => {
       const m = metadata(folder), s = schema(folder);
-      return { folder, name: m.name, author: m.author, version: m.version, w: m.w, h: m.h, tourney: folder === TOURNEY || !!partOf(folder), part: partOf(folder), pos: partOf(folder) ? [Math.max(0, BOX[partOf(folder)][0] - PART_MARGIN), Math.max(0, BOX[partOf(folder)][1] - PART_MARGIN)] : null, settings: s, values: s.length ? values(folder) : {},
+      return { folder, name: m.name, author: m.author, version: m.version, w: m.w, h: m.h, tourney: folder === TOURNEY || !!partOf(folder), part: partOf(folder), pos: partOf(folder) ? [Math.max(0, BOX[partOf(folder)][0] - PART_PAD(partOf(folder))[0]), Math.max(0, BOX[partOf(folder)][1] - PART_PAD(partOf(folder))[1])] : null, settings: s, values: s.length ? values(folder) : {},
         preview: `/tosu/${encodeURIComponent(folder)}/` };
     }).sort((a, b) => (b.tourney - a.tourney) || a.name.localeCompare(b.name, 'fr'));
   }
@@ -91,11 +92,16 @@ export function createIngame(ctx) {
   // ---------- disposition en jeu (profil « Dancing! » dans le fichier de tosu, les autres profils sont gardés) ----------
   function layout() {
     const all = readJSON(layoutFile()) || {}, p = (all.profiles || []).find(x => x.id === PROFILE.id);
-    return (p?.overlays || []).map(o => ({ folder: o.folderName, left: o.left, top: o.top, width: o.width, height: o.height, scale: o.scale ?? 1, z: o.z_index ?? 1, enabled: o._enabled !== false }));
+    // l'overlay complet est écrit en plein écran pour tosu ; dans l'éditeur, il occupe l'écran de référence 1920×1080
+    return (p?.overlays || []).map(o => o.folderName === TOURNEY ? { folder: TOURNEY, left: 0, top: 0, width: 1920, height: 1080, scale: 1, z: o.z_index ?? 1, enabled: o._enabled !== false }
+      : { folder: o.folderName, left: o.left, top: o.top, width: o.width, height: o.height, scale: o.scale ?? 1, z: o.z_index ?? 1, enabled: o._enabled !== false });
   }
   function saveLayout(list) {
     const all = readJSON(layoutFile()) || {}, have = new Set(overlays().map(o => o.folder)), num = (v, d, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(+v) ? +v : d));
-    const items = (Array.isArray(list) ? list : []).filter(o => safeFolder(o.folder) && have.has(o.folder)).slice(0, 40).map((o, i) => ({
+    // un overlay n'est placé qu'une fois ; l'overlay tournoi complet et ses éléments séparés s'excluent (sinon tout est en double)
+    const seen = new Set(), raw = (Array.isArray(list) ? list : []).filter(o => safeFolder(o.folder) && have.has(o.folder) && !seen.has(o.folder) && seen.add(o.folder));
+    const parts = raw.some(o => partOf(o.folder)), clean = parts ? raw.filter(o => o.folder !== TOURNEY) : raw;
+    const items = clean.slice(0, 40).map(o => o.folder === TOURNEY ? { ...o, left: 0, top: 0, width: FULL[0], height: FULL[1], scale: 1 } : o).map((o, i) => ({
       _enabled: o.enabled !== false, _settings: schema(o.folder).length > 0, id: i + 1, folderName: o.folder,
       url: `http://127.0.0.1:${port()}/${encodeURI(o.folder)}`,
       width: Math.round(num(o.width, 400, 10, 7680)), height: Math.round(num(o.height, 200, 10, 4320)),
@@ -146,12 +152,14 @@ export function createIngame(ctx) {
   }
 
   return {
-    sameGpu,
+    sameGpu, saveLayout,
     async handle(req, res, p) {
       if (!p.startsWith('/api/ingame')) return false;
       if (req.method === 'GET' && p === '/api/ingame') {
         // installation d'avant les éléments séparés : on les ajoute
         if (fs.existsSync(path.join(staticDir(), TOURNEY)) && !fs.existsSync(path.join(staticDir(), PART_PREFIX + TOURNEY_PARTS.board))) try { installTosu(); } catch { }
+        // disposition d'une version précédente : doublons retirés, overlay complet remis en plein écran
+        try { if (layout().length) saveLayout(layout()); } catch { }
         send(res, 200, state()); return true;
       }
       if (req.method !== 'POST') return false;
@@ -167,7 +175,7 @@ export function createIngame(ctx) {
       if (p === '/api/ingame/launch') {
         if (!fs.existsSync(path.join(tosuDir(), 'tosu.exe'))) throw Error('tosu est introuvable : réinstalle Dancing!.');
         installTosu();
-        if (input.layout) saveLayout(input.layout);
+        saveLayout(input.layout || layout());
         const changed = setEnv('ENABLE_INGAME_OVERLAY', 'true') | setEnv('OPEN_DASHBOARD_ON_STARTUP', 'false');
         if (changed && tosuRunning()) await stopTosu();    // tosu ne relit tosu.env qu'au démarrage
         const gpu = await sameGpu().catch(() => ({ changed: [], exes: [] }));

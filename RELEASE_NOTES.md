@@ -1,5 +1,11 @@
 ## Nouveautés
 
+**3.16.1 : overlay tournoi en jeu, suite**
+- Plus d'overlay en double : un même overlay ne peut plus être placé deux fois, et l'overlay tournoi complet et ses éléments séparés ne s'affichent plus ensemble. Les dispositions existantes sont nettoyées automatiquement.
+- L'overlay tournoi complet occupe maintenant tout l'écran d'osu! tout seul, sans réglage de taille ni d'échelle (en fenêtré, réduis sa fenêtre dans l'éditeur de tosu).
+- L'éditeur « Overlay en jeu » affiche de nouveau les overlays placés, animés avec le replay sélectionné.
+- Le combo et les pp ne sont plus coupés dans leur élément séparé quand le combo est long.
+
 **3.16.0 : overlay tournoi en jeu adapté à ton écran**
 - L'overlay tournoi suit la taille réelle de ton écran (1366×768, 1440p, 4K, ultra-large…) : chaque élément reste collé à son bord (classement à gauche, touches à droite, bandeau en haut, combo en bas), sans bandes vides ni déformation, et reste net sur les écrans haute densité.
 - Fini le clignotement : l'overlay ne s'efface plus lors des changements d'état passagers de tosu, et la barre de vie ne saute plus d'une échelle à l'autre.

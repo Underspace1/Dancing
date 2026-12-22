@@ -84,6 +84,8 @@ function star(g, cx, cy, R, r) { g.beginPath(); for (let i = 0; i < 10; i++) { c
 
 // Widget boxes in design space (x, y, w, h) — used for layout, hit-testing and the editor.
 export const BOX = { graph: [10, 290, 305, 130], board: [0, 425, 420, 425], keys: [1560, 385, 355, 100], top: [460, 8, 1000, 127], bottom: [560, 1000, 960, 70], hiterror: [800, 965, 320, 110] };
+// marge [horizontale, verticale] autour d'un élément affiché seul (overlays « Dancing! Tournoi - … ») : le combo et les pp s'élargissent avec leur texte
+export const PART_PAD = key => (key === 'bottom' ? [130, 14] : [14, 14]);
 export const WIDGET_NAMES = { top: 'Bandeau et vie', bottom: 'Combo et pp', hiterror: 'Barre d’erreur', board: 'Classement', graph: 'Graphe', keys: 'Touches' };
 const BLOCKS = h => { const c = h.cfg; return [['graph', c.showGraph, h.drawGraph, -1, 0, 0], ['board', c.showBoard, h.drawBoard, -1, 0, 80], ['keys', c.showKeys, h.drawKeys, 1, 0, 80], ['top', c.showTop, h.drawTop, 0, -1, 0], ['bottom', c.showBottom, h.drawBottom, 0, 1, 120], ['hiterror', c.showHitError, h.drawHitError, 0, 1, 160]]; };
 // screen-space rectangle of a widget after the user layout
