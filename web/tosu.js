@@ -51,19 +51,26 @@ function connect(path, onMsg) {
 }
 connect('/websocket/v2', m => { d = m; });
 // flux « précis » (touches, erreurs de frappe, très fréquent) : seulement pour les éléments qui s'en servent
-if (!PART || PART === 'keys' || PART === 'hiterror') connect('/websocket/v2/precise', m => { precise = m; });
+if (!PART || PART === 'keys' || PART === 'hiterror') connect('/websocket/v2/precise', m => { precise = m; laneUpdate(performance.now()); });
 
 const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 const flag = cc => cc && /^[A-Z]{2}$/i.test(cc) ? `https://osu.ppy.sh/assets/images/flags/${[...cc.toUpperCase()].map(c => (0x1f1e6 + c.charCodeAt(0) - 65).toString(16)).join('-')}.svg` : null;
 
-function laneUpdate(t) {
+// Touches : lues à chaque message du flux « précis » de tosu (bien plus fréquent que l'affichage), datées avec l'horloge
+// locale (le temps de la map n'arrive que toutes les ~150 ms). Un appui trop bref pour être vu entre deux messages est
+// quand même compté et affiché grâce au compteur de tosu.
+let laneMap = '';
+function laneUpdate(now) {
   const k = precise?.keys || d?.keys || {};
   for (const [lane, a, b] of [['k1', 'k1', 'm1'], ['k2', 'k2', 'm2']]) {
-    const isDown = !!(k[a]?.isPressed || k[b]?.isPressed), L = lanes[lane];
-    if (isDown && !down[lane]) L.push([t, null]);
-    if (!isDown && down[lane] && L.length) L.at(-1)[1] = t;
-    down[lane] = isDown; counts[lane] = (k[a]?.count || 0) + (k[b]?.count || 0);
-    while (L.length > 16) L.shift();
+    const isDown = !!(k[a]?.isPressed || k[b]?.isPressed), L = lanes[lane], n = (k[a]?.count || 0) + (k[b]?.count || 0);
+    if (isDown && !down[lane]) L.push([now, null]);
+    if (!isDown && down[lane] && L.length) L.at(-1)[1] = now;
+    // appuis manqués (relâchés avant le message suivant) : le compteur a avancé sans qu'on voie la touche enfoncée
+    const seen = n - counts[lane] - (isDown && !down[lane] ? 1 : 0);
+    if (counts[lane] && seen > 0 && seen < 8) for (let i = seen; i > 0; i--) L.push([now - i * 25 - 30, now - i * 25]);
+    down[lane] = isDown; counts[lane] = n;
+    while (L.length > 24) L.shift();
   }
 }
 
@@ -81,12 +88,12 @@ function state(now) {
   if (he.length < seenErrors) seenErrors = 0;
   for (let i = seenErrors; i < he.length; i++) errors.push({ t, e: he[i] });
   seenErrors = he.length; while (errors.length > 64) errors.shift();
-  laneUpdate(t);
+  if (!precise) laneUpdate(now);   // sans flux précis : à chaque image
   const keys = {};
   for (const k of ['k1', 'k2']) {
     const L = lanes[k], last = L.slice(-5).map(x => x[0]);
     const iv = last.length >= 2 ? (last.at(-1) - last[0]) / (last.length - 1) : 0;
-    keys[k] = { presses: L, count: counts[k], down: down[k], bpm: iv > 0 && t - last.at(-1) < 1000 ? 30000 / iv * 1 : 0 };
+    keys[k] = { presses: L, count: counts[k], down: down[k], bpm: iv > 0 && now - last.at(-1) < 1000 ? 30000 / iv : 0 };
   }
   const hits = p.hits || {}, od = b.stats?.od?.converted ?? b.stats?.od?.original ?? 8;
   const rate = p.mods?.rate || (/DT|NC/.test(p.mods?.name || '') ? 1.5 : /HT/.test(p.mods?.name || '') ? 0.75 : 1);
@@ -107,7 +114,7 @@ function state(now) {
     hit50: (199.5 - 10 * od), hit100: (139.5 - 8 * od), hit300: (79.5 - 6 * od),
     errors, avgError: recent.length ? recent.reduce((a, e) => a + e.e, 0) / recent.length : 0,
     events: [], strains: { aim: pick('aim'), speed: pick('speed'), start: xa[0] || 0, section: xa.length > 1 ? xa[1] - xa[0] : 400 * rate },
-    end: b.time?.lastObject || b.time?.mp3Length || 1, keys,
+    end: b.time?.lastObject || b.time?.mp3Length || 1, keys, keyT: now,   // touches datées en temps réel
     countryRank: cfg.countryRank || d.profile?.countryRank, globalRank: cfg.globalRank || d.profile?.globalRank,
     hp: hpOf(p.healthBar?.normal ?? p.healthBar?.smooth),
   };

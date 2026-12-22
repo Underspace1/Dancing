@@ -322,11 +322,11 @@ export class HUD {
   }
 
   drawKeys(g, st) {
-    const c = this.cfg, xr = 1854, span = 280;
+    const c = this.cfg, xr = 1854, span = 280, T = st.keyT ?? st.t;   // keyT : overlay en jeu, appuis datés en temps réel
     for (const [k, y] of [['k1', 393], ['k2', 441]]) {
       const key = st.keys?.[k]; if (!key) continue;
       for (const [a, b] of key.presses) {
-        const xs = xr - (st.t - a) * c.keySpeed, xe = b == null ? xr : xr - (st.t - b) * c.keySpeed;
+        const xs = xr - (T - a) * c.keySpeed, xe = b == null ? xr : xr - (T - b) * c.keySpeed;
         if (xe < xr - span) continue;
         const l = Math.max(xs, xr - span), w = Math.max(6, xe - l), fade = clamp((l - (xr - span)) / (span * 0.75), 0, 1);
         g.fillStyle = rgba(c.keyColor, 0.42 * fade + 0.08); rr(g, l, y, w, 36, 7); g.fill();

@@ -1,5 +1,10 @@
 ## What's new
 
+**3.17.2: tournament overlay keys in game**
+- Keys show again when you press them: they are read on every tosu message (much more often than before) and timed in real time, instead of following the map time that only arrives every ~150 ms.
+- Even a very short press, released before tosu sees it held, shows up thanks to the key counter.
+- "Launch in game" turns key reading back on in tosu if it was off.
+
 **3.17.1: much lighter in-game overlay**
 - The tournament overlay no longer redraws the whole screen: each piece (top bar, leaderboard, keys…) has its own small area, so 3 to 4 times fewer pixels are copied into osu! each frame (even fewer at 1440p, 4K or ultrawide).
 - New **In-game performance** setting in "In-game overlay": Light (30 frames/s, lighter drawing, lowest latency), Balanced (60 frames/s, default) or Smooth (120 frames/s).

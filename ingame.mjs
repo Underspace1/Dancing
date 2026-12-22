@@ -204,7 +204,7 @@ export function createIngame(ctx) {
         if (!fs.existsSync(path.join(tosuDir(), 'tosu.exe'))) throw Error('tosu est introuvable : réinstalle Dancing!.');
         installTosu();
         saveLayout(input.layout || layout(), input.screen);
-        const changed = setEnv('ENABLE_INGAME_OVERLAY', 'true') | setEnv('OPEN_DASHBOARD_ON_STARTUP', 'false');
+        const changed = setEnv('ENABLE_INGAME_OVERLAY', 'true') | setEnv('OPEN_DASHBOARD_ON_STARTUP', 'false') | setEnv('ENABLE_KEY_OVERLAY', 'true');   // touches : lues par tosu seulement si activé
         if (changed && tosuRunning()) await stopTosu();    // tosu ne relit tosu.env qu'au démarrage
         const gpu = await sameGpu().catch(() => ({ changed: [], exes: [] }));
         if (gpu.changed.some(n => !/^osu!/i.test(n)) && tosuRunning()) await stopTosu();   // l'overlay relit le réglage à son lancement

@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.17.2 : touches de l'overlay tournoi en jeu**
+- Les touches s'affichent de nouveau quand tu appuies : elles sont lues à chaque message de tosu (bien plus souvent qu'avant) et datées en temps réel, au lieu de suivre le temps de la map qui n'arrive que toutes les ~150 ms.
+- Même un appui très bref, relâché avant que tosu ne le voie enfoncé, apparaît grâce au compteur de touches.
+- « Lancer en jeu » réactive la lecture des touches dans tosu si elle avait été coupée.
+
 **3.17.1 : overlay en jeu beaucoup plus léger**
 - L'overlay tournoi ne redessine plus tout l'écran : chaque élément (bandeau, classement, touches…) a sa propre petite zone, soit 3 à 4 fois moins de pixels recopiés dans osu! à chaque image (encore moins en 1440p, 4K ou ultra-large).
 - Nouveau réglage **Performance en jeu** dans « Overlay en jeu » : Léger (30 images/s, dessin allégé, le moins de latence), Équilibré (60 images/s, par défaut) ou Fluide (120 images/s).
