@@ -558,3 +558,14 @@ test('overlay tournoi copié dans tosu : chaque module importé est bien copié'
   while (todo.length) { const f = todo.pop(); if (seen.has(f)) continue; seen.add(f); for (const m of fs.readFileSync('web/' + f, 'utf8').matchAll(/^import .* from '\.\/([^']+)'/gm)) todo.push(m[1]); }
   for (const f of seen) assert.ok(list.includes(f), `${f} manque dans l'overlay tournoi`);
 });
+
+test('rendu Show You Osu : lien, nom du replay, débit et encodeur', async () => {
+  const { syoToken, osrName, fitBitrate, webEncoder } = await import('./syo.mjs'), { decodeLink } = await import('./share.mjs');
+  const k = 'a1'.repeat(32);
+  for (const l of ['dancing://syo/' + k, 'dancing:syo/' + k, 'dancing://syo/' + k + '/']) assert.equal(syoToken(l), k);
+  for (const l of ['https://syo/' + k, 'dancing://syo/court', 'dancing://syo/' + k + '/autre', '']) assert.equal(syoToken(l), null);
+  assert.throws(() => decodeLink('dancing://syo/' + k));
+  assert.equal(osrName({ title: 'A/B - C: D [Insane]' }, { player: 'Moi', date: '2026-12-22T10:00:00Z' }), 'Moi - A_B - C_ D [Insane] (2026-12-22) Osu.osr');
+  const mo = 100 * 1024 * 1024; for (const s of [60, 300, 900]) assert.ok((fitBitrate(mo, s) + 128) * 1000 / 8 * s < mo);
+  assert.equal(webEncoder('hevc_nvenc'), 'h264_nvenc'); assert.equal(webEncoder('libx265'), 'libx264'); assert.equal(webEncoder('h264_qsv'), 'h264_qsv'); assert.equal(webEncoder(undefined), 'libx264');
+});

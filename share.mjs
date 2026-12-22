@@ -10,6 +10,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFile } from 'node:child_process';
+import { syoToken } from './syo.mjs';
 
 export const SHARE_PAGE = 'https://underspace1.github.io/Dancing/p/';
 export const PRESET_EXT = '.dancing';
@@ -109,6 +110,7 @@ export function createShare({ root, tosuDir, outputDir, token, send, body, isNat
     const s = buf.toString('utf8').replace(/^﻿/, '').trim();
     if (s.startsWith('{')) { let o; try { o = JSON.parse(s); } catch { throw Error('Fichier .dancing illisible.'); } return unpackFile(o, staticDir()); }
     if (/\.dancing$/i.test(name)) throw Error('Fichier .dancing illisible.');
+    if (syoToken(s)) return { syo: syoToken(s) };   // rendu demandé depuis Show You Osu
     return { preset: decodeLink(s), added: [], kept: [] };
   };
   return {

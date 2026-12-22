@@ -4,6 +4,20 @@
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
   'osu! et l’overlay utilisent maintenant la même carte graphique : relance osu! si l’overlay ne s’affiche pas': 'osu! and the overlay now use the same graphics card: restart osu! if the overlay does not show',
+  // ---- rendus demandés par Show You Osu (3.15)
+  'Rendu demandé par Show You Osu': 'Render requested by Show You Osu',
+  'Rendu pour Show You Osu': 'Render for Show You Osu',
+  'Faire le rendu et l’envoyer': 'Render and send it',
+  'Refuser': 'Decline',
+  'La vidéo est faite sur ce PC puis envoyée à osushow.online. Tes réglages ne changent pas.': 'The video is made on this PC, then sent to osushow.online. Your settings stay the same.',
+  'Récupération du replay…': 'Getting the replay…',
+  'Réduction du poids de la vidéo…': 'Making the video lighter…',
+  'Envoi à Show You Osu…': 'Sending to Show You Osu…',
+  'Vidéo envoyée : elle est sur ton profil Show You Osu.': 'Video sent: it is on your Show You Osu profile.',
+  'Vidéo envoyée à Show You Osu': 'Video sent to Show You Osu',
+  'Cette demande a expiré ou a été annulée. Relance le rendu depuis le site.': 'This request expired or was cancelled. Start the render again from the site.',
+  'Rendu annulé depuis le site.': 'Render cancelled from the site.',
+  'Ce replay est trop long pour le site.': 'This replay is too long for the site.',
   // ---- import lazer (3.14)
   'lazer range ses maps et ses skins dans une base où les fichiers sont renommés. Dancing! peut en refaire des dossiers Songs et Skins lisibles par danser, sans prendre de place en plus sur le disque.': 'lazer keeps its maps and skins in a database with renamed files. Dancing! can rebuild Songs and Skins folders danser can read, without using extra disk space.',
   'Tu peux aussi importer les maps et skins de lazer (utile si tu joues surtout sur lazer).': 'You can also import lazer\'s maps and skins (handy if you mostly play on lazer).',
