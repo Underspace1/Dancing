@@ -3,6 +3,14 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  'Ajouter en jeu': 'Add in game',
+  'Installer et ajouter en jeu': 'Install and add in game',
+  'Overlay installé, mais introuvable dans tosu.': 'Overlay installed, but tosu cannot find it.',
+  'Aligner sur l’écran': 'Align on screen',
+  'Haut': 'Top',
+  'Milieu': 'Middle',
+  'Bas': 'Bottom',
+  'Glisse (aimanté, Alt pour libérer) · flèches · coin pour la taille · molette pour l’échelle · appliqué en direct dans le jeu. En jeu, ': 'Drag (snaps, Alt to move freely) · arrows · corner for size · wheel for scale · applied live in game. In game, ',
   'Overlay tournoi Dancing! (complet)': 'Dancing! tournament overlay (full)',
   'Complet, ou en éléments séparés : place et redimensionne chaque élément (classement, touches…) où tu veux.': 'Full, or as separate pieces: place and resize each piece (leaderboard, keys…) wherever you want.',
   'Utiliser les éléments séparés': 'Use separate pieces',

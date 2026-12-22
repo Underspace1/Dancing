@@ -18,8 +18,6 @@ const TOURNEY = 'Replay HUD 2';                      // l'overlay tournoi de Dan
 // L'overlay tournoi en éléments séparés, déplaçables et redimensionnables un par un dans le jeu
 export const PART_PREFIX = 'Dancing! Tournoi - ';
 export const TOURNEY_PARTS = { top: 'Bandeau', bottom: 'Combo et pp', hiterror: 'Erreurs', board: 'Classement', graph: 'Graphe', keys: 'Touches' };
-// overlay complet : fenêtre plus grande que tout écran, la page se cale sur la taille réelle de l'écran (screen)
-const FULL = [7680, 4320];
 const partOf = folder => Object.keys(TOURNEY_PARTS).find(k => PART_PREFIX + TOURNEY_PARTS[k] === folder) || null;
 const TYPES = new Set(['text', 'color', 'number', 'checkbox', 'options', 'textarea', 'password', 'header']);
 
@@ -90,29 +88,59 @@ export function createIngame(ctx) {
   }
 
   // ---------- disposition en jeu (profil « Dancing! » dans le fichier de tosu, les autres profils sont gardés) ----------
+  // Coordonnées : l'éditeur de Dancing! travaille sur un écran de référence 1920×1080 ; tosu, en pixels de la fenêtre du jeu.
+  // On convertit avec la taille de l'écran du joueur (envoyée par l'appli, gardée dans le profil : dancing_screen).
+  // Les overlays masqués restent hors de la liste de tosu (dancing_hidden) : tosu réactive tout ce qu'il trouve au chargement.
+  const REF = [1920, 1080];
+  function profileOf(all) { return (all.profiles || []).find(x => x.id === PROFILE.id); }
   function layout() {
-    const all = readJSON(layoutFile()) || {}, p = (all.profiles || []).find(x => x.id === PROFILE.id);
-    // l'overlay complet est écrit en plein écran pour tosu ; dans l'éditeur, il occupe l'écran de référence 1920×1080
-    return (p?.overlays || []).map(o => o.folderName === TOURNEY ? { folder: TOURNEY, left: 0, top: 0, width: 1920, height: 1080, scale: 1, z: o.z_index ?? 1, enabled: o._enabled !== false }
-      : { folder: o.folderName, left: o.left, top: o.top, width: o.width, height: o.height, scale: o.scale ?? 1, z: o.z_index ?? 1, enabled: o._enabled !== false });
+    const p = profileOf(readJSON(layoutFile()) || {}), [sw, sh] = validScreen(p?.dancing_screen) || REF, fx = sw / REF[0], fy = sh / REF[1], k = Math.min(fx, fy);
+    const shown = (p?.overlays || []).map(o => o.folderName === TOURNEY ? { folder: TOURNEY, left: 0, top: 0, width: 1920, height: 1080, scale: 1, z: o.z_index ?? 1, enabled: true }
+      : { folder: o.folderName, left: Math.round(o.left / fx), top: Math.round(o.top / fy), width: o.width, height: o.height, scale: +((o.scale ?? 1) / k).toFixed(3), z: o.z_index ?? 1, enabled: true });
+    const hidden = (Array.isArray(p?.dancing_hidden) ? p.dancing_hidden : []).filter(o => o && safeFolder(o.folder) && !shown.some(x => x.folder === o.folder)).map(o => ({ ...o, enabled: false }));
+    return [...shown, ...hidden];
   }
-  function saveLayout(list) {
+  const validScreen = v => Array.isArray(v) && v[0] >= 320 && v[1] >= 240 && v[0] <= 15360 && v[1] <= 8640 ? [Math.round(v[0]), Math.round(v[1])] : null;
+  function saveLayout(list, screen) {
     const all = readJSON(layoutFile()) || {}, have = new Set(overlays().map(o => o.folder)), num = (v, d, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(+v) ? +v : d));
+    const [sw, sh] = validScreen(screen) || validScreen(profileOf(all)?.dancing_screen) || REF, fx = sw / REF[0], fy = sh / REF[1], k = Math.min(fx, fy);
     // un overlay n'est placé qu'une fois ; l'overlay tournoi complet et ses éléments séparés s'excluent (sinon tout est en double)
-    const seen = new Set(), raw = (Array.isArray(list) ? list : []).filter(o => safeFolder(o.folder) && have.has(o.folder) && !seen.has(o.folder) && seen.add(o.folder));
-    const parts = raw.some(o => partOf(o.folder)), clean = parts ? raw.filter(o => o.folder !== TOURNEY) : raw;
-    const items = clean.slice(0, 40).map(o => o.folder === TOURNEY ? { ...o, left: 0, top: 0, width: FULL[0], height: FULL[1], scale: 1 } : o).map((o, i) => ({
-      _enabled: o.enabled !== false, _settings: schema(o.folder).length > 0, id: i + 1, folderName: o.folder,
-      url: `http://127.0.0.1:${port()}/${encodeURI(o.folder)}`,
+    const seen = new Set(), raw = (Array.isArray(list) ? list : []).filter(o => safeFolder(o.folder) && have.has(o.folder) && !seen.has(o.folder) && seen.add(o.folder)).slice(0, 40);
+    const clean = raw.some(o => partOf(o.folder) && o.enabled !== false) ? raw.filter(o => o.folder !== TOURNEY) : raw;
+    const ref = clean.map(o => ({ folder: o.folder, enabled: o.enabled !== false,
       width: Math.round(num(o.width, 400, 10, 7680)), height: Math.round(num(o.height, 200, 10, 4320)),
-      left: Math.round(num(o.left, 0, 0, 7680)), top: Math.round(num(o.top, 0, 0, 4320)),
-      scale: +num(o.scale, 1, .1, 5).toFixed(3), z_index: Math.round(num(o.z, 1, 0, 999)),
+      left: Math.round(num(o.left, 0, 0, 7680)), top: Math.round(num(o.top, 0, 0, 4320)), scale: +num(o.scale, 1, .1, 5).toFixed(3), z: Math.round(num(o.z, 1, 0, 999)) }));
+    const items = ref.filter(o => o.enabled).map((o, i) => ({
+      _enabled: true, _settings: schema(o.folder).length > 0, id: i + 1, folderName: o.folder,
+      url: `http://127.0.0.1:${port()}/${encodeURI(o.folder)}`,
+      ...(o.folder === TOURNEY ? { width: sw, height: sh, left: 0, top: 0, scale: 1 }   // plein écran, la page se cale sur l'écran
+        : { width: o.width, height: o.height, left: Math.round(o.left * fx), top: Math.round(o.top * fy), scale: +(o.scale * k).toFixed(3) }),
+      z_index: o.z,
     }));
     const profiles = (Array.isArray(all.profiles) ? all.profiles : []).filter(p => p.id !== PROFILE.id);
-    profiles.push({ ...PROFILE, overlays: items });
+    const prof = { ...PROFILE, overlays: items, dancing_screen: [sw, sh], dancing_hidden: ref.filter(o => !o.enabled).map(({ enabled, ...o }) => o) };
+    profiles.push(prof);
     const next = { obs_profile: all.obs_profile || 'default', ...all, ingame_profile: PROFILE.id, profiles };
-    fs.mkdirSync(settingsDir(), { recursive: true }); fs.writeFileSync(layoutFile(), JSON.stringify(next, null, 2));
+    const text = JSON.stringify(next, null, 2);
+    if (text !== JSON.stringify(all, null, 2)) {
+      fs.mkdirSync(settingsDir(), { recursive: true }); fs.writeFileSync(layoutFile(), text);
+      live(next);
+    }
     return layout();
+  }
+  // Synchro en direct avec tosu : même commande que son éditeur en jeu (saveSettings), tosu l'applique tout de suite à l'overlay en jeu
+  let sock = null, pending = null;
+  function live(settings) {
+    if (typeof WebSocket !== 'function' || ctx.live === false) return;
+    pending = 'saveSettings:__ingame__:' + JSON.stringify(settings);
+    if (sock?.readyState === 1) { sock.send(pending); pending = null; return; }
+    if (sock) return;   // connexion en cours : le dernier état part à l'ouverture
+    try {
+      sock = new WebSocket(`ws://127.0.0.1:${port()}/websocket/commands?l=__ingame__`);
+      sock.onopen = () => { if (pending) sock.send(pending); pending = null; };
+      sock.onclose = sock.onerror = () => { try { sock?.close(); } catch { } sock = null; };
+      sock.onmessage = () => { };
+    } catch { sock = null; }
   }
 
   // ---------- réglages d'un overlay (même règles de conversion que tosu) ----------
@@ -169,13 +197,13 @@ export function createIngame(ctx) {
         send(res, 200, { folder, ...state() }); return true;
       }
       const input = JSON.parse((await body(req)).toString() || '{}');
-      if (p === '/api/ingame/layout') { saveLayout(input.layout); send(res, 200, state()); return true; }
+      if (p === '/api/ingame/layout') { saveLayout(input.layout, input.screen); send(res, 200, input.live ? { ok: true } : state()); return true; }
       if (p === '/api/ingame/values') { send(res, 200, { values: saveValues(input.folder, input.values) }); return true; }
       if (p === '/api/ingame/tourney') { installTosu(); send(res, 200, state()); return true; }   // (ré)installe l'overlay tournoi avec le style actuel
       if (p === '/api/ingame/launch') {
         if (!fs.existsSync(path.join(tosuDir(), 'tosu.exe'))) throw Error('tosu est introuvable : réinstalle Dancing!.');
         installTosu();
-        saveLayout(input.layout || layout());
+        saveLayout(input.layout || layout(), input.screen);
         const changed = setEnv('ENABLE_INGAME_OVERLAY', 'true') | setEnv('OPEN_DASHBOARD_ON_STARTUP', 'false');
         if (changed && tosuRunning()) await stopTosu();    // tosu ne relit tosu.env qu'au démarrage
         const gpu = await sameGpu().catch(() => ({ changed: [], exes: [] }));

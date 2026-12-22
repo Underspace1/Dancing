@@ -9,13 +9,13 @@ if (PART) {
   cfg.layout = {}; cfg.scale = 1;   // position et taille : réglées par la fenêtre de l'overlay dans tosu
 }
 await Promise.all(['600', '700', '800'].map(w => document.fonts.load(`${w} 24px Nunito`))).catch(() => {});
-const canvas = document.getElementById('c'), g = canvas.getContext('2d');
+const canvas = document.getElementById('c'), g = canvas.getContext('2d', { alpha: true });
 const host = location.host || '127.0.0.1:24050';
 const assets = {}, hud = new HUD(cfg, assets);
 // Canvas à la taille réelle de la fenêtre (nette sur les écrans à haute densité)
 let VW = 0, VH = 0, DPR = 1;
 function fit() {
-  DPR = Math.min(2, window.devicePixelRatio || 1); VW = window.innerWidth || 1920; VH = window.innerHeight || 1080;
+  DPR = Math.min(1.5, window.devicePixelRatio || 1); VW = window.innerWidth || 1920; VH = window.innerHeight || 1080;
   // overlay complet : tosu lui donne une fenêtre plus grande que l'écran ; on se cale sur l'écran réel (osu! en plein écran).
   // Si tu réduis sa fenêtre dans l'éditeur de tosu (osu! en fenêtré), c'est cette taille qui compte.
   if (!PART && screen.width && screen.height) { VW = Math.min(VW, screen.width); VH = Math.min(VH, screen.height); }
@@ -34,7 +34,8 @@ function connect(path, onMsg) {
   ws.onclose = () => setTimeout(() => connect(path, onMsg), 1500);
 }
 connect('/websocket/v2', m => { d = m; });
-connect('/websocket/v2/precise', m => { precise = m; });
+// flux « précis » (touches, erreurs de frappe, très fréquent) : seulement pour les éléments qui s'en servent
+if (!PART || PART === 'keys' || PART === 'hiterror') connect('/websocket/v2/precise', m => { precise = m; });
 
 const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 const flag = cc => cc && /^[A-Z]{2}$/i.test(cc) ? `https://osu.ppy.sh/assets/images/flags/${[...cc.toUpperCase()].map(c => (0x1f1e6 + c.charCodeAt(0) - 65).toString(16)).join('-')}.svg` : null;
@@ -103,12 +104,19 @@ function state(now) {
 
 // Pas d'effacement brutal : un état « hors jeu » de quelques instants (chargement, données en retard) garde l'image,
 // l'overlay ne disparaît en fondu qu'après 1,5 s hors jeu.
-let last = null, lastAt = -1e9;
+// Économe pour ne pas peser sur osu! : 60 images/s au plus (l'écran du joueur peut tourner à 240 Hz), plus rien à
+// dessiner hors partie une fois l'overlay effacé, et le canvas n'est vidé que s'il contient quelque chose.
+let last = null, lastAt = -1e9, prev = -1e9, dirty = true;
+const FPS = Math.max(15, Math.min(144, +cfg.ingameFps || 60)), STEP = 1000 / FPS - 1;
 function frame(now) {
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height);
+  requestAnimationFrame(frame);
+  if (now - prev < STEP) return;
+  prev = now;
   const playing = d && (d.state?.name === 'play' || d.state?.name === 'resultScreen' || d.state?.number === 2 || d.state?.number === 7);
-  if (playing) { try { last = state(now); lastAt = now; } catch (e) { console.error(e); } }
   const fade = playing ? 1 : Math.max(0, 1 - (now - lastAt - 1500) / 400);
+  if (!playing && fade <= 0) { if (dirty) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); dirty = false; } return; }
+  if (playing) { try { last = state(now); lastAt = now; } catch (e) { console.error(e); } }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); dirty = true;
   if (last && fade > 0) {
     if (PART) {   // l'élément remplit la fenêtre de son overlay, sans se déformer
       const [bx, by, bw, bh] = BOX[PART], [mx, my] = PART_PAD(PART), s = Math.min(VW / (bw + 2 * mx), VH / (bh + 2 * my));
@@ -116,6 +124,5 @@ function frame(now) {
     }
     hud.cfg.opacity = (cfg.opacity ?? 1) * fade; hud.draw(g, last, now);
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

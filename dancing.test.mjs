@@ -594,10 +594,59 @@ test('overlay en jeu : jamais en double, overlay complet en plein écran', async
   const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
   const ig = createIngame({ tosuDir: () => tmp, readJSON, metadata: f => ({ name: f, w: 400, h: 200 }) });
   const full = { folder: 'Replay HUD 2', left: 300, top: 200, width: 1000, height: 560, scale: 0.55 };
-  let L = ig.saveLayout([full, { ...full }, { folder: 'Autre', left: 5, top: 5, width: 300, height: 100 }]);
+  const autre = { folder: 'Autre', left: 960, top: 540, width: 300, height: 100, scale: 1 };
+  let L = ig.saveLayout([full, { ...full }, autre], [2560, 1440]);
   assert.equal(L.filter(o => o.folder === 'Replay HUD 2').length, 1, 'pas de doublon');
-  const written = readJSON(path.join(tmp, 'settings', '__ingame__.values.json')).profiles.find(p => p.id === 'dancing').overlays.find(o => o.folderName === 'Replay HUD 2');
-  assert.deepEqual([written.left, written.top, written.scale], [0, 0, 1]); assert.ok(written.width >= 3840 && written.height >= 2160, 'plein écran pour tosu');
+  const prof = () => readJSON(path.join(tmp, 'settings', '__ingame__.values.json')).profiles.find(p => p.id === 'dancing');
+  const written = prof().overlays.find(o => o.folderName === 'Replay HUD 2');
+  assert.deepEqual([written.left, written.top, written.width, written.height, written.scale], [0, 0, 2560, 1440, 1], 'plein écran à la taille de l’écran');
+  // éditeur en 1920×1080 → écran 2560×1440 : position et échelle suivent, et reviennent à l'identique
+  const a = prof().overlays.find(o => o.folderName === 'Autre');
+  assert.deepEqual([a.left, a.top, a.width, a.height], [1280, 720, 300, 100]); assert.ok(Math.abs(a.scale - 4 / 3) < .01);
+  const back = L.find(o => o.folder === 'Autre'); assert.deepEqual([back.left, back.top, back.scale], [960, 540, 1]);
+  // masqué : hors de la liste de tosu (qui réactive tout au chargement), mais gardé dans l'éditeur
+  L = ig.saveLayout([full, { ...autre, enabled: false }]);
+  assert.ok(!prof().overlays.some(o => o.folderName === 'Autre'));
+  assert.deepEqual(L.find(o => o.folder === 'Autre')?.enabled, false);
   L = ig.saveLayout([full, { folder: PART_PREFIX + 'Classement', left: 0, top: 400, width: 448, height: 453 }]);
   assert.deepEqual(L.map(o => o.folder), [PART_PREFIX + 'Classement'], 'complet et éléments séparés ne s’affichent pas ensemble');
+});
+
+test('overlay en jeu : la disposition part en direct vers tosu (commande saveSettings)', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os'), http = await import('node:http'), crypto = await import('node:crypto');
+  const { createIngame } = await import('./ingame.mjs');
+  // mini serveur websocket qui joue le rôle de tosu (/websocket/commands)
+  const got = [], srv = http.createServer();
+  const socks = [];
+  srv.on('upgrade', (req, sock) => {
+    got.push(req.url); socks.push(sock);
+    const acc = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${acc}\r\n\r\n`);
+    let buf = Buffer.alloc(0);
+    sock.on('data', d => {
+      buf = Buffer.concat([buf, d]);
+      while (buf.length >= 2) {
+        let len = buf[1] & 127, off = 2; if (len === 126) { len = buf.readUInt16BE(2); off = 4; } else if (len === 127) { len = Number(buf.readBigUInt64BE(2)); off = 10; }
+        if (buf.length < off + 4 + len) break;
+        const mask = buf.subarray(off, off + 4), data = Buffer.from(buf.subarray(off + 4, off + 4 + len)).map((b, i) => b ^ mask[i % 4]);
+        if ((buf[0] & 15) === 1) got.push(data.toString()); buf = buf.subarray(off + 4 + len);
+      }
+    });
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'igl-')), st = path.join(tmp, 'static');
+  fs.mkdirSync(path.join(st, 'Autre'), { recursive: true }); fs.writeFileSync(path.join(st, 'Autre', 'index.html'), '');
+  fs.writeFileSync(path.join(tmp, 'tosu.env'), `SERVER_PORT=${srv.address().port}\n`);
+  const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const ig = createIngame({ tosuDir: () => tmp, readJSON, metadata: f => ({ name: f, w: 300, h: 100 }) });
+  ig.saveLayout([{ folder: 'Autre', left: 10, top: 20, width: 300, height: 100, scale: 1 }], [1920, 1080]);
+  for (let i = 0; i < 50 && got.length < 2; i++) await new Promise(r => setTimeout(r, 20));
+  ig.saveLayout([{ folder: 'Autre', left: 500, top: 20, width: 300, height: 100, scale: 1 }], [1920, 1080]);
+  for (let i = 0; i < 50 && got.length < 3; i++) await new Promise(r => setTimeout(r, 20));
+  for (const x of socks) x.destroy(); srv.close();
+  assert.match(got[0], /^\/websocket\/commands\?l=__ingame__$/);
+  const msgs = got.slice(1).filter(m => m.startsWith('saveSettings:__ingame__:'));
+  assert.equal(msgs.length, 2, 'une commande par changement, sur la même connexion');
+  const last = JSON.parse(msgs[1].slice('saveSettings:__ingame__:'.length));
+  assert.equal(last.ingame_profile, 'dancing'); assert.equal(last.profiles.find(p => p.id === 'dancing').overlays[0].left, 500);
 });

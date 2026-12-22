@@ -1,5 +1,13 @@
 ## What's new
 
+**3.17.0: in-game overlay driven live from Dancing!**
+- **Live in game**: moving, resizing, showing or hiding an overlay in "In-game overlay" applies right away in osu!, with no restart.
+- **Canva-style alignment**: overlays snap to the edges and centers of other overlays and of the screen, with pink guides (hold Alt to move freely). Buttons align left, center, right, top, middle or bottom, and arrow keys nudge by one pixel (Shift: 10 px).
+- **Fits your screen**: the layout made in Dancing! is adapted to your screen resolution (1366×768, 1440p, 4K…).
+- **Install and place in one click**: from the catalog opened in "In-game overlay", an overlay is installed and placed in game right away.
+- **Lighter on osu!**: the Dancing! overlay is capped at 60 frames per second, draws nothing outside a play, and separate pieces no longer listen to tosu's fastest data stream unless they need it.
+- A hidden overlay stays hidden when tosu restarts.
+
 **3.16.1: in-game tournament overlay, continued**
 - No more doubled overlay: the same overlay can no longer be placed twice, and the full tournament overlay and its separate pieces no longer show together. Existing layouts are cleaned up automatically.
 - The full tournament overlay now fills the whole osu! screen on its own, with no size or scale to set (in windowed mode, shrink its window in the tosu editor).

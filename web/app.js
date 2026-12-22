@@ -1308,7 +1308,7 @@ new ResizeObserver(() => layoutTosu()).observe(document.getElementById('screen')
 // ---- catalogue
 function modal(title, body) { releaseVideos($('#mBody')); $('#mTitle').textContent = title; $('#mBody').replaceChildren(body); $('#modal').hidden = false; }
 $$('[data-mclose]').forEach(b => b.addEventListener('click', () => { $('#modal').hidden = true; releaseVideos($('#mBody')); }));
-async function openCatalog(view = 'store') {
+async function openCatalog(view = 'store', pick = null) {   // pick : appelé avec le widget choisi (overlay en jeu)
   if (!S.app) return;
   if (!S.store) await loadStore();
   const box = el('div'); modal('Bibliothèque de widgets', box);
@@ -1317,6 +1317,7 @@ async function openCatalog(view = 'store') {
   const grid = el('div', { class: 'catalog' });
   const filters = el('nav', { class: 'catalog-filters', 'aria-label': 'Collections de widgets' });
   const add = widget => {
+    if (pick) { $('#modal').hidden = true; pick(widget); return; }
     const placement = widgetPlacement(widget, W - 64, H - 64);
     const boxes = [...visibleNativeKeys().map(key => rectOf({ kind: 'native', key })), ...S.app.tosu.map((_, i) => rectOf({ kind: 'tosu', i }))];
     const w = placement.w * placement.s, h = placement.h * placement.s;
@@ -1334,11 +1335,11 @@ async function openCatalog(view = 'store') {
     const matches = catalogWidgets().filter(c => (view === 'installed' ? c.installed : c.source === view) && `${c.name} ${c.author}`.toLowerCase().includes(f));
     status.hidden = view !== 'tosu' || !status.textContent;
     grid.replaceChildren(...matches.map((c, i) => {
-      const btn = el('button', { class: 'btn ghost sm' }, c.installed ? 'Ajouter au montage' : c.outdated ? 'Mettre à jour' : c.source === 'store' ? 'Installer' : 'Télécharger');
+      const btn = el('button', { class: 'btn ghost sm' }, pick ? (c.installed ? 'Ajouter en jeu' : 'Installer et ajouter en jeu') : c.installed ? 'Ajouter au montage' : c.outdated ? 'Mettre à jour' : c.source === 'store' ? 'Installer' : 'Télécharger');
       btn.onclick = async () => {
         if (c.installed) { add(c); return; }
         btn.disabled = true;
-        try { await installWidget(c); toast(c.name + ' téléchargé'); draw(); }
+        try { await installWidget(c); if (pick) return add(c); toast(c.name + ' téléchargé'); draw(); }
         catch (e) { toast(e.message, true); btn.disabled = false; }
       };
       // mes créations : aperçu animé et bouton Modifier (la description est gardée dans widget.json)
@@ -1698,10 +1699,10 @@ function igFeed() {
 }
 function closeIngame() {
   clearInterval(IG.feed);
-  if (IG.dirty) api('/api/ingame/layout', { layout: IG.layout }).catch(() => {});
+  if (IG.dirty) api('/api/ingame/layout', { layout: IG.layout, screen: igScreenSize() }).catch(() => {});
   $('#ingame').hidden = true; $('#ingame').replaceChildren();
 }
-function igSave() { IG.dirty = true; clearTimeout(IG.t); IG.t = setTimeout(async () => { try { IG.st = await api('/api/ingame/layout', { layout: IG.layout }); IG.dirty = false; igStatus(); } catch (e) { toast(e.message, true); } }, 500); }
+function igSave() { IG.dirty = true; clearTimeout(IG.t); IG.t = setTimeout(async () => { try { IG.st = await api('/api/ingame/layout', { layout: IG.layout, screen: igScreenSize() }); IG.dirty = false; igStatus(); } catch (e) { toast(e.message, true); } }, 150); }
 function igAdd(o) {
   if (IG.layout.some(l => l.folder === o.folder)) return;
   // overlay tournoi : complet ou en éléments séparés, jamais les deux (sinon tout s'affiche en double)
@@ -1744,7 +1745,13 @@ function renderIngame() {
     el('div', { class: 'ig-add' },
       el('button', { class: 'btn ghost sm', onclick: () => file.click() }, icon('upload'), 'Importer un overlay (.zip)'),
       el('button', { class: 'btn ghost sm', onclick: () => { const keep = IG.layout; openWidgetImport(async o => { $('#modal').hidden = true; try { IG.st = await api('/api/ingame'); IG.layout = keep; const x = IG.st.overlays.find(v => v.folder === o.folder); if (x) igAdd(x); else renderIngame(); } catch (e) { toast(e.message, true); } }); } }, icon('image'), 'Importer image, GIF, HTML, PHP, CSS'),
-      el('button', { class: 'btn ghost sm', onclick: async () => { closeIngame(); await openCatalog('store'); } }, icon('search'), 'Catalogue tosu et store'), file));
+      el('button', { class: 'btn ghost sm', onclick: async () => {
+        closeIngame();
+        await openCatalog('store', async w => {   // installé puis placé directement dans l'overlay en jeu
+          await openIngame(); const o = IG.st?.overlays.find(v => v.folder === w.folder);
+          if (o) { igAdd(o); toast(igName(o) + ' ajouté en jeu'); } else toast('Overlay installé, mais introuvable dans tosu.', true);
+        });
+      } }, icon('search'), 'Catalogue tosu et store'), file));
   // écran : overlays placés, aperçu vivant (données du dernier replay), glisser / poignée de taille / molette = échelle
   const screen = el('div', { class: 'ig-screen', id: 'igScreen', onpointerdown: e => { if (e.target === e.currentTarget) { IG.sel = -1; renderIngame(); } } });
   IG.layout.map((l, i) => ({ l, i })).sort((a, b) => a.l.z - b.l.z).forEach(({ l, i }) => {
@@ -1760,12 +1767,12 @@ function renderIngame() {
       el('div', { class: 'ig-title' }, icon('gamepad'), el('div', {}, el('h2', {}, 'Overlay en jeu'), el('p', { class: 'muted' }, 'Positionne et règle tes overlays, puis lance-les dans osu! avec tosu.'))),
       el('span', { id: 'igStatus' }),
       el('button', { class: 'icon-btn', 'aria-label': 'Fermer', onclick: closeIngame }, icon('x'))),
-    el('div', { class: 'ig-body' }, list, el('section', { class: 'ig-stage' }, el('div', { class: 'ig-screen-wrap' }, screen), el('p', { class: 'ig-tip' }, icon('info'), 'Glisse pour déplacer · coin bas-droit pour la taille · molette pour l’échelle. En jeu, ', el('kbd', {}, s.keybind), ' ouvre l’éditeur de tosu.')), props),
+    el('div', { class: 'ig-body' }, list, el('section', { class: 'ig-stage' }, el('div', { class: 'ig-screen-wrap' }, screen), el('p', { class: 'ig-tip' }, icon('info'), 'Glisse (aimanté, Alt pour libérer) · flèches · coin pour la taille · molette pour l’échelle · appliqué en direct dans le jeu. En jeu, ', el('kbd', {}, s.keybind), ' ouvre l’éditeur de tosu.')), props),
     el('footer', { class: 'ig-foot' },
       el('span', { class: 'muted' }, s.tosu ? `Profil « Dancing! » · tosu sur le port ${s.port}` : 'tosu est introuvable : réinstalle Dancing!.'),
       el('button', { class: 'btn ghost', id: 'igStop', hidden: true, onclick: async () => { try { IG.st = await api('/api/ingame/stop', {}); igStatus(); toast('tosu arrêté'); } catch (e) { toast(e.message, true); } } }, icon('stop'), 'Arrêter'),
       el('button', { class: 'btn primary ig-launch', id: 'igLaunch', disabled: !s.tosu, onclick: async () => {
-        try { IG.st = await api('/api/ingame/launch', { layout: IG.layout }); IG.dirty = false; igStatus(); toast(IG.st.gpu?.changed?.some(n => /^osu!/i.test(n)) ? 'osu! et l’overlay utilisent maintenant la même carte graphique : relance osu! si l’overlay ne s’affiche pas' : IG.st.restarted ? 'Overlay en jeu activé, tosu redémarré : lance osu!' : 'Overlays envoyés en jeu'); } catch (e) { toast(e.message, true); }
+        try { IG.st = await api('/api/ingame/launch', { layout: IG.layout, screen: igScreenSize() }); IG.dirty = false; igStatus(); toast(IG.st.gpu?.changed?.some(n => /^osu!/i.test(n)) ? 'osu! et l’overlay utilisent maintenant la même carte graphique : relance osu! si l’overlay ne s’affiche pas' : IG.st.restarted ? 'Overlay en jeu activé, tosu redémarré : lance osu!' : 'Overlays envoyés en jeu'); } catch (e) { toast(e.message, true); }
       } }))));
   igStatus(); igLayoutScreen(); igBind(screen);
 }
@@ -1786,12 +1793,20 @@ function igBind(screen) {
     if (IG.sel !== i) { IG.sel = i; $$('.ig-node').forEach(n => n.classList.toggle('sel', +n.dataset.i === i)); $('.ig-props').replaceChildren(...[igProps()].flat()); }
     const x0 = e.clientX, y0 = e.clientY, start = { ...l }; node.setPointerCapture(e.pointerId); e.preventDefault();
     const move = ev => {
-      const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k;
-      if (resize) { l.width = Math.round(Math.max(40, Math.min(1920 / l.scale, start.width + dx / l.scale))); l.height = Math.round(Math.max(30, Math.min(1080 / l.scale, start.height + dy / l.scale))); }
-      else { l.left = Math.round(Math.max(0, Math.min(1920 - l.width * l.scale, start.left + dx))); l.top = Math.round(Math.max(0, Math.min(1080 - l.height * l.scale, start.top + dy))); }
-      igLayoutScreen(); igSyncFields();
+      const dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k, snap = !ev.altKey, T = 7 / k;   // Alt : sans aimantation
+      if (resize) {
+        l.width = Math.max(40, Math.min(1920 / l.scale, start.width + dx / l.scale)); l.height = Math.max(30, Math.min(1080 / l.scale, start.height + dy / l.scale));
+        const g = snap ? igSnap(i, [l.left + l.width * l.scale], [l.top + l.height * l.scale], T) : { dx: 0, dy: 0, lines: [] };
+        l.width = Math.round(l.width + g.dx / l.scale); l.height = Math.round(l.height + g.dy / l.scale); igGuides(g.lines);
+      } else {
+        const w = l.width * l.scale, h = l.height * l.scale;
+        l.left = Math.max(0, Math.min(1920 - w, start.left + dx)); l.top = Math.max(0, Math.min(1080 - h, start.top + dy));
+        const g = snap ? igSnap(i, [l.left, l.left + w / 2, l.left + w], [l.top, l.top + h / 2, l.top + h], T) : { dx: 0, dy: 0, lines: [] };
+        l.left = Math.round(l.left + g.dx); l.top = Math.round(l.top + g.dy); igGuides(g.lines);
+      }
+      igLayoutScreen(); igSyncFields(); igLive();
     };
-    const up = () => { node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); igSave(); };
+    const up = () => { node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); igGuides([]); igSave(); };
     node.addEventListener('pointermove', move); node.addEventListener('pointerup', up);
   });
   screen.addEventListener('wheel', e => {
@@ -1800,6 +1815,34 @@ function igBind(screen) {
     igLayoutScreen(); igSyncFields(); igSave();
   }, { passive: false });
 }
+// Aimantation façon Canva : bords et centres des autres overlays, bords et centre de l'écran (1920×1080)
+function igSnap(i, xs, ys, T) {
+  const cx = [0, 960, 1920], cy = [0, 540, 1080];
+  IG.layout.forEach((o, j) => { if (j === i || !o.enabled) return; const w = o.width * o.scale, h = o.height * o.scale; cx.push(o.left, o.left + w / 2, o.left + w); cy.push(o.top, o.top + h / 2, o.top + h); });
+  const best = (mine, cand) => { let b = null; for (const m of mine) for (const c of cand) { const d = c - m; if (Math.abs(d) <= T && (!b || Math.abs(d) < Math.abs(b.d))) b = { d, c }; } return b; };
+  const bx = best(xs, cx), by = best(ys, cy), lines = [];
+  // toutes les lignes alignées après correction (comme Canva : plusieurs guides à la fois)
+  if (bx) for (const m of xs) for (const c of new Set(cx)) if (Math.abs(m + bx.d - c) < .5) lines.push({ x: c });
+  if (by) for (const m of ys) for (const c of new Set(cy)) if (Math.abs(m + by.d - c) < .5) lines.push({ y: c });
+  return { dx: bx ? bx.d : 0, dy: by ? by.d : 0, lines };
+}
+function igGuides(lines) {
+  const screen = $('#igScreen'); if (!screen) return; const k = screen.clientWidth / 1920;
+  screen.querySelectorAll('.ig-guide').forEach(n => n.remove());
+  const seen = new Set();
+  for (const ln of lines) { const key = ln.x != null ? 'x' + ln.x : 'y' + ln.y; if (seen.has(key)) continue; seen.add(key);
+    screen.append(el('i', { class: 'ig-guide ' + (ln.x != null ? 'v' : 'h'), style: ln.x != null ? `left:${ln.x * k}px` : `top:${ln.y * k}px` })); }
+}
+// Alignement sur l'écran depuis le panneau
+function igAlign(l, ax) {
+  const w = l.width * l.scale, h = l.height * l.scale;
+  if (ax === 'l') l.left = 0; if (ax === 'c') l.left = Math.round((1920 - w) / 2); if (ax === 'r') l.left = Math.round(1920 - w);
+  if (ax === 't') l.top = 0; if (ax === 'm') l.top = Math.round((1080 - h) / 2); if (ax === 'b') l.top = Math.round(1080 - h);
+  igLayoutScreen(); igSyncFields(); igSave();
+}
+// En jeu en direct : pendant un déplacement, tosu reçoit la disposition plusieurs fois par seconde
+function igLive() { if (IG.liveT) return; IG.liveT = setTimeout(() => { IG.liveT = 0; api('/api/ingame/layout', { layout: IG.layout, live: true, screen: igScreenSize() }).catch(() => {}); }, 120); }
+const igScreenSize = () => [Math.round(screen.width || 1920), Math.round(screen.height || 1080)];
 function igSyncFields() { const l = IG.layout[IG.sel]; if (!l) return; for (const f of $$('.ig-props [data-k]')) if (document.activeElement !== f) f.value = f.dataset.k === 'scale' ? Math.round(l.scale * 100) : l[f.dataset.k]; }
 // Réglages : position et taille, puis le formulaire de l'overlay (settings.json), comme dans tosu
 function igProps() {
@@ -1810,6 +1853,9 @@ function igProps() {
   const place = el('div', { class: 'ig-group' }, el('h4', {}, 'Placement'),
     sw('Afficher en jeu', () => l.enabled, v => { l.enabled = v; igSave(); renderIngame(); }),
     el('div', { class: 'ig-grid' }, numF('X', 'left'), numF('Y', 'top'), numF('Largeur', 'width'), numF('Hauteur', 'height'), numF('Échelle', 'scale', '%')),
+    el('div', { class: 'ig-align' }, el('span', { class: 'muted' }, 'Aligner sur l’écran'),
+      el('div', { class: 'seg' }, [['l', 'Gauche'], ['c', 'Centre'], ['r', 'Droite']].map(([a, t]) => el('button', { class: 'btn ghost sm', onclick: () => igAlign(l, a) }, t))),
+      el('div', { class: 'seg' }, [['t', 'Haut'], ['m', 'Milieu'], ['b', 'Bas']].map(([a, t]) => el('button', { class: 'btn ghost sm', onclick: () => igAlign(l, a) }, t)))),
     el('div', { class: 'ig-row' },
       el('button', { class: 'btn ghost sm', onclick: () => { l.z = Math.max(...IG.layout.map(x => x.z)) + 1; igSave(); renderIngame(); } }, icon('up'), 'Devant'),
       el('button', { class: 'btn ghost sm', onclick: () => { l.z = Math.max(0, Math.min(...IG.layout.map(x => x.z)) - 1); igSave(); renderIngame(); } }, icon('down'), 'Derrière'),
@@ -1834,7 +1880,16 @@ function igProps() {
   return groups;
 }
 $('#btnIngame')?.addEventListener('click', openIngame);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ingame').hidden) closeIngame(); });
+document.addEventListener('keydown', e => {
+  if ($('#ingame').hidden) return;
+  if (e.key === 'Escape') return closeIngame();
+  // flèches : déplacer l'overlay sélectionné (Maj : 10 px), comme sur Canva
+  const l = IG.layout[IG.sel], d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!l || !d || /input|textarea|select/i.test(document.activeElement?.tagName)) return;
+  e.preventDefault(); const n = e.shiftKey ? 10 : 1;
+  l.left = Math.max(0, Math.min(1920 - l.width * l.scale, l.left + d[0] * n)); l.top = Math.max(0, Math.min(1080 - l.height * l.scale, l.top + d[1] * n));
+  igLayoutScreen(); igSyncFields(); igSave();
+});
 
 // ---- Replay Analyzer / Miss Analyzer (web/analyzer.js)
 const AZ = createAnalyzerView({ el, icon, api, toast });

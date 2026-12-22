@@ -1,5 +1,13 @@
 ## Nouveautés
 
+**3.17.0 : overlay en jeu piloté en direct depuis Dancing!**
+- **En direct dans le jeu** : déplacer, redimensionner, afficher ou masquer un overlay dans « Overlay en jeu » s'applique tout de suite dans osu!, sans relancer.
+- **Alignement façon Canva** : les overlays s'aimantent aux bords et aux centres des autres overlays et de l'écran, avec des guides roses (Alt pour déplacer librement). Boutons pour aligner à gauche, au centre, à droite, en haut, au milieu ou en bas, et flèches du clavier pour ajuster au pixel (Maj : 10 px).
+- **À la taille de ton écran** : la disposition faite dans Dancing! est adaptée à la résolution de ton écran (1366×768, 1440p, 4K…).
+- **Installer et placer en un clic** : depuis le catalogue ouvert dans « Overlay en jeu », un overlay est installé puis placé directement en jeu.
+- **Plus léger pour osu!** : l'overlay Dancing! se limite à 60 images par seconde, ne dessine plus rien hors partie, et les éléments séparés n'écoutent plus le flux de données le plus rapide de tosu s'ils n'en ont pas besoin.
+- Un overlay masqué reste masqué au redémarrage de tosu.
+
 **3.16.1 : overlay tournoi en jeu, suite**
 - Plus d'overlay en double : un même overlay ne peut plus être placé deux fois, et l'overlay tournoi complet et ses éléments séparés ne s'affichent plus ensemble. Les dispositions existantes sont nettoyées automatiquement.
 - L'overlay tournoi complet occupe maintenant tout l'écran d'osu! tout seul, sans réglage de taille ni d'échelle (en fenêtré, réduis sa fenêtre dans l'éditeur de tosu).
