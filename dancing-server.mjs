@@ -616,10 +616,12 @@ function stopTosu() {
   return new Promise(resolve => { p.once('exit', () => { tosuProc = null; resolve(); }); kill(p); setTimeout(() => { tosuProc = null; resolve(); }, 4000); });
 }
 for (const sig of ['exit', 'SIGINT', 'SIGTERM']) process.on(sig, () => { try { tosuProc?.kill(); } catch {} if (sig !== 'exit') process.exit(0); });
+export const OVERLAY_FILES = ['hud.js', 'hud-styles.js', 'tosu.js'];
 function installTosu() {
   const dest = path.join(tosuDir(), 'static', 'Replay HUD 2');
   fs.mkdirSync(path.join(dest, 'fonts'), { recursive: true });
-  for (const f of ['hud.js', 'tosu.js']) fs.copyFileSync(path.join(root, 'web', f), path.join(dest, f));
+  // modules de l'overlay tournoi et tout ce qu'ils importent (hud-styles.js depuis la 3.11)
+  for (const f of OVERLAY_FILES) fs.copyFileSync(path.join(root, 'web', f), path.join(dest, f));
   fs.copyFileSync(path.join(root, 'web', 'overlay.html'), path.join(dest, 'index.html'));
   for (const w of [600, 700, 800]) fs.copyFileSync(path.join(root, 'node_modules/@fontsource/nunito/files', `nunito-latin-${w}-normal.woff2`), path.join(dest, 'fonts', `nunito-${w}.woff2`));
   fs.writeFileSync(path.join(dest, 'hud-config.json'), JSON.stringify(app.hud, null, 2));
@@ -669,7 +671,14 @@ const studioOpts = { root, outputDir: () => app.paths.output, ffmpeg: () => FF.r
 let studioP = null;
 const studio = { handle: async (...a) => (await (studioP ||= studioMod().then(m => m.createStudio(studioOpts)))).handle(...a) };
 const analyzer = createAnalyzer({ replayPath, songsFor, dbFile: () => path.join(danserDir(), 'danser.db'), cacheDir: path.join(root, 'cache'), send, serveFile });
-const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning });
+// exécutables d'osu! (stable : dossier de Songs ou détection ; lazer : %LOCALAPPDATA%\osulazer\current)
+const osuExes = () => {
+  const out = [], songs = osuDir('Songs');
+  for (const d of [songs && path.dirname(songs), detectOsu().Songs && path.dirname(detectOsu().Songs)]) if (d) out.push(path.join(d, 'osu!.exe'));
+  if (process.env.LOCALAPPDATA) out.push(path.join(process.env.LOCALAPPDATA, 'osulazer', 'current', 'osu!.exe'));
+  return out;
+};
+const ingame = createIngame({ tosuDir, readJSON, send, body, token, metadata: f => extras.metadata(f), unzip, installTosu, startTosu, stopTosu, tosuRunning, osuExes });
 export const handle = async (req, res) => {
   try {
     if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(req.headers.host)) return send(res, 403, { error: 'Hôte refusé' });

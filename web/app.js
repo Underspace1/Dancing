@@ -1713,7 +1713,7 @@ function renderIngame() {
       el('span', { class: 'muted' }, s.tosu ? `Profil « Dancing! » · tosu sur le port ${s.port}` : 'tosu est introuvable : réinstalle Dancing!.'),
       el('button', { class: 'btn ghost', id: 'igStop', hidden: true, onclick: async () => { try { IG.st = await api('/api/ingame/stop', {}); igStatus(); toast('tosu arrêté'); } catch (e) { toast(e.message, true); } } }, icon('stop'), 'Arrêter'),
       el('button', { class: 'btn primary ig-launch', id: 'igLaunch', disabled: !s.tosu, onclick: async () => {
-        try { IG.st = await api('/api/ingame/launch', { layout: IG.layout }); IG.dirty = false; igStatus(); toast(IG.st.restarted ? 'Overlay en jeu activé, tosu redémarré : lance osu!' : 'Overlays envoyés en jeu'); } catch (e) { toast(e.message, true); }
+        try { IG.st = await api('/api/ingame/launch', { layout: IG.layout }); IG.dirty = false; igStatus(); toast(IG.st.gpu?.changed?.some(n => /^osu!/i.test(n)) ? 'osu! et l’overlay utilisent maintenant la même carte graphique : relance osu! si l’overlay ne s’affiche pas' : IG.st.restarted ? 'Overlay en jeu activé, tosu redémarré : lance osu!' : 'Overlays envoyés en jeu'); } catch (e) { toast(e.message, true); }
       } }))));
   igStatus(); igLayoutScreen(); igBind(screen);
 }

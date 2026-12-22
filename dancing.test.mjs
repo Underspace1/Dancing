@@ -253,6 +253,7 @@ test('widgets importés : PHP converti, Dancing! Live injecté, image avec valeu
   // le script de données passe avant ceux du widget (un widget fait par une IA appelle window.dancing.on tout de suite)
   const ai = withRuntime('<!doctype html><html><head><style>b{}</style></head><body><b id=v></b><script>window.dancing.on(d => {})</script></body></html>');
   assert.ok(ai.indexOf('dancing-live.js') < ai.indexOf('window.dancing.on'));
+  assert.match(withRuntime('<html><body><header>x</header></body></html>'), /<head><script src="dancing-live.js"><\/script><\/head><body><header>/);
   assert.match(withRuntime('<html><body><script>new WebSocket("ws://x/websocket/v2")</script></body></html>'), /<html data-live-off>/);
   const img = imageHtml('a b.gif', { stat: 'pp', react: ['dl-pulse', 'evil"'], color: 'red;}' });
   assert.match(img, /src="a%20b\.gif"/); assert.match(img, /class="w dl-pulse"/); assert.match(img, /data-live="pp"/); assert(!img.includes('evil') && !img.includes('red;}'));
@@ -530,4 +531,30 @@ test('lazer : base Realm relue sans bibliothèque native (maps, fichiers, skins)
   assert.deepEqual(s1.files.map(f => f.hash), [h(11), h(12), h(13), h(14)]);
   assert.match(skins[2].name, /très long nom/);
   assert.throws(() => openRealm(Buffer.from('pas une base Realm du tout, non')), /Realm/);
+});
+
+test('overlay en jeu : osu! et l’overlay de tosu placés sur la même carte graphique', async () => {
+  const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
+  const { createIngame } = await import('./ingame.mjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gpu-')), ov = path.join(tmp, 'tosu', 'game-overlay'), osu = path.join(tmp, 'osu!', 'osu!.exe');
+  fs.mkdirSync(ov, { recursive: true }); fs.mkdirSync(path.dirname(osu));
+  for (const f of ['tosu-ingame-overlay.exe', 'Uninstall tosu.exe', 'chrome_100_percent.pak']) fs.writeFileSync(path.join(ov, f), '');
+  fs.writeFileSync(osu, '');
+  const store = { [osu]: 'GpuPreference=2;' }, calls = [];
+  const reg = async args => { calls.push(args); if (args[0] === 'query') return store[args[3]] ? `    ${args[3]}    REG_SZ    ${store[args[3]]}` : null; store[args[3]] = args[7]; return 'ok'; };
+  const ig = createIngame({ tosuDir: () => path.join(tmp, 'tosu'), osuExes: () => [osu, path.join(tmp, 'absent', 'osu!.exe')], reg, platform: 'win32' });
+  const r = await ig.sameGpu();
+  assert.deepEqual(r.changed, ['tosu-ingame-overlay.exe']);                 // osu! déjà réglé, désinstalleur ignoré, exe absent ignoré
+  assert.equal(store[path.join(ov, 'tosu-ingame-overlay.exe')], 'GpuPreference=2;');
+  assert.ok(calls.some(a => a[0] === 'add' && a[1] === 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences'));
+  assert.deepEqual((await ig.sameGpu()).changed, []);                        // deuxième lancement : rien à changer
+  assert.deepEqual((await createIngame({ tosuDir: () => tmp, platform: 'linux' }).sameGpu()).changed, []);
+});
+
+test('overlay tournoi copié dans tosu : chaque module importé est bien copié', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('dancing-server.mjs', 'utf8'), list = JSON.parse(src.match(/OVERLAY_FILES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  const seen = new Set(), todo = ['tosu.js'];
+  while (todo.length) { const f = todo.pop(); if (seen.has(f)) continue; seen.add(f); for (const m of fs.readFileSync('web/' + f, 'utf8').matchAll(/^import .* from '\.\/([^']+)'/gm)) todo.push(m[1]); }
+  for (const f of seen) assert.ok(list.includes(f), `${f} manque dans l'overlay tournoi`);
 });

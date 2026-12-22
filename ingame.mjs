@@ -10,13 +10,38 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { execFile } from 'node:child_process';
 
 const PROFILE = { id: 'dancing', name: 'Dancing!' };
 const TOURNEY = 'Replay HUD 2';                      // l'overlay tournoi de Dancing!, installé par installTosu()
 const TYPES = new Set(['text', 'color', 'number', 'checkbox', 'options', 'textarea', 'password', 'header']);
 
+// reg.exe de Windows : sortie texte, ou null en cas d'échec
+const regRun = args => new Promise(ok => execFile('reg', args, { windowsHide: true, timeout: 5000 }, (e, out) => ok(e ? null : String(out))));
+
 export function createIngame(ctx) {
-  const { tosuDir, readJSON, send, body, token, metadata, unzip, installTosu, startTosu, stopTosu, tosuRunning } = ctx;
+  const { tosuDir, readJSON, send, body, token, metadata, unzip, installTosu, startTosu, stopTosu, tosuRunning, osuExes = () => [], reg = regRun, platform = process.platform } = ctx;
+
+  // ---------- carte graphique ----------
+  // L'overlay en jeu de tosu partage une texture GPU avec osu! : si les deux tournent sur des cartes différentes (PC portable
+  // avec puce intégrée + carte dédiée), l'ouverture échoue (« opening NT shared texture », 0x80070057) et rien ne s'affiche.
+  // On met osu! et l'overlay sur la carte « haute performance » (réglage de Windows : Paramètres > Affichage > Graphiques).
+  const GPU_KEY = 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences';
+  function overlayExes() {
+    const dir = path.join(tosuDir(), 'game-overlay');
+    try { return fs.readdirSync(dir).filter(n => /\.exe$/i.test(n) && !/uninstall|crashpad|squirrel/i.test(n)).map(n => path.join(dir, n)); } catch { return []; }
+  }
+  async function sameGpu() {
+    if (platform !== 'win32') return { changed: [], exes: [] };
+    const exes = [...new Set([...overlayExes(), ...osuExes()].filter(f => fs.existsSync(f)))], changed = [];
+    for (const exe of exes) {
+      const cur = await reg(['query', GPU_KEY, '/v', exe]);
+      if (/GpuPreference=2;/.test(cur)) continue;
+      const ok = await reg(['add', GPU_KEY, '/v', exe, '/t', 'REG_SZ', '/d', 'GpuPreference=2;', '/f']);
+      if (ok !== null) changed.push(path.basename(exe));
+    }
+    return { changed, exes: exes.map(e => path.basename(e)) };
+  }
   const staticDir = () => path.join(tosuDir(), 'static');
   const settingsDir = () => path.join(tosuDir(), 'settings');
   const envFile = () => path.join(tosuDir(), 'tosu.env');
@@ -115,6 +140,7 @@ export function createIngame(ctx) {
   }
 
   return {
+    sameGpu,
     async handle(req, res, p) {
       if (!p.startsWith('/api/ingame')) return false;
       if (req.method === 'GET' && p === '/api/ingame') { send(res, 200, state()); return true; }
@@ -134,8 +160,10 @@ export function createIngame(ctx) {
         if (input.layout) saveLayout(input.layout);
         const changed = setEnv('ENABLE_INGAME_OVERLAY', 'true') | setEnv('OPEN_DASHBOARD_ON_STARTUP', 'false');
         if (changed && tosuRunning()) await stopTosu();    // tosu ne relit tosu.env qu'au démarrage
+        const gpu = await sameGpu().catch(() => ({ changed: [], exes: [] }));
+        if (gpu.changed.some(n => !/^osu!/i.test(n)) && tosuRunning()) await stopTosu();   // l'overlay relit le réglage à son lancement
         startTosu();
-        send(res, 200, { ...state(), running: true, restarted: !!changed }); return true;
+        send(res, 200, { ...state(), running: true, restarted: !!changed, gpu }); return true;
       }
       if (p === '/api/ingame/stop') { await stopTosu(); send(res, 200, { ...state(), running: false }); return true; }
       return false;

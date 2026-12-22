@@ -1,5 +1,10 @@
 ## What's new
 
+**3.14.1: in-game overlay fixed**
+- Fixes the in-game overlay not showing on PCs with two graphics cards ("opening NT shared texture" error): on launch, Dancing! sets Windows so osu! and the tosu overlay use the same, high-performance card. Restart osu! once after updating.
+- Fixes the in-game tournament overlay staying empty since 3.11 (a file of the new styles was not copied into tosu).
+- Imported widgets get their data even when their page has no <head> tag.
+
 **3.14.0: import osu! lazer maps and skins**
 - lazer players can finally render their replays: in the setup, **"Import lazer maps and skins"** reads the lazer database and rebuilds Songs and Skins folders danser can read.
 - No extra disk space: files are links to lazer's own (copied only if Dancing! is on another drive). Maps pending deletion are skipped.

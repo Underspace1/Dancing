@@ -3,6 +3,7 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  'osu! et l’overlay utilisent maintenant la même carte graphique : relance osu! si l’overlay ne s’affiche pas': 'osu! and the overlay now use the same graphics card: restart osu! if the overlay does not show',
   // ---- import lazer (3.14)
   'lazer range ses maps et ses skins dans une base où les fichiers sont renommés. Dancing! peut en refaire des dossiers Songs et Skins lisibles par danser, sans prendre de place en plus sur le disque.': 'lazer keeps its maps and skins in a database with renamed files. Dancing! can rebuild Songs and Skins folders danser can read, without using extra disk space.',
   'Tu peux aussi importer les maps et skins de lazer (utile si tu joues surtout sur lazer).': 'You can also import lazer\'s maps and skins (handy if you mostly play on lazer).',

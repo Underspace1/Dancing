@@ -29,7 +29,7 @@ export function withRuntime(html) {
   if (/websocket|\/ws\b|tosu/i.test(out.replace(/<style[\s\S]*?<\/style>/gi, ''))) out = /<html[^>]*>/i.test(out) ? out.replace(/<html/i, '<html data-live-off') : `<div data-live-off>${out}</div>`;
   if (!/<html/i.test(out)) out = `<!doctype html><html><head><meta charset="utf-8"></head><body>${out}</body></html>`;
   // chargé en premier (dans <head>) : les scripts du widget peuvent appeler window.dancing.on tout de suite
-  if (/<head[^>]*>/i.test(out)) return out.replace(/<head[^>]*>/i, m => m + RUNTIME);
+  if (/<head(\s[^>]*)?>/i.test(out)) return out.replace(/<head(\s[^>]*)?>/i, m => m + RUNTIME);
   return out.replace(/<html[^>]*>/i, m => m + '<head>' + RUNTIME + '</head>');
 }
 
