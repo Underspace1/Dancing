@@ -86,6 +86,15 @@ function star(g, cx, cy, R, r) { g.beginPath(); for (let i = 0; i < 10; i++) { c
 export const BOX = { graph: [10, 290, 305, 130], board: [0, 425, 420, 425], keys: [1560, 385, 355, 100], top: [460, 8, 1000, 127], bottom: [560, 1000, 960, 70], hiterror: [800, 965, 320, 110] };
 // marge [horizontale, verticale] autour d'un élément affiché seul (overlays « Dancing! Tournoi - … ») : le combo et les pp s'élargissent avec leur texte
 export const PART_PAD = key => (key === 'bottom' ? [130, 14] : [14, 14]);
+// Overlay en jeu : chaque élément reste accroché à son bord d'écran (gauche/centre/droite, haut/bas), à l'échelle de la hauteur.
+export function viewScale(cfg, V) { return Math.min(V.H / H, V.W / 1280) * (cfg.scale || 1); }
+export function viewAnchor(cx, cy, V, vs) { return [cx < 640 ? 0 : cx > 1280 ? V.W - W * vs : (V.W - W * vs) / 2, cy < H / 2 ? 0 : V.H - H * vs]; }
+// rectangle à l'écran (px CSS) d'un élément, marge comprise : chaque élément a sa propre petite toile
+export function viewRect(cfg, key, V) {
+  const vs = viewScale(cfg, V), l = (cfg.layout || {})[key] || {}, [bx, by, bw, bh] = BOX[key], [x, y, w, h] = widgetRect(cfg, key), [mx, my] = PART_PAD(key);
+  const [ax, ay] = viewAnchor(bx + bw / 2 + (l.dx || 0), by + bh / 2 + (l.dy || 0), V, vs), m = 10;
+  return [Math.floor(ax + (x - mx - m) * vs), Math.floor(ay + (y - my - m) * vs), Math.ceil((w + 2 * (mx + m)) * vs) + 2, Math.ceil((h + 2 * (my + m)) * vs) + 2];
+}
 export const WIDGET_NAMES = { top: 'Bandeau et vie', bottom: 'Combo et pp', hiterror: 'Barre d’erreur', board: 'Classement', graph: 'Graphe', keys: 'Touches' };
 const BLOCKS = h => { const c = h.cfg; return [['graph', c.showGraph, h.drawGraph, -1, 0, 0], ['board', c.showBoard, h.drawBoard, -1, 0, 80], ['keys', c.showKeys, h.drawKeys, 1, 0, 80], ['top', c.showTop, h.drawTop, 0, -1, 0], ['bottom', c.showBottom, h.drawBottom, 0, 1, 120], ['hiterror', c.showHitError, h.drawHitError, 0, 1, 160]]; };
 // screen-space rectangle of a widget after the user layout
@@ -108,7 +117,7 @@ export class HUD {
     g.globalAlpha = c.opacity * (c.introFade > 0 ? clamp(wallMs / c.introFade, 0, 1) : 1);
     // this.view = { W, H, dpr } : écran réel (overlay en jeu). Chaque élément reste accroché à son bord (gauche, droite ou
     // centre ; haut ou bas) et l'ensemble suit la hauteur de l'écran, quel que soit son format.
-    const V = this.view, vs = V ? Math.min(V.H / H, V.W / 1280) * (c.scale || 1) : 1;
+    const V = this.view, vs = V ? viewScale(c, V) : 1;
     if (!V && c.scale !== 1) { g.translate(W / 2, H / 2); g.scale(c.scale, c.scale); g.translate(-W / 2, -H / 2); }
     g.textBaseline = 'alphabetic';
     const base = g.globalAlpha;
@@ -120,9 +129,8 @@ export class HUD {
       const [bx, by, bw, bh] = BOX[key], ox = bx + bw / 2, oy = by + bh / 2, sc = lay.s || 1;
       g.save(); g.globalAlpha = base * p * (lay.o ?? 1);
       if (V) {
-        const cx = ox + (lay.dx || 0), cy = oy + (lay.dy || 0), r = V.dpr || 1;
-        const ax = cx < 640 ? 0 : cx > 1280 ? V.W - W * vs : (V.W - W * vs) / 2, ay = cy < H / 2 ? 0 : V.H - H * vs;
-        g.setTransform(r * vs, 0, 0, r * vs, r * ax, r * ay);
+        const r = V.dpr || 1, [ax, ay] = viewAnchor(ox + (lay.dx || 0), oy + (lay.dy || 0), V, vs);
+        g.setTransform(r * vs, 0, 0, r * vs, r * (ax - (V.ox || 0)), r * (ay - (V.oy || 0)));   // ox/oy : origine de la toile de l'élément
       }
       g.translate((lay.dx || 0) + dx * (1 - p) * 120, (lay.dy || 0) + dy * (1 - p) * 90);
       if (sc !== 1) { g.translate(ox, oy); g.scale(sc, sc); g.translate(-ox, -oy); }

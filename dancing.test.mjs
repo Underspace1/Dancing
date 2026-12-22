@@ -650,3 +650,25 @@ test('overlay en jeu : la disposition part en direct vers tosu (commande saveSet
   const last = JSON.parse(msgs[1].slice('saveSettings:__ingame__:'.length));
   assert.equal(last.ingame_profile, 'dancing'); assert.equal(last.profiles.find(p => p.id === 'dancing').overlays[0].left, 500);
 });
+
+test('overlay en jeu : une petite toile par élément, sans rien couper', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const { HUD, Timeline, BOX, viewRect } = await import('./web/hud.js'), { demoData } = await import('./web/demo-data.js');
+  const d = demoData(), tl = new Timeline(d), st = tl.at(d.meta.start + (d.meta.end - d.meta.start) * 0.5);
+  const SHOW = { top: 'Top', bottom: 'Bottom', hiterror: 'HitError', board: 'Board', graph: 'Graph', keys: 'Keys' };
+  const lit = (g, w, h) => { const px = g.getImageData(0, 0, w, h).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 20) n++; return n; };
+  for (const [VW, VH] of [[1366, 768], [2560, 1080]]) {
+    let area = 0;
+    for (const key of Object.keys(BOX)) {
+      const one = {}; for (const k of Object.keys(BOX)) one['show' + SHOW[k]] = k === key;
+      // référence : l'élément seul sur une toile plein écran
+      const full = createCanvas(VW, VH), gf = full.getContext('2d'), hf = new HUD(one, {}); hf.view = { W: VW, H: VH, dpr: 1 }; hf.draw(gf, st, 1e6);
+      // sa petite toile
+      const [x, y, w, h] = viewRect(hf.cfg, key, { W: VW, H: VH }), cv = createCanvas(w, h), g = cv.getContext('2d'), hp = new HUD(one, {});
+      hp.view = { W: VW, H: VH, dpr: 1, ox: x, oy: y }; hp.draw(g, st, 1e6); area += w * h;
+      const a = lit(gf, VW, VH), b = lit(g, w, h);
+      assert.ok(a > 50, key + ' dessiné'); assert.ok(b >= a * 0.995, `${key} entier dans sa toile (${b}/${a}) en ${VW}×${VH}`);
+    }
+    assert.ok(area < VW * VH * 0.5, `moins de la moitié de l'écran redessinée (${Math.round(area / (VW * VH) * 100)} %)`);
+  }
+});

@@ -1712,6 +1712,16 @@ function igAdd(o) {
   IG.layout.push({ folder: o.folder, left: o.pos ? o.pos[0] : o.tourney ? 0 : Math.max(0, Math.min(1920 - w, 60 + n * 40)), top: o.pos ? o.pos[1] : o.tourney ? 0 : Math.max(0, Math.min(1080 - h, 60 + n * 40)), width: w, height: h, scale: 1, z: n + 1, enabled: true });
   IG.sel = IG.layout.length - 1; igSave(); renderIngame();
 }
+// Performance de l'overlay tournoi en jeu : tout ce qu'il redessine est recopié dans osu!, donc moins = moins de latence
+function igPerf() {
+  const opts = [['light', 'Léger', '30 images/s, dessin allégé : le moins de latence'], ['balanced', 'Équilibré', '60 images/s'], ['smooth', 'Fluide', '120 images/s, pour les écrans rapides']];
+  const cur = S.app.ingamePerf || 'balanced';
+  return el('div', { class: 'ig-perf' }, el('h3', {}, 'Performance en jeu'),
+    el('div', { class: 'seg' }, opts.map(([id, t, d]) => el('button', { class: 'btn ghost sm' + (id === cur ? ' on' : ''), title: d, 'aria-pressed': String(id === cur), onclick: async () => {
+      S.app.ingamePerf = id; try { await commitSettings(); IG.st = await api('/api/ingame/tourney', {}); toast(t + ' : appliqué en jeu dans quelques secondes'); renderIngame(); } catch (e) { toast(e.message, true); }
+    } }, t))),
+    el('p', { class: 'muted' }, opts.find(o => o[0] === cur)[2] + '. Concerne l’overlay tournoi Dancing!.'));
+}
 function igStatus() {
   const s = IG.st, pill = $('#igStatus'); if (!pill) return;
   pill.className = 'ig-pill' + (s.running ? ' on' : '');
@@ -1740,6 +1750,7 @@ function renderIngame() {
       } }, icon('layers'), 'Utiliser les éléments séparés')) : null,
     tourney.length ? tourney.map(item) : el('div', { class: 'ig-empty' }, el('p', {}, 'Overlay de tournoi Dancing!, avec le style actuel.'),
       el('button', { class: 'btn ghost sm', onclick: async () => { try { IG.st = await api('/api/ingame/tourney', {}); const o = IG.st.overlays.find(x => x.tourney); if (o) igAdd(o); else renderIngame(); } catch (e) { toast(e.message, true); } } }, icon('plus'), 'Installer l’overlay tournoi')),
+    igPerf(),
     el('h3', {}, 'Mes overlays ', el('em', {}, String(others.length))),
     others.length ? others.map(item) : el('p', { class: 'muted' }, 'Aucun overlay tosu installé pour l’instant.'),
     el('div', { class: 'ig-add' },

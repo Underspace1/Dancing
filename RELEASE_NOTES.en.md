@@ -1,5 +1,10 @@
 ## What's new
 
+**3.17.1: much lighter in-game overlay**
+- The tournament overlay no longer redraws the whole screen: each piece (top bar, leaderboard, keys…) has its own small area, so 3 to 4 times fewer pixels are copied into osu! each frame (even fewer at 1440p, 4K or ultrawide).
+- New **In-game performance** setting in "In-game overlay": Light (30 frames/s, lighter drawing, lowest latency), Balanced (60 frames/s, default) or Smooth (120 frames/s).
+- Style and performance changes apply in game within a few seconds, with no restart.
+
 **3.17.0: in-game overlay driven live from Dancing!**
 - **Live in game**: moving, resizing, showing or hiding an overlay in "In-game overlay" applies right away in osu!, with no restart.
 - **Canva-style alignment**: overlays snap to the edges and centers of other overlays and of the screen, with pink guides (hold Alt to move freely). Buttons align left, center, right, top, middle or bottom, and arrow keys nudge by one pixel (Shift: 10 px).

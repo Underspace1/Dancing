@@ -1,7 +1,8 @@
 // Live adapter: feeds the Replay HUD renderer from tosu's websocket API (v2 + precise).
-import { HUD, sortBoard, modList, BOX, PART_PAD } from './hud.js';
+import { HUD, sortBoard, modList, BOX, PART_PAD, viewRect } from './hud.js';
 
-const cfg = await fetch('hud-config.json').then(r => r.json()).catch(() => ({}));
+const norm = t => { try { return JSON.stringify(JSON.parse(t)); } catch { return ''; } };
+const cfgText = norm(await fetch('hud-config.json', { cache: 'no-store' }).then(r => r.text()).catch(() => '{}')), cfg = JSON.parse(cfgText || '{}');
 // Un seul élément (overlays « Dancing! Tournoi - … ») : window.DANCING_PART = 'board', 'keys'… ; sinon l'overlay complet.
 const PART = typeof window !== 'undefined' && BOX[window.DANCING_PART] ? window.DANCING_PART : null;
 if (PART) {
@@ -9,21 +10,36 @@ if (PART) {
   cfg.layout = {}; cfg.scale = 1;   // position et taille : réglées par la fenêtre de l'overlay dans tosu
 }
 await Promise.all(['600', '700', '800'].map(w => document.fonts.load(`${w} 24px Nunito`))).catch(() => {});
-const canvas = document.getElementById('c'), g = canvas.getContext('2d', { alpha: true });
 const host = location.host || '127.0.0.1:24050';
-const assets = {}, hud = new HUD(cfg, assets);
-// Canvas à la taille réelle de la fenêtre (nette sur les écrans à haute densité)
+// Performance (réglage « Overlay en jeu » de Dancing!) : images par seconde et résolution de dessin.
+// Tout ce que l'overlay redessine est recopié dans osu! : moins d'images et moins de pixels = moins de latence.
+const PERF = { light: [30, .75], balanced: [60, 1], smooth: [120, 1] }[cfg.ingamePerf] || [60, 1];
+const SHOW = { top: 'Top', bottom: 'Bottom', hiterror: 'HitError', board: 'Board', graph: 'Graph', keys: 'Keys' };
+const assets = {};
+// Une petite toile par élément (au lieu d'une toile plein écran) : seuls les pixels des éléments sont redessinés.
+// Chaque élément a son propre HUD (ses animations ont leur propre horloge).
+const views = (PART ? [PART] : Object.keys(BOX).filter(k => cfg['show' + SHOW[k]] !== false && (cfg.layout || {})[k]?.show !== false)).map(key => {
+  const canvas = document.createElement('canvas'); document.body.append(canvas);
+  const one = { ...cfg }; for (const k of Object.keys(BOX)) one['show' + SHOW[k]] = k === key;
+  return { key, canvas, g: canvas.getContext('2d'), hud: new HUD(one, assets) };
+});
+const hud = views[0]?.hud || new HUD(cfg, assets);   // tri du classement, réglages communs
 let VW = 0, VH = 0, DPR = 1;
 function fit() {
-  DPR = Math.min(1.5, window.devicePixelRatio || 1); VW = window.innerWidth || 1920; VH = window.innerHeight || 1080;
-  // overlay complet : tosu lui donne une fenêtre plus grande que l'écran ; on se cale sur l'écran réel (osu! en plein écran).
-  // Si tu réduis sa fenêtre dans l'éditeur de tosu (osu! en fenêtré), c'est cette taille qui compte.
+  DPR = Math.min(1.5, window.devicePixelRatio || 1) * PERF[1]; VW = window.innerWidth || 1920; VH = window.innerHeight || 1080;
+  // overlay complet : tosu lui donne la taille de l'écran ; si sa fenêtre est plus grande, on se cale sur l'écran réel
   if (!PART && screen.width && screen.height) { VW = Math.min(VW, screen.width); VH = Math.min(VH, screen.height); }
-  canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px';
-  canvas.width = Math.round(VW * DPR); canvas.height = Math.round(VH * DPR);
-  if (!PART) hud.view = { W: VW, H: VH, dpr: DPR };
+  for (const v of views) {
+    const [x, y, w, h] = PART ? [0, 0, VW, VH] : viewRect(v.hud.cfg, v.key, { W: VW, H: VH });
+    Object.assign(v.canvas.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    v.canvas.width = Math.max(1, Math.round(w * DPR)); v.canvas.height = Math.max(1, Math.round(h * DPR));
+    v.rect = [x, y, w, h];
+    if (!PART) v.hud.view = { W: VW, H: VH, dpr: DPR, ox: x, oy: y };
+  }
 }
 fit(); window.addEventListener('resize', fit);
+// Réglages changés dans Dancing! (style, performance) : l'overlay se recharge tout seul
+setInterval(() => fetch('hud-config.json', { cache: 'no-store' }).then(r => r.text()).then(t => { const n = norm(t); if (n && n !== cfgText) location.reload(); }).catch(() => { }), 4000);
 let d = null, precise = null, lastMap = '', lastPlayer = '';
 const errors = [], lanes = { k1: [], k2: [] }, counts = { k1: 0, k2: 0 }, down = { k1: false, k2: false };
 let seenErrors = 0;
@@ -104,25 +120,27 @@ function state(now) {
 
 // Pas d'effacement brutal : un état « hors jeu » de quelques instants (chargement, données en retard) garde l'image,
 // l'overlay ne disparaît en fondu qu'après 1,5 s hors jeu.
-// Économe pour ne pas peser sur osu! : 60 images/s au plus (l'écran du joueur peut tourner à 240 Hz), plus rien à
-// dessiner hors partie une fois l'overlay effacé, et le canvas n'est vidé que s'il contient quelque chose.
+// Économe pour ne pas peser sur osu! : images par seconde limitées (réglage Performance), plus rien à dessiner hors
+// partie une fois l'overlay effacé, et chaque toile n'est vidée que si elle contient quelque chose.
 let last = null, lastAt = -1e9, prev = -1e9, dirty = true;
-const FPS = Math.max(15, Math.min(144, +cfg.ingameFps || 60)), STEP = 1000 / FPS - 1;
+const STEP = 1000 / PERF[0] - 1;
+function clearAll() { for (const v of views) { v.g.setTransform(1, 0, 0, 1, 0, 0); v.g.clearRect(0, 0, v.canvas.width, v.canvas.height); } }
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - prev < STEP) return;
   prev = now;
   const playing = d && (d.state?.name === 'play' || d.state?.name === 'resultScreen' || d.state?.number === 2 || d.state?.number === 7);
   const fade = playing ? 1 : Math.max(0, 1 - (now - lastAt - 1500) / 400);
-  if (!playing && fade <= 0) { if (dirty) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); dirty = false; } return; }
+  if (!playing && fade <= 0) { if (dirty) { clearAll(); dirty = false; } return; }
   if (playing) { try { last = state(now); lastAt = now; } catch (e) { console.error(e); } }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); dirty = true;
-  if (last && fade > 0) {
+  clearAll(); dirty = true;
+  if (!last || fade <= 0) return;
+  for (const v of views) {
     if (PART) {   // l'élément remplit la fenêtre de son overlay, sans se déformer
       const [bx, by, bw, bh] = BOX[PART], [mx, my] = PART_PAD(PART), s = Math.min(VW / (bw + 2 * mx), VH / (bh + 2 * my));
-      g.setTransform(DPR * s, 0, 0, DPR * s, DPR * ((VW - (bw + 2 * mx) * s) / 2 - (bx - mx) * s), DPR * ((VH - (bh + 2 * my) * s) / 2 - (by - my) * s));
+      v.g.setTransform(DPR * s, 0, 0, DPR * s, DPR * ((VW - (bw + 2 * mx) * s) / 2 - (bx - mx) * s), DPR * ((VH - (bh + 2 * my) * s) / 2 - (by - my) * s));
     }
-    hud.cfg.opacity = (cfg.opacity ?? 1) * fade; hud.draw(g, last, now);
+    v.hud.cfg.opacity = (cfg.opacity ?? 1) * fade; v.hud.draw(v.g, last, now);
   }
 }
 requestAnimationFrame(frame);

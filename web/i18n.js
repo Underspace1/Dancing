@@ -3,6 +3,12 @@
 // Les textes dessinés dans la vidéo (overlay, scènes) restent tels quels.
 // Ajouter une traduction : la clé est le texte français exact (sans espaces autour), la valeur sa version anglaise.
 const D = {
+  'Performance en jeu': 'In-game performance',
+  'Fluide': 'Smooth',
+  '30 images/s, dessin allégé : le moins de latence': '30 frames/s, lighter drawing: lowest latency',
+  '60 images/s': '60 frames/s',
+  '120 images/s, pour les écrans rapides': '120 frames/s, for fast screens',
+  '. Concerne l’overlay tournoi Dancing!.': '. Applies to the Dancing! tournament overlay.',
   'Ajouter en jeu': 'Add in game',
   'Installer et ajouter en jeu': 'Install and add in game',
   'Overlay installé, mais introuvable dans tosu.': 'Overlay installed, but tosu cannot find it.',

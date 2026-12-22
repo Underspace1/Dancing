@@ -633,6 +633,11 @@ button.mitem { cursor: pointer; } button.mitem:hover { border-color: var(--acc);
 .ig-guide { position: absolute; z-index: 9999; pointer-events: none; background: #ff3d8b; box-shadow: 0 0 0 .5px rgba(255, 61, 139, .4); }
 .ig-guide.v { top: 0; bottom: 0; width: 1px; margin-left: -.5px; }
 .ig-guide.h { left: 0; right: 0; height: 1px; margin-top: -.5px; }
+.ig-perf { margin: 14px 0 6px; display: grid; gap: 6px; }
+.ig-perf .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.ig-perf .seg .btn { justify-content: center; }
+.ig-perf .seg .btn.on { border-color: var(--acc); color: var(--acc); background: var(--acc-soft); }
+.ig-perf p { margin: 0; font-size: 12px; }
 .ig-align { display: grid; gap: 6px; margin: 10px 0 4px; }
 .ig-align .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .ig-align .seg .btn { justify-content: center; }

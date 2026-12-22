@@ -53,6 +53,7 @@ const defaultsApp = {
   // overrides on top of danser's default.json (same structure); these defaults match the reference video
   danser: { Gameplay: { HpBar: { Show: false }, Mods: { Show: false }, AimErrorMeter: { Show: false }, ScoreBoard: { ModsOnly: false } }, Playfield: { Background: { Dim: { Normal: 0.92 } }, SeizureWarning: { Enabled: false } } },
   hud: {},                          // overlay options (see web/hud.js defaults)
+  ingamePerf: 'balanced',           // overlay en jeu : light (30 i/s, 75 %), balanced (60 i/s), smooth (120 i/s)
   render: { quickstart: true, overlayFps: 60, finalQuality: 18, keepIntermediate: false, clipStart: 0, clipEnd: 0 },
   game: '',                         // 'osu' ou 'quaver' (vide : édition choisie à l'installation, edition.json)
   preset: 'cpol', tosu: [], board: { exclude: [], custom: [], limit: 50 }, mania: {},
@@ -642,6 +643,8 @@ function stopTosu() {
 }
 for (const sig of ['exit', 'SIGINT', 'SIGTERM']) process.on(sig, () => { try { tosuProc?.kill(); } catch {} if (sig !== 'exit') process.exit(0); });
 export const OVERLAY_FILES = ['hud.js', 'hud-styles.js', 'tosu.js'];
+// réglages de l'overlay tournoi en jeu : style de l'onglet Style + performance choisie dans « Overlay en jeu »
+const overlayConfig = () => ({ ...app.hud, ingamePerf: ['light', 'balanced', 'smooth'].includes(app.ingamePerf) ? app.ingamePerf : 'balanced' });
 function installTosu() {
   const dest = path.join(tosuDir(), 'static', 'Replay HUD 2');
   fs.mkdirSync(path.join(dest, 'fonts'), { recursive: true });
@@ -649,7 +652,7 @@ function installTosu() {
   for (const f of OVERLAY_FILES) fs.copyFileSync(path.join(root, 'web', f), path.join(dest, f));
   fs.copyFileSync(path.join(root, 'web', 'overlay.html'), path.join(dest, 'index.html'));
   for (const w of [600, 700, 800]) fs.copyFileSync(path.join(root, 'node_modules/@fontsource/nunito/files', `nunito-latin-${w}-normal.woff2`), path.join(dest, 'fonts', `nunito-${w}.woff2`));
-  fs.writeFileSync(path.join(dest, 'hud-config.json'), JSON.stringify(app.hud, null, 2));
+  fs.writeFileSync(path.join(dest, 'hud-config.json'), JSON.stringify(overlayConfig(), null, 2));
   fs.writeFileSync(path.join(dest, 'metadata.txt'), 'Usecase: ingame, obs-overlay\nName: Replay HUD 2\nVersion: 2.0\nAuthor: Dancing!\nCompatibleWith: tosu\nResolution: 1920x1080\n');
   // les mêmes éléments en overlays séparés (un par bloc), à placer et redimensionner un par un dans le jeu
   const page = fs.readFileSync(path.join(root, 'web', 'overlay.html'), 'utf8');
@@ -659,7 +662,7 @@ function installTosu() {
     for (const f of OVERLAY_FILES) fs.copyFileSync(path.join(root, 'web', f), path.join(pd, f));
     for (const w of [600, 700, 800]) fs.copyFileSync(path.join(dest, 'fonts', `nunito-${w}.woff2`), path.join(pd, 'fonts', `nunito-${w}.woff2`));
     fs.writeFileSync(path.join(pd, 'index.html'), page.replace('<script type="module"', `<script>window.DANCING_PART = ${JSON.stringify(key)};</script>\n<script type="module"`).replace('<title>Replay HUD 2</title>', `<title>${PART_PREFIX + name}</title>`));
-    fs.writeFileSync(path.join(pd, 'hud-config.json'), JSON.stringify(app.hud, null, 2));
+    fs.writeFileSync(path.join(pd, 'hud-config.json'), JSON.stringify(overlayConfig(), null, 2));
     fs.writeFileSync(path.join(pd, 'metadata.txt'), `Usecase: ingame, obs-overlay\nName: ${PART_PREFIX + name}\nVersion: 2.0\nAuthor: Dancing!\nCompatibleWith: tosu\nResolution: ${bw + 2 * PART_PAD(key)[0]}x${bh + 2 * PART_PAD(key)[1]}\n`);
   }
   return 'http://127.0.0.1:24050/Replay%20HUD%202/';

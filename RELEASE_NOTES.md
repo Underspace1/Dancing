@@ -1,5 +1,10 @@
 ## Nouveautés
 
+**3.17.1 : overlay en jeu beaucoup plus léger**
+- L'overlay tournoi ne redessine plus tout l'écran : chaque élément (bandeau, classement, touches…) a sa propre petite zone, soit 3 à 4 fois moins de pixels recopiés dans osu! à chaque image (encore moins en 1440p, 4K ou ultra-large).
+- Nouveau réglage **Performance en jeu** dans « Overlay en jeu » : Léger (30 images/s, dessin allégé, le moins de latence), Équilibré (60 images/s, par défaut) ou Fluide (120 images/s).
+- Les changements de style et de performance s'appliquent dans le jeu en quelques secondes, sans relancer.
+
 **3.17.0 : overlay en jeu piloté en direct depuis Dancing!**
 - **En direct dans le jeu** : déplacer, redimensionner, afficher ou masquer un overlay dans « Overlay en jeu » s'applique tout de suite dans osu!, sans relancer.
 - **Alignement façon Canva** : les overlays s'aimantent aux bords et aux centres des autres overlays et de l'écran, avec des guides roses (Alt pour déplacer librement). Boutons pour aligner à gauche, au centre, à droite, en haut, au milieu ou en bas, et flèches du clavier pour ajuster au pixel (Maj : 10 px).
