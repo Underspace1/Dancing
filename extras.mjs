@@ -1,5 +1,5 @@
-// Replay HUD — tosu widgets (catalogue, install, serving with the data shim), user presets,
-// osu! account (OAuth client credentials for danser's leaderboard) and tosu/danser updates.
+// Fonctions annexes du serveur : widgets tosu (catalogue, installation, service avec les données du replay via
+// web/tosu-shim.js), presets perso, identifiants osu! de danser (classement) et mises à jour de tosu et danser.
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';

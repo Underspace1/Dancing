@@ -1,8 +1,9 @@
-// Composites the Replay HUD overlay onto a danser recording.
+// Compositeur vidéo : dessine l'overlay Dancing! (web/hud.js, scènes, widgets) image par image sur l'enregistrement de danser.
+// Lancé comme processus séparé par dancing-server.mjs :
 //   node compose.mjs <job.json>
-// job: { export, video, out, ffmpeg, hud:{...overlay cfg}, size:[w,h], fps, oversample, encoder, crf, cache, png?, workers? }
+//   job : { export, video, out, ffmpeg, hud:{…réglages de l'overlay}, size:[w,h], fps, oversample, encoder, crf, cache, png?, workers? }
 // Le rendu est découpé en tranches rendues en parallèle (node compose.mjs --segment <segments.json> <n>), puis recollées.
-// With job.png = { t, file } it writes a single PNG of the overlay at map time t instead.
+// Avec job.png = { t, file }, écrit seulement une image PNG de l'overlay au temps de map t (vignettes, aperçus).
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';

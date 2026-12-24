@@ -1,6 +1,6 @@
+// Presets intégrés. Un preset = réglages de l'overlay (couleurs, styles, disposition des éléments) + widgets.
+// hud.layout[clé] = { dx, dy, s, o, show } déplace / agrandit un élément natif ; tosu = [{ folder, x, y, w, h, s, o }].
 import { DANCING_WIDGETS } from './dancing-widgets.js';
-// Built-in presets. A preset = overlay options (colours, styles, widget layout) + widgets.
-// hud.layout[key] = { dx, dy, s, o, show } moves/scales a native widget; tosu = [{ folder, x, y, w, h, s, o }].
 export const BUILTIN = [
   {
     id: 'cpol', name: 'Référence', desc: 'Identique à la vidéo : bandeau incurvé, panneaux inclinés, classement à gauche.',

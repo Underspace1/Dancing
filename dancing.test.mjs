@@ -1,3 +1,5 @@
+// Tests de Dancing! : node --test dancing.test.mjs (aussi lancés par l'action « Publier une version »).
+// Chaque test est autonome : fichiers temporaires dans le dossier temp du système, rien n'est écrit dans data/.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';

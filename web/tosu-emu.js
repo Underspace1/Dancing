@@ -1,5 +1,5 @@
-// Builds tosu websocket payloads (v2, v2/precise, v1 "gosumemory") from a Replay HUD state,
-// so tosu widgets can run on replay data — in the editor preview and in the video render.
+// Fabrique les messages de tosu (v2, v2/precise, v1 « gosumemory ») à partir de l'état du HUD d'un replay,
+// pour que les widgets tosu tournent sur les données du replay : dans l'aperçu et dans la vidéo.
 import { gradeLetter, modList } from './hud.js';
 
 const MODBITS = { NF: 1, EZ: 2, TD: 4, HD: 8, HR: 16, SD: 32, DT: 64, RX: 128, HT: 256, NC: 576, FL: 1024, AP: 8192, SO: 4096, PF: 16416 };

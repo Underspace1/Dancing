@@ -1,3 +1,21 @@
+// Interface de Dancing! : toute l'application affichée par la coque Tauri, en JavaScript sans framework.
+// Le DOM est construit avec el(tag, attributs, ...enfants) ; S garde l'état (réglages S.app, replay choisi, catalogues) ;
+// api(chemin, corps) parle au serveur local (dancing-server.mjs). Les textes sont en français, traduits par i18n.js.
+//
+// Sommaire (chercher le titre de section, marqué « // ---------- » ou « // ---- ») :
+//   icons, api / toasts / save ......... outils de base (icônes SVG, appels au serveur, enregistrement des réglages)
+//   generic controls ................... interrupteurs, curseurs, couleurs, listes
+//   stage / preview, osu!mania ......... aperçu animé de l'overlay et des autres modes de jeu
+//   inspector panes .................... onglets de réglages (Style, Rendu, Scènes, Plus…)
+//   accueil ............................ premier lancement et visite guidée
+//   danser drawer, library ............. réglages danser, liste des replays
+//   montage ............................ clips verticaux (TikTok, Shorts, Reels)
+//   job, boot .......................... suivi du rendu, démarrage de l'appli
+//   partage de presets, personnalisation, widgets list, editor on the stage canvas
+//   tosu widgets live in the preview, catalogue, créateur de widgets
+//   osu! account, compte osu! du joueur, updates, fenêtre sans cadre
+//   Overlay en jeu (tosu) .............. éditeur de disposition en jeu (aimantation, synchro en direct, performance)
+//   Replay Analyzer, Nouveautés, Import de widgets perso
 import { demoData } from './demo-data.js';
 import { HUD, Timeline, defaults as HUD_DEFAULTS, W, H, modList, BOX, WIDGET_NAMES, widgetRect } from './hud.js';
 import { BUILTIN, THEMES, dancingPresets, widgetPlacement } from './presets.js';

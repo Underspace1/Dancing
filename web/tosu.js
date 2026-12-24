@@ -1,4 +1,8 @@
-// Live adapter: feeds the Replay HUD renderer from tosu's websocket API (v2 + precise).
+// Overlay en jeu : branche le moteur web/hud.js sur les vraies données de tosu (/websocket/v2 et /websocket/v2/precise).
+// Chargé par web/overlay.html, copié dans tosu par installTosu() (dancing-server.mjs) :
+//   - overlay complet : une petite toile par élément, chacune accrochée à son bord d'écran ;
+//   - élément seul (window.DANCING_PART) : l'élément remplit la fenêtre que tosu lui donne.
+// Cadence et résolution suivent le réglage « Performance en jeu » (hud-config.json, relu toutes les 4 s).
 import { HUD, sortBoard, modList, BOX, PART_PAD, viewRect } from './hud.js';
 
 const norm = t => { try { return JSON.stringify(JSON.parse(t)); } catch { return ''; } };

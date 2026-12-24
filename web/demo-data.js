@@ -1,3 +1,5 @@
+// Replay de démonstration généré (graine fixe, donc toujours identique) : sert d'aperçu quand aucun replay n'est
+// choisi, à l'éditeur d'overlay en jeu et aux tests. Même format que l'export HUD de danser.
 export function demoData(player = 'Ton pseudo') {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / 1.2; };

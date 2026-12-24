@@ -1,5 +1,5 @@
-// Replay HUD — intro (map loading screen) and results scenes, styled after the results screen of the
-// reference video. Canvas 2D, 1920x1080 design space; runs in Node (video) and in the browser (preview).
+// Scènes d'intro (chargement de la map) et de résultats, dans le style de l'écran de résultats de la vidéo de référence.
+// Canvas 2D, espace 1920 × 1080 ; tourne dans Node (vidéo) et dans le navigateur (aperçu).
 import { gradeLetter } from './hud.js';
 
 const W = 1920, H = 1080;

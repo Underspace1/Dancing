@@ -1,8 +1,8 @@
-// Injected first into every tosu widget served by Replay HUD.
-// 1) Replaces WebSocket: tosu sockets (/ws, /websocket/v2, /websocket/v2/precise, /websocket/commands)
-//    receive replay data from the parent page (window.parent.__tosuBus) instead of a live game.
-// 2) Optional virtual clock (render mode): timers, requestAnimationFrame, performance.now/Date and
-//    CSS/Web animations follow a clock the renderer advances frame by frame.
+// Injecté en premier dans chaque widget tosu servi par Dancing! (aperçu et vidéo, pas en jeu).
+// 1) Remplace WebSocket : les connexions de tosu (/ws, /websocket/v2, /websocket/v2/precise, /websocket/commands)
+//    reçoivent les données du replay depuis la page parente (window.parent.__tosuBus) au lieu d'une vraie partie.
+// 2) Horloge virtuelle facultative (rendu vidéo) : minuteries, requestAnimationFrame, performance.now/Date et
+//    animations CSS/Web suivent une horloge que le rendu avance image par image.
 (() => {
   const seg = decodeURIComponent(location.pathname.split('/')[2] || '');
   window.COUNTER_PATH = window.COUNTER_PATH || seg;

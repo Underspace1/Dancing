@@ -99,7 +99,7 @@ Application Tauri autour d'une interface web servie par Node (`server.mjs`, port
 | `web/i18n.js` | interface en anglais |
 | `patch/danser-hud.patch`, `app/` | export HUD ajouté à danser-go, coque Tauri et installateur |
 
-Détails techniques : [docs/TECHNIQUE.md](docs/TECHNIQUE.md).
+Plan du code (rôle de chaque fichier, rendu, overlay en jeu, publication) : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Publier une version
 

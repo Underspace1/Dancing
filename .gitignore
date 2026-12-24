@@ -11,6 +11,8 @@ dist/
 node_modules/
 app/target/
 app/headless/
+# schémas régénérés par Tauri à chaque compilation
+app/*/gen/
 *.exe
 *.zip
 

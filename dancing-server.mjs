@@ -1,4 +1,15 @@
-// Replay HUD 2 — local server: editor UI + render pipeline (danser record + HUD export -> overlay compositing).
+// Serveur principal de Dancing! (chargé par server.mjs) : interface, réglages, replays et rendus.
+// Un rendu osu! standard = danser enregistre la vidéo et exporte le HUD, puis compose.mjs dessine l'overlay par-dessus.
+// Plan détaillé du projet : docs/ARCHITECTURE.md.
+//
+// Sommaire (chercher le titre de section) :
+//   settings ............ réglages de l'appli (data/settings.json) et profil danser
+//   replays ............. liste des replays (dossier osu!, replays déposés, lazer)
+//   osu! API ............ avatar et classements du joueur
+//   render job .......... rendu vidéo : danser, puis composition de l'overlay en tranches
+//   Show You Osu, VS .... rendus particuliers
+//   tosu overlay install  overlay tournoi copié dans tosu (complet et éléments séparés)
+//   http ................ routes /api/… et fichiers statiques
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';

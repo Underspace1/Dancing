@@ -1,3 +1,5 @@
+// Widgets natifs Dancing! (précision, pp, combo, stabilité, score, erreurs, vie…) : dessinés en Canvas comme le HUD,
+// pour l'aperçu et la vidéo. Chaque entrée : [clé, titre, largeur, hauteur, couleur, valeur d'exemple].
 const specs = [
   ['accuracy', 'Précision', 236, 76, '#9ee5cf', '99.48 %'],
   ['pp', 'Performance', 216, 76, '#c6b7ff', '243 pp'],

@@ -1,8 +1,9 @@
+// Moteur de l'overlay Dancing! (Canvas 2D).
+// Le même fichier dessine l'overlay à trois endroits : la vidéo (Node + @napi-rs/canvas, compose.mjs), l'aperçu de
+// l'interface et l'overlay en jeu dans tosu (navigateur, web/tosu.js).
+// Toutes les coordonnées sont dans un espace de référence 1920 × 1080, mesuré sur la vidéo de référence.
+// BOX donne le rectangle de chaque élément (bandeau, combo, erreurs, classement, graphe, touches).
 import { HUD_STYLES } from './hud-styles.js';
-// Replay HUD — overlay renderer (Canvas 2D).
-// The same file draws the overlay in three places: the offline video compositor
-// (Node + @napi-rs/canvas), the editor preview and the live tosu overlay (browser).
-// All coordinates are in a 1920x1080 design space measured on the reference video.
 
 export const W = 1920, H = 1080;
 
